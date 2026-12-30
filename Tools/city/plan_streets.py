@@ -20,7 +20,7 @@ from meshlib import Mesh, UP
 from traffic import WIDE, kind, lines
 
 OUT = os.path.join(HERE, "..", "..", "SourceAssets", "Kit")
-MINE = ("zebra", "sig_", "ped_")
+MINE = ("zebra", "sig_", "ped_", "line_")
 
 
 def box(m, mat, x0, x1, y0, y1, z0, z1):
@@ -96,11 +96,63 @@ def hit(p, q, o):
             return (p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s), ((b[0] - a[0]) / w, (b[1] - a[1]) / w)
 
 
+def lanes(roads, curbs, cross, put):
+    """Dashed lane lines, and a double yellow line between two directions. Side streets with one lane get none."""
+    every = collections.defaultdict(list)            # all road points, to find junctions, also those without lights
+    for m, _, l, _ in roads:
+        for p, q in zip(l, l[1:]):
+            n = max(1, int(math.dist(p, q) / 3))
+            for i in range(n):
+                x, y = p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n
+                every[(math.floor(x / 24), math.floor(y / 24))].append((x, y, m, (q[0] - p[0]) / math.dist(p, q), (q[1] - p[1]) / math.dist(p, q)) if math.dist(p, q) > .01 else (x, y, m, 1, 0))
+    seen = set()
+    for m, one, l, k in roads:
+        run = 0.0
+        for p, q in zip(l, l[1:]):
+            w = math.dist(p, q)
+            if w < .05:
+                continue
+            t = ((q[0] - p[0]) / w, (q[1] - p[1]) / w)
+            o = (-t[1], t[0])
+            s = -run % 3.0
+            while s < w:
+                x, y, at = p[0] + t[0] * s, p[1] + t[1] * s, round((run + s) / 3.0)
+                s += 3.0
+                g = (math.floor(x / 24), math.floor(y / 24))
+                if any(n != m and abs(tx * t[0] + ty * t[1]) < .8 and math.hypot(px - x, py - y) < 17 for i in (-1, 0, 1) for j in (-1, 0, 1) for px, py, n, tx, ty in every[(g[0] + i, g[1] + j)]):
+                    continue                         # a junction
+                if any(math.dist(c["c"], (x, y)) < 5.5 for c in cross if abs(c["c"][0] - x) < 6 and abs(c["c"][1] - y) < 6):
+                    continue
+                a, b = curbs.ray((x, y), (-o[0], -o[1]), 22), curbs.ray((x, y), o, 22)
+                if a is None or b is None or a + b < 11.5:
+                    continue
+                mid, wide = (b - a) / 2, a + b
+                if one and abs(mid) > 3 or not one and abs(mid) > 4:
+                    continue                         # an island or a mapping gap: leave it plain
+                yaw = math.atan2(t[1], t[0])
+                spot = (round(x / 3), round(y / 3), one)
+                if not one:
+                    if spot in seen:
+                        continue                     # the same road read the other way
+                    for i in (-1, 0, 1):
+                        for j in (-1, 0, 1):
+                            seen.add((spot[0] + i, spot[1] + j, one))
+                    for d in (-.14, .14):
+                        put("line_yellow", x + o[0] * d, y + o[1] * d, 0, yaw, 3.0, .11)
+                if at % 4 == 0:
+                    n = 2 * max(1, round((wide - 5.0) / 3.3 / 2))          # an even number, as the traffic drives beside the middle
+                    for i in range(1, n):
+                        d = (i - n / 2) * 3.4
+                        if (one or i != n / 2) and -a + 2.2 < d < b - 2.2:
+                            put("zebra", x + o[0] * d, y + o[1] * d, 0, yaw, 3.0, .11)
+            run += w
+
+
 def main():
     a = P.Area(sys.argv[1])
-    for n, m in (("zebra", Mesh()), ("sig_avenue", mast("a", 5.6)), ("sig_street", mast("s", 3.3)), ("ped_avenue", walker("a")), ("ped_street", walker("s"))):
-        if n == "zebra":
-            box(m, "paint", -.5, .5, -.5, .5, -.03, .007)
+    for n, m in (("zebra", Mesh()), ("line_yellow", Mesh()), ("sig_avenue", mast("a", 5.6)), ("sig_street", mast("s", 3.3)), ("ped_avenue", walker("a")), ("ped_street", walker("s"))):
+        if n in ("zebra", "line_yellow"):
+            box(m, "paint" if n == "zebra" else "paint_yellow", -.5, .5, -.5, .5, -.03, .007)
         m.save(os.path.join(OUT, "SM_Sig_%s.obj" % n))
     plan = os.path.join(a.src, "plan")
     cells = {f[5:-5]: json.load(open(os.path.join(plan, f))) for f in os.listdir(plan) if f.startswith("cell_")}
@@ -160,6 +212,7 @@ def main():
             for s, reach in ((-1, r[0]), (1, r[1])):
                 x, y = c[0] + u[0] * s * (reach + .75) + d[0] * side * 2.0, c[1] + u[1] * s * (reach + .75) + d[1] * side * 2.0
                 put("ped_" + k, x, y, .15, math.atan2(-u[1] * s, -u[0] * s))
+    lanes(roads, curbs, cross, put)
     done = []
     for j, t, k, k2 in joints:
         o, best = (-t[1], t[0]), None               # right of travel

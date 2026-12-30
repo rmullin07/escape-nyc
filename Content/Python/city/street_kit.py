@@ -58,7 +58,8 @@ city = unreal.load_asset("/Game/Materials/M_CitySurface")
 mats["sig_pole"] = inst("sig_pole", city, (.16, .17, .17), MacroAmount=.3)
 mats["sig_case"] = inst("sig_case", city, (.05, .055, .045), MacroAmount=.3)
 mats["paint"] = inst("paint", city, (1.25, 1.25, 1.2), MacroAmount=.8, Desaturate=1.0)
-for n in ("sig_pole", "sig_case", "paint"):
+mats["paint_yellow"] = inst("paint_yellow", city, (1.3, .82, .12), MacroAmount=.8, Desaturate=1.0)
+for n in ("sig_pole", "sig_case", "paint", "paint_yellow"):
     for par, k in (("Diffuse", "diff"), ("Normal", "nor_dx"), ("ARM", "arm")):
         p = next((q for q in EAL.list_assets("/Game", True) if "grey_plaster_02_" + k in q), None)
         if p:
@@ -70,7 +71,7 @@ pipe.material_pipeline.set_editor_property("import_materials", False)
 pipe.mesh_pipeline.set_editor_property("build_nanite", True)
 pipe.mesh_pipeline.set_editor_property("combine_static_meshes_behavior", unreal.InterchangeCombineStaticMeshesBehavior.ALL)
 mgr, props, report = unreal.InterchangeManager.get_interchange_manager_scripted(), json.load(open(ROOT + "Saved/city_props.json")), []
-for n in ("zebra", "sig_avenue", "sig_street", "ped_avenue", "ped_street"):
+for n in ("zebra", "line_yellow", "sig_avenue", "sig_street", "ped_avenue", "ped_street"):
     p = "%s/SM_Sig_%s" % (D, n)
     if EAL.does_asset_exist(p):
         EAL.delete_asset(p)
