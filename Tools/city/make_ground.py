@@ -67,10 +67,21 @@ def clip(ring, x0, y0, x1, y1):
 
 
 def chain(lines, tol=0.35):
+    """Closed block outlines. Small gaps in the survey (driveways, missing corners) are bridged in a second and third pass."""
+    rings, loose = link(lines, tol)
+    for t in (3.0, 13.0):
+        more, loose = link(loose, t)
+        for r in more:                               # a thin loop is two sides of a road, not a block
+            wide = abs(P.area(r)) / sum(math.dist(p, q) for p, q in zip(r, r[1:] + r[:1]))
+            (rings if wide > 10 else loose).append(r + [r[0]] if wide > 10 else r)
+    return rings, loose
+
+
+def link(lines, tol):
     """Join kerb pieces end to end into closed rings. Returns rings and leftovers."""
     left, rings, loose = [list(l) for l in lines if len(l) > 1], [], []
     while left:
-        cur = left.pop()
+        cur, turned = left.pop(), False
         while math.dist(cur[0], cur[-1]) > tol or len(cur) < 4:
             best = None
             for i, l in enumerate(left):
@@ -79,7 +90,11 @@ def chain(lines, tol=0.35):
                     if d <= tol and (best is None or d < best[0]):
                         best = (d, i, flip)
             if not best:
-                break
+                if turned:
+                    break
+                cur.reverse()                        # try to go on from the other end
+                turned = True
+                continue
             l = left.pop(best[1])
             cur += (l[::-1] if best[2] else l)[1:]
         (rings if math.dist(cur[0], cur[-1]) <= tol and len(cur) >= 4 else loose).append(cur)

@@ -21,10 +21,13 @@ function Invoke-Step([string]$Name, [string]$For, [string[]]$Cells, [string]$Scr
 }
 # -Only props,...: replace trees, cars, signals and paint in finished cells without touching the buildings
 $own = @(Get-Content "$r\Saved\placed_$Area.txt")
+$taken = $own                                       # list the newest neighbour first: each cell belongs to the newest area that built it
 foreach ($a in $Refill) {
-    if ($Only -contains 'ground') { Invoke-Step 'ground of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\city_import.py' }
-    if ($Only -contains 'props') { Invoke-Step 'street props of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\city_level.py' }
-    if ($Only -contains 'refill') { Invoke-Step 'people of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\people_place.py' }
+    $left = @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $taken -notcontains $_ })
+    $taken += $left
+    if ($Only -contains 'ground') { Invoke-Step 'ground of the neighbour' $a $left 'city\city_import.py' }
+    if ($Only -contains 'props') { Invoke-Step 'street props of the neighbour' $a $left 'city\city_level.py' }
+    if ($Only -contains 'refill') { Invoke-Step 'people of the neighbour' $a $left 'city\people_place.py' }
 }
 if ($Only -contains 'ground') { Invoke-Step 'ground' $Area $own 'city\city_import.py' }      # changed ground meshes only
 if ($Only -contains 'props') { Invoke-Step 'street props' $Area $own 'city\city_level.py' }

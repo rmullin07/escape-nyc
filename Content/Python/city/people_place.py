@@ -71,7 +71,21 @@ def someone(g=None):
     return g, bag[g].pop()
 
 
+def rest():
+    """Save what stands and unload it again: thousands of loaded people fill the memory and the page file."""
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    ds = wp.get_actor_descs()
+    ds = ds[-1] if isinstance(ds, tuple) else ds
+    wp.unload_actors([d.guid for d in ds if str(d.label).startswith("People ")])
+    unreal.SystemLibrary.collect_garbage()
+
+
+last = 0
 for ri, r in enumerate(plan["routes"]):
+    if n["walk"] - last > 400:
+        last = n["walk"]
+        rest()
+        await asyncio.sleep(0)
     if not all(here(x, y) for x, y, _ in r["points"]):     # the whole loop must be on finished blocks
         continue
     v = rnd.uniform(1.05, 1.35)                      # one pace per lane, so nobody walks through the person ahead
@@ -135,6 +149,8 @@ def fine(p, step=2.0):
     return [unreal.Vector(x * 100, y * 100, z * 100) for x, y, z in out]
 
 
+rest()
+await asyncio.sleep(0)
 crosser, st = EAL.load_blueprint_class("/Game/City/BP_Crosser"), .5
 for ci, r in enumerate(plan["crossers"]):
     if not all(here(x, y) for x, y, _ in r["points"]):

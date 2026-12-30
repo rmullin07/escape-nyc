@@ -31,7 +31,15 @@ How to add an area next to finished ones:
 
 Survey points on bridge decks made false hills; `plan_area.py` now drops points far above the ground level of nearby buildings. Bridge roads are left out until there are bridges.
 
-Next: the bridges and the river edge, then the next neighborhood. Continue only above about 45 fps.
+Lawns: `green.py` turns mapped parks, gardens and grass into grass with paths, courts and buildings cut out; `plan_props.py` adds park trees. `fill_area.ps1 -Only ground` imports changed ground meshes.
+
+## Greenwich Village and SoHo (joined on, same map)
+
+240 blocks: 197 new, 43 border blocks redone. 3,234 people (308 dogs), 1,982 cars over all three areas. Packaged drive: 59.8 fps average, slowest 1% 49 fps, no pause over 50 ms, 2.8 GB memory, 2.07 GB on disk.
+
+List the newest neighbour first in `fill_area.ps1 -Refill`, and list areas oldest first in `area.json` "with".
+
+Next: the river edge and bridges, then the next neighborhood. Continue only above about 45 fps.
 
 ## Street life (asked for on 2026-12-29)
 

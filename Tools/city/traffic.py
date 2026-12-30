@@ -22,7 +22,7 @@ import plan_area as P
 ROADS = {"primary", "secondary", "tertiary", "residential", "unclassified", "trunk"}
 CYCLE, STEP = 90.0, 0.5
 GREEN = {"avenue": (0.0, 43.0), "street": (51.0, 77.0)}     # seconds of the cycle; the rest is yellow and all-red
-SKIP = ("Stuyvesant Street", "Lafayette Street", "14th Street Loop")     # odd angles that the simple signal plan cannot serve
+SKIP = ("Stuyvesant Street", "Lafayette Street", "14th Street Loop", "Wooster Street")     # odd angles that the simple signal plan cannot serve
 WIDE = {"avenue": 10.0, "street": 5.0}                      # half road width
 
 
@@ -362,6 +362,13 @@ def main():
         flow = 3 if l["one"] else 2
         while True:
             runs, drift, bad = simulate(l["cum"][-1], l["stops"], GREEN["street"], flow, 8.5, (), l["joins"])
+            if not bad and drift > .4 and (l["joins"] or flow > 2):          # more cars than the lights let through
+                if l["joins"]:
+                    l["joins"].pop()
+                    l["who"].pop()
+                else:
+                    flow -= 1
+                continue
             if not bad:
                 break
             print("  %s: %d turning cars would not fit, left out" % (l["n"], len(bad)))
