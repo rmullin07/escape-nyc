@@ -10,9 +10,12 @@ Writes SourceData/areas/<area>/traffic.json.
 """
 import bisect
 import collections
+import hashlib
 import json
 import math
+import multiprocessing
 import os
+import pickle
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +49,14 @@ def meet(p, q, o):
     """True where segment pq crosses polyline o."""
     side = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
     return any(side(p, q, u) * side(p, q, v) <= 0 and side(u, v, p) * side(u, v, q) <= 0 for u, v in zip(o, o[1:]))
+
+
+def box(l):
+    return min(p[0] for p in l), min(p[1] for p in l), max(p[0] for p in l), max(p[1] for p in l)
+
+
+def apart(b, c):
+    return b[0] > c[2] or c[0] > b[2] or b[1] > c[3] or c[1] > b[3]
 
 
 def kind(l):
@@ -223,6 +234,45 @@ def simulate(length, stops, green, flow, vmax, turns=(), joins=()):
     return out, drift, blocked
 
 
+CACHE = os.path.join(HERE, "..", "..", "Saved", "traffic_cache")
+
+
+def known(*job):
+    """simulate(), remembered on disk: most roads stay the same when an area is added."""
+    f = os.path.join(CACHE, hashlib.md5(repr((job, CYCLE, DT, SETTLE, TURN_V, TURN_OK, RULES)).encode()).hexdigest())
+    if os.path.exists(f):
+        with open(f, "rb") as h:
+            return pickle.load(h)
+    r = simulate(*job)
+    with open("%s.%d" % (f, os.getpid()), "wb") as h:
+        pickle.dump(r, h)
+    os.replace("%s.%d" % (f, os.getpid()), f)
+    return r
+
+
+def avenue_job(job):
+    return known(*job)
+
+
+def street_job(job):
+    """Try until every car fits. Returns runs, drift, cars a cycle, which joining cars stay, how many never fitted."""
+    length, stops, flow, joins = job
+    keep, lost = list(range(len(joins))), 0
+    while True:
+        runs, drift, bad = known(length, stops, GREEN["street"], flow, 8.5, (), [joins[i] for i in keep])
+        if not bad and drift > .4 and (keep or flow > 2):          # more cars than the lights let through
+            if keep:
+                keep.pop()
+            else:
+                flow -= 1
+            continue
+        if not bad:
+            return runs, drift, flow, keep, lost
+        lost += len(bad)
+        keep = [q for i, q in enumerate(keep) if i not in bad]
+
+
+RULES = 1                                            # raise this number when simulate() itself changes
 TURN_V, TURN_OK, BEFORE = 4.0, (14.5, 38.0), 8.0     # speed in the corner, when turning is allowed, arc size
 
 
@@ -246,6 +296,7 @@ def along(p, cum, s):
 
 def main():
     a = P.Area(sys.argv[1])
+    os.makedirs(CACHE, exist_ok=True)
     # traffic runs through all joined areas, so this plan replaces the neighbours' traffic
     names = P.placed(a.name) | {f[5:-5] for f in os.listdir(os.path.join(a.src, "plan")) if a.others and f.startswith("cell_")}
     for s in a.others:
@@ -295,13 +346,16 @@ def main():
                 pts.append((p[0] - (q1[1] - q0[1]) / w * off, p[1] + (q1[0] - q0[0]) / w * off))
             lanes.append(dict(n=n, one=one, kind=kd, off=off, p=pts, cum=measure(pts), joins=[], who=[], slow=thin_road or wd < 13))
     for l in lanes:
+        l["box"] = box(l["p"])
+    kinds, boxes = [kind(o) for _, _, o in al], [box(o) for _, _, o in al]
+    for l in lanes:
         l["stops"], l["meet"] = [], []
-        for m, _, o in al:
-            if m == l["n"] or kind(o) == l["kind"]:
+        for (m, _, o), ko, bo in zip(al, kinds, boxes):
+            if m == l["n"] or ko == l["kind"] or apart(l["box"], bo):
                 continue
             for i, p in enumerate(l["p"][:-1]):
                 if meet(p, l["p"][i + 1], o):
-                    s = l["cum"][i] - WIDE[kind(o)] - 8.0        # clear of the crosswalk
+                    s = l["cum"][i] - WIDE[ko] - 8.0        # clear of the crosswalk
                     if s > 6 and all(abs(s - q) > 15 for q in l["stops"]):
                         l["stops"].append(s)
                     break
@@ -312,13 +366,14 @@ def main():
         keep = thin([(x, y, z(x, y)) for x, y in pts])
         out.append(dict(name=name, kind=kd, length=round(measure(pts)[-1], 1), points=[[round(v, 2) for v in q] for q in keep], cars=cars))
     # avenues first: their turning cars then join the streets
+    pool, plans = multiprocessing.Pool(max(1, min(6, (os.cpu_count() or 2) - 2))), []
     for li, l in enumerate(lanes):
         if l["kind"] != "avenue":
             continue
         flow, turns, dest = 4 if l["slow"] else 6 if l["one"] else 4, {}, {}
         opts = []
         for si, s in enumerate(lanes):
-            if s["kind"] != "street" or not s["one"] or not l["cum"][-1] > 150:
+            if s["kind"] != "street" or not s["one"] or not l["cum"][-1] > 150 or apart(l["box"], s["box"]):
                 continue
             i = next((i for i in range(len(l["p"]) - 1) if meet(l["p"][i], l["p"][i + 1], s["p"])), None)
             if i is None:
@@ -336,7 +391,9 @@ def main():
         opts.sort()
         for k, o in zip((1, flow - 2), opts[li % 2::2] if len(opts) > 2 else opts):
             turns[k], dest[k] = (o[0], o[1]), o
-        runs, drift, _ = simulate(l["cum"][-1], l["stops"], GREEN["avenue"], flow, 8.5 if l["slow"] else 11.0, turns)
+        plans.append((l, flow, turns, dest))
+    jobs = [(l["cum"][-1], l["stops"], GREEN["avenue"], flow, 8.5 if l["slow"] else 11.0, turns) for l, flow, turns, _ in plans]
+    for (l, flow, turns, dest), (runs, drift, _) in zip(plans, pool.map(avenue_job, jobs, 1)):
         worst = max(worst, drift)
         l["runs"] = runs
         emit(l["n"], "avenue", l["p"], [pack(*runs[k]) for k in sorted(runs) if k not in turns])
@@ -356,24 +413,12 @@ def main():
             lanes[si]["joins"].append((round((at + took) % CYCLE, 1), join))
             lanes[si]["who"].append((l, leave, arc, t0, log, at + took))
         print("%-18s %-6s %4.0f m, %d signals, %d cars a cycle, %d turn, drift %.2f m" % (l["n"], "avenue", l["cum"][-1], len(l["stops"]), flow, len(turns), drift))
-    for l in lanes:
-        if l["kind"] != "street":
-            continue
-        flow = 3 if l["one"] else 2
-        while True:
-            runs, drift, bad = simulate(l["cum"][-1], l["stops"], GREEN["street"], flow, 8.5, (), l["joins"])
-            if not bad and drift > .4 and (l["joins"] or flow > 2):          # more cars than the lights let through
-                if l["joins"]:
-                    l["joins"].pop()
-                    l["who"].pop()
-                else:
-                    flow -= 1
-                continue
-            if not bad:
-                break
-            print("  %s: %d turning cars would not fit, left out" % (l["n"], len(bad)))
-            l["joins"] = [q for i, q in enumerate(l["joins"]) if i not in bad]
-            l["who"] = [q for i, q in enumerate(l["who"]) if i not in bad]
+    streets = [l for l in lanes if l["kind"] == "street"]
+    jobs = [(l["cum"][-1], l["stops"], 3 if l["one"] else 2, l["joins"]) for l in streets]
+    for l, (runs, drift, flow, keep, lost) in zip(streets, pool.map(street_job, jobs, 1)):
+        if lost:
+            print("  %s: %d turning cars would not fit, left out" % (l["n"], lost))
+        l["joins"], l["who"] = [l["joins"][i] for i in keep], [l["who"][i] for i in keep]
         worst = max(worst, drift)
         emit(l["n"], "street", l["p"], [pack(*runs[k]) for k in sorted(runs) if k < flow])
         for i, (av, leave, arc, t0, log, at) in enumerate(l["who"]):
@@ -385,7 +430,7 @@ def main():
             emit("%s to %s" % (av["n"], l["n"]), "avenue", pts, [pack(t0, full)])
             turned += 1
         print("%-18s %-6s %4.0f m, %d signals, %d cars a cycle, %d turned in, drift %.2f m, crossing takes %.0f s" % (l["n"], "street", l["cum"][-1], len(l["stops"]), flow, len(l["who"]), drift, len(runs[0][1]) * DT))
-    json.dump(dict(cycle=CYCLE, step=STEP, green=GREEN, lanes=out), open(os.path.join(a.src, "traffic.json"), "w"), separators=(",", ":"))
+    json.dump(dict(cycle=CYCLE, step=STEP, green=GREEN, lanes=out), open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(a.src, "traffic.json"), "w"), separators=(",", ":"))
     print("paths %d, cars %d, turning routes %d, largest drift between cycles %.2f m" % (len(out), sum(q["copies"] for l in out for q in l["cars"]), turned, worst))
 
 
