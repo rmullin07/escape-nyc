@@ -15,6 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import plan_area as P
+from green import Green
 from meshlib import Mesh, UP, Wall
 
 STEP, KERB = 8.0, 0.15
@@ -171,6 +172,16 @@ def main():
                 iu, iv = (u[0] - o[0] * .15, u[1] - o[1] * .15), (v[0] - o[0] * .15, v[1] - o[1] * .15)
                 m.poly("curb", [(*u, zu - .1), (*v, zv - .1), (*v, zv + KERB + .004), (*u, zu + KERB + .004)], (*o, 0))
                 m.poly("curb", [(*u, zu + KERB + .004), (*v, zv + KERB + .004), (*iv, zv + KERB + .004), (*iu, zu + KERB + .004)], UP)
+    lawn, grass = Green(a), 0.0
+    for k in keys:
+        if want(k):
+            for q in lawn.mesh(k[0], k[1], P.CELL):
+                grass += abs(P.area(q))
+                near = lambda v, c: min(max(v, c * P.CELL), (c + 1) * P.CELL - 1e-7)
+                q3 = [(x, y, surf(near(x, k[0]), near(y, k[1])) + KERB + .03) for x, y in q]
+                for i in range(1, len(q3) - 1):
+                    G[k].poly("grass", [q3[0], q3[i], q3[i + 1]], UP)
+    print("lawns %.0f m2" % grass)
     roofs = bad = 0
     for k in keys:
         if not want(k):

@@ -66,6 +66,7 @@ def main():
         "pavement": lambda: socrata("vs44-rznx", box),
         "curbs": lambda: socrata("5xvt-8cbk", box),
         "osm": lambda: osm(s, w, n, e),
+        "green": lambda: green(s, w, n, e),
     }
     for k, f in jobs.items():
         p = os.path.join(out, k + ".json")
@@ -81,7 +82,17 @@ def main():
             json.dump(d, h, ensure_ascii=False, separators=(",", ":"))
         os.replace(p + ".part", p)
         print("%-10s %6d records %8.2f MB" % (k, len(d), os.path.getsize(p) / 1e6))
-    json.dump(dict(name=name, south=s, west=w, north=n, east=e), open(os.path.join(out, "area.json"), "w"))
+    p = os.path.join(out, "area.json")
+    old = json.load(open(p)) if os.path.exists(p) else {}
+    json.dump({**old, **dict(name=name, south=s, west=w, north=n, east=e)}, open(p, "w"))
+
+
+def green(s, w, n, e):
+    b = "(%f,%f,%f,%f)" % (s, w, n, e)
+    q = '[out:json][timeout:170];(way[leisure~"^(park|garden|playground|pitch|dog_park|track|swimming_pool|fitness_station|sports_centre)$"]%s;way[landuse~"^(grass|recreation_ground|village_green|cemetery|flowerbed)$"]%s;way[natural~"^(water|wood|scrub|grassland)$"]%s;);out geom;' % ((b,) * 3)
+    r = get("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": q}).encode())["elements"]
+    keep = ("name", "leisure", "landuse", "natural", "surface", "sport")
+    return [dict(type=x["type"], id=x["id"], geometry=x["geometry"], tags={k: v for k, v in x["tags"].items() if k in keep}) for x in r]
 
 
 def osm(s, w, n, e):

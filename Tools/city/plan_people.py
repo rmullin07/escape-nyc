@@ -109,10 +109,13 @@ def main():
         per = sum(math.dist(p, q) for p, q in zip(r, r[1:] + r[:1]))
         if len(r) < 4 or per < 180 or per > 1500 or sum(inside(h, r) for h in homes) < 4:
             continue
+        here = own(sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r))
+        if not here and not any(own(x + i, y + j) for x, y in r for i in (-40, 40) for j in (-40, 40)):
+            continue                                 # deep inside a neighbour area
         s = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(r, r[1:] + r[:1]))
         if s < 0:
             r.reverse()                              # now the inside is to the left of travel
-        for lane in (1.7, 2.6, 3.4):                 # the third is for people who go on across a street
+        for lane in (1.7, 2.6, 3.4) if here or any(own(*p) for p in r) else (3.4,):                 # the third is for people who go on across a street
             pts, last = [], lane
             for p, q in zip(r, r[1:] + r[:1]):
                 w = math.dist(p, q)

@@ -16,15 +16,17 @@ function Invoke-Step([string]$Name, [string]$For, [string[]]$Cells, [string]$Scr
     $o.Trim()
     for ($q = 0; $q -lt 15 -and -not $p.HasExited; $q++) { & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\city\save_quit.py" | Out-Null; $null = $p.WaitForExit(20000) }
     if (-not $p.WaitForExit(60000)) { 'STOP: the editor did not close'; exit 7 }
-    if ($o -notmatch 'saved True|drive \d+') { "STOP: $Name failed"; exit 8 }
+    if ($o -notmatch 'saved True|drive \d+|imported \d+ of') { "STOP: $Name failed"; exit 8 }
     Start-Sleep 6
 }
 # -Only props,...: replace trees, cars, signals and paint in finished cells without touching the buildings
 $own = @(Get-Content "$r\Saved\placed_$Area.txt")
 foreach ($a in $Refill) {
+    if ($Only -contains 'ground') { Invoke-Step 'ground of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\city_import.py' }
     if ($Only -contains 'props') { Invoke-Step 'street props of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\city_level.py' }
     if ($Only -contains 'refill') { Invoke-Step 'people of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\people_place.py' }
 }
+if ($Only -contains 'ground') { Invoke-Step 'ground' $Area $own 'city\city_import.py' }      # changed ground meshes only
 if ($Only -contains 'props') { Invoke-Step 'street props' $Area $own 'city\city_level.py' }
 if ($Only -contains 'people') { Invoke-Step 'people' $Area $own 'city\people_place.py' }
 if ($Only -contains 'traffic') { Invoke-Step 'traffic' $Area $own 'city\traffic_place.py' }

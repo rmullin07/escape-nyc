@@ -299,7 +299,7 @@ def placed(name):
 def around(a, own):
     """Finished cells of the neighbour areas, for what lies just outside this one. Read only."""
     out = {}
-    for s in a.others:
+    for s in a.others[::-1]:                 # an area listed later took over border cells of the earlier ones
         d = os.path.join(a.src, "..", s, "plan")
         for k in placed(s) - set(own) - set(out):
             if os.path.exists(os.path.join(d, "cell_%s.json" % k)):
@@ -420,8 +420,11 @@ def main():
         old = around(A, ())
         spot = lambda c: (sorted([s["bin"] or "", round(s["ring"][0][0]), round(s["ring"][0][1])] for s in c["shells"]), sorted([q[0], round(q[2], 1), round(q[3], 1)] for q in c["parts"]))
         was = set()
-        for s in A.others:
-            for f in json.load(open(os.path.join(src, "..", s, "curbs.json"), encoding="utf-8")) if placed(s) else []:
+        used = {s for s in A.others if placed(s)}
+        for s in list(used):                 # also the seam strips those areas were built with
+            used |= set(json.load(open(os.path.join(src, "..", s, "area.json"))).get("with", []))
+        for s in used:
+            for f in json.load(open(os.path.join(src, "..", s, "curbs.json"), encoding="utf-8")):
                 was.add(json.dumps(f["geometry"], sort_keys=True))
         fresh = set()
         for f in load("curbs"):
@@ -432,9 +435,12 @@ def main():
                             u = i / (int(math.dist(p, q) / 8) + 1)
                             fresh.add("%d_%d" % (math.floor((p[0] + (q[0] - p[0]) * u) / CELL), math.floor((p[1] + (q[1] - p[1]) * u) / CELL)))
         redo = {k for k in old if k in cells and (k in fresh or spot(old[k]) != spot(cells[k]))}
-        for s in [s for s in A.others if placed(s)]:             # ground that moved because more survey points are known now
+        mine_now = set()
+        for s in [s for s in A.others[::-1] if placed(s)]:       # ground that moved because more survey points are known now
             b = Area(s)
-            for k in placed(s) & set(cells) - redo:
+            todo = placed(s) & set(cells) - redo - mine_now
+            mine_now |= placed(s)
+            for k in todo:
                 x, y = [int(v) * CELL for v in k.split("_")]
                 if any(abs(b.ground.at(x + i * 8, y + j * 8) - b.z0 - ground.at(x + i * 8, y + j * 8) + z0) > .02 for i in range(17) for j in range(17)):
                     redo.add(k)

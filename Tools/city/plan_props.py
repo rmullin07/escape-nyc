@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 import plan_area as P
 from make_ground import chain
 from traffic import Flow
+from green import Green
 
 BIG = {"London planetree", "honeylocust", "Sophora", "pin oak", "American elm", "green ash", "silver maple", "willow oak", "American linden"}
 
@@ -150,6 +151,19 @@ def main():
                     for i in range(rnd.randint(0, 2)):
                         put("box", bx + rnd.uniform(-1.3, 1.3) * u[0], by + rnd.uniform(-1.3, 1.3) * u[1], 0.15, rnd.uniform(0, 360), rnd.uniform(.9, 1.4))
                     mark(bx, by)
+    # park trees are not in the street tree census: scatter some on the lawns, with their own dice so the rest stays put
+    lawn, dice, stand = Green(a), random.Random(23), collections.defaultdict(list)
+    for k in sorted(cells):
+        i, j = map(int, k.split("_"))
+        for _ in range(130):
+            x, y = (i + dice.random()) * P.CELL, (j + dice.random()) * P.CELL
+            kind, h, turn = dice.choice(("tree_a", "tree_b", "tree_b", "tree_c")), dice.uniform(7, 15), dice.uniform(0, 360)
+            g = (math.floor(x / 9), math.floor(y / 9))
+            if lawn.value(x, y) < 1.3 or near(x, y, 4) or any(math.hypot(px - x, py - y) < 8.5 for m in (-1, 0, 1) for n2 in (-1, 0, 1) for px, py in stand[(g[0] + m, g[1] + n2)]):
+                continue
+            put(kind, x, y, 0.14, turn, h, h)
+            stand[g].append((x, y))
+            n["park trees"] += 1
     for k, c in cells.items():
         json.dump(c, open(os.path.join(plan, "cell_%s.json" % k), "w"), separators=(",", ":"))
     print("props:", dict(n))

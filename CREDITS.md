@@ -9,6 +9,7 @@
 
 ## Models and surfaces (Poly Haven, CC0 1.0, https://polyhaven.com/license)
 - asphalt_02: https://polyhaven.com/a/asphalt_02
+- leafy_grass: https://polyhaven.com/a/leafy_grass
 - brown_brick_02: https://polyhaven.com/a/brown_brick_02
 - cardboard_box_01: https://polyhaven.com/a/cardboard_box_01
 - concrete_floor_02: https://polyhaven.com/a/concrete_floor_02

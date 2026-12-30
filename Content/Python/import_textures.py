@@ -5,7 +5,7 @@ import unreal
 
 ROOT = "D:/EscapeNewYork/SourceAssets"
 SETS = ["red_brick_03", "red_bricks_04", "brown_brick_02", "yellow_brick", "painted_brick", "red_sandstone_wall",
-        "asphalt_02", "concrete_pavement", "concrete_floor_02", "rusty_painted_metal", "grey_plaster_02", "rusty_metal_shutter"]
+        "asphalt_02", "concrete_pavement", "concrete_floor_02", "rusty_painted_metal", "grey_plaster_02", "rusty_metal_shutter", "leafy_grass"]
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 done, bad = 0, []
 for s in SETS:

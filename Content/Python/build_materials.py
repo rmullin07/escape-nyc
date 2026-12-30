@@ -137,6 +137,7 @@ S = {
     "asphalt": ("asphalt_02", (.42, .42, .43), {"GrimeAtGround": 1.0, "MacroAmount": .55}),
     "sidewalk": ("concrete_pavement", (.56, .555, .54), {"Desaturate": .4, "GrimeAtGround": 1.0, "MacroAmount": .55}),
     "curb": ("concrete_floor_02", (.55, .545, .53), {"Desaturate": .7, "GrimeAtGround": .9, "MacroAmount": .6}),
+    "grass": ("leafy_grass", (.15, .21, .075), {"Desaturate": .15, "MacroAmount": .6, "RoughMul": 1.1}),
     "soil": ("asphalt_02", (.5, .36, .25), {"GrimeAtGround": 1.0}),
     "asphalt_patch": ("asphalt_02", (.25, .25, .26), {"GrimeAtGround": 1.0, "RoughMul": .9}),
     "castiron": ("concrete_floor_02", (.16, .15, .14), {"Desaturate": .6, "Metallic": .6, "GrimeAtGround": 1.0}),
