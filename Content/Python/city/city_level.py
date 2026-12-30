@@ -6,13 +6,15 @@ nearby cells in memory. Cells already in the map are replaced, others are left a
 """
 import asyncio
 import json
+import os
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 EAL = unreal.EditorAssetLibrary
 job = json.load(open(ROOT + "Saved/city.json"))
 AREA, MAP = job["area"], job["map"]
-ONLY_PROPS = job.get("only") == "props"                # leave ground, shells and facades alone
+ONLY = job.get("only")                                 # "props": leave ground, shells and facades alone; "dress": facades and dressing only
+ONLY_PROPS = ONLY == "props"
 wp = unreal.WorldPartitionBlueprintLibrary
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
@@ -24,7 +26,7 @@ if ues.get_editor_world().get_path_name().split(".")[0] != MAP:
 sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
 BFL = unreal.SubobjectDataBlueprintFunctionLibrary
 # only loaded actors can be replaced, so load every earlier one first or the map ends up with two of each
-KINDS = ("Props ",) if ONLY_PROPS else ("Props ", "Facades ", "Ground ", "Shells ")
+KINDS = {"props": ("Props ",), "dress": ("Facades ", "Dress ")}.get(ONLY, ("Props ", "Facades ", "Dress ", "Ground ", "Shells "))
 descs = wp.get_actor_descs()
 descs = descs[-1] if isinstance(descs, tuple) else descs
 mine = {k + "%d %d" % (i, j) for k in KINDS for i, j in job["cells"]}
@@ -36,6 +38,8 @@ for a in actors.get_all_level_actors():
         gone += 1
         actors.destroy_actor(a)
 kit, mats, count, comps = {}, {}, 0, 0
+NEAR = {"paper": 6000, "tag": 9000, "neon_open": 9000, "hatch": 7000, "standpipe": 7000, "valve": 4000, "manhole": 7000, "drain": 6000, "litter_a": 5000, "litter_b": 5000, "litter_c": 5000,
+        "bike": 10000, "bike_rack": 9000, "newsbox": 10000, "basket": 9000, "post_rules": 12000, "post_names": 15000, "mailbox": 12000, "tree_pit": 9000, "roof_vent": 15000}
 FAR = {"fire_escape_ladder": 9000, "ac_unit": 14000, "stoop": 25000}
 
 
@@ -55,12 +59,17 @@ def tagged(a, label, tag):
 
 for i, j in [] if ONLY_PROPS else job["cells"]:
     tag = "%s_%d_%d" % (AREA, i, j)
-    for t, what in (("G", "Ground"), ("S", "Shells")):
+    for t, what in () if ONLY == "dress" else (("G", "Ground"), ("S", "Shells")):
         m = asset("/Game/City/%s/SM_%s_%d_%d" % (AREA, t, i, j))
         if m:
             tagged(actors.spawn_actor_from_object(m, unreal.Vector(0, 0, 0)), "%s %d %d" % (what, i, j), tag)
-    groups = {}
-    for q in json.load(open(ROOT + "SourceData/areas/%s/plan/cell_%d_%d.json" % (AREA, i, j)))["parts"]:
+    dress = "%sSourceData/areas/%s/plan/dress_%d_%d.json" % (ROOT, AREA, i, j)      # shop names, interiors and street wear from Tools/city/dress.py
+    dress = json.load(open(dress)) if os.path.exists(dress) else dict(data={}, drop=[], parts=[])
+    groups, gone_parts = {}, set(dress["drop"])
+    for n, q in enumerate(json.load(open(ROOT + "SourceData/areas/%s/plan/cell_%d_%d.json" % (AREA, i, j)))["parts"]):
+        if n in gone_parts:
+            continue
+        q = q[:10] + dress["data"].get(str(n), [])
         groups.setdefault((q[0], q[1] if q[0].startswith(("panel", "wall")) else ""), []).append(q)
     ox, oy = (i + .5) * 128, (j + .5) * 128
     a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(ox * 100, oy * 100, 0))
@@ -80,7 +89,7 @@ for i, j in [] if ONLY_PROPS else job["cells"]:
         c.set_static_mesh(m)
         if brick:
             c.set_material_by_name("wall", asset("/Game/Materials/MC_" + brick))
-        c.set_editor_property("num_custom_data_floats", 1)
+        c.set_editor_property("num_custom_data_floats", max(len(q) for q in qs) - 9)
         # the shell already blocks along the wall; a body per facade part caused 50-70 ms pauses while streaming
         c.set_collision_profile_name("BlockAll" if part == "stoop" else "NoCollision")
         if part in FAR:
@@ -88,17 +97,49 @@ for i, j in [] if ONLY_PROPS else job["cells"]:
         c.add_instances([unreal.Transform(unreal.Vector(q[2] * 100, q[3] * 100, q[4] * 100), unreal.Rotator(roll=0, pitch=0, yaw=q[5]),
                                           unreal.Vector(q[6], q[7], q[8])) for q in qs], False, True)
         for n, q in enumerate(qs):
-            c.set_custom_data_value(n, 0, q[9], False)
+            for v in range(9, len(q)):
+                c.set_custom_data_value(n, v - 9, q[v], False)
+        count += len(qs)
+        comps += 1
+        await asyncio.sleep(0)
+    groups = {}
+    for q in dress["parts"]:
+        groups.setdefault((q[0], q[1]), []).append(q)
+    if groups:
+        a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(ox * 100, oy * 100, 0))
+        a.static_mesh_component.set_mobility(unreal.ComponentMobility.STATIC)
+        tagged(a, "Dress %d %d" % (i, j), tag)
+        root = sds.k2_gather_subobject_data_for_instance(a)[0]
+    for (part, brick), qs in sorted(groups.items()):
+        par = unreal.AddNewSubobjectParams()
+        par.set_editor_property("parent_handle", root)
+        par.set_editor_property("new_class", unreal.InstancedStaticMeshComponent)
+        c = BFL.get_object(BFL.get_data(sds.add_new_subobject(par)[0]))
+        c.set_mobility(unreal.ComponentMobility.STATIC)
+        c.set_static_mesh(asset("/Game/City/Dress/SM_Dress_" + part))
+        if brick:
+            c.set_material_by_name("wall", asset("/Game/Materials/MC_" + brick))
+        c.set_editor_property("num_custom_data_floats", 5)
+        c.set_collision_profile_name("BlockAll" if part in ("shed", "newsbox", "mailbox", "basket", "roof_bulkhead") else "NoCollision")
+        if part in NEAR:
+            c.set_cull_distances(0, NEAR[part])
+        c.add_instances([unreal.Transform(unreal.Vector(q[2] * 100, q[3] * 100, q[4] * 100), unreal.Rotator(roll=0, pitch=0, yaw=q[5]), unreal.Vector(q[6], q[7], q[8])) for q in qs], False, True)
+        for n, q in enumerate(qs):
+            for v in range(5):
+                c.set_custom_data_value(n, v, q[9 + v], False)
         count += len(qs)
         comps += 1
         await asyncio.sleep(0)
 missing = set()
 PROPS = json.load(open(ROOT + "Saved/city_props.json"))
-CULL = {"trash_bag": 12000, "box": 9000, "trash_can": 12000, "hydrant": 12000}
-for i, j in job["cells"]:
+CULL = {"trash_bag": 12000, "box": 9000, "trash_can": 12000, "hydrant": 12000, "bench": 15000, "rail": 11000}
+for i, j in [] if ONLY == "dress" else job["cells"]:
     tag, groups = "%s_%d_%d" % (AREA, i, j), {}
     for q in json.load(open(ROOT + "SourceData/areas/%s/plan/cell_%d_%d.json" % (AREA, i, j))).get("props", []):
-        groups.setdefault(q[0], []).append(q)
+        k = q[0]
+        if PROPS.get(k, {}).get("alts"):                 # several shapes for one kind: the place decides which
+            k += "#%d" % (int(q[1] * 13.7 + q[2] * 29.3) % len(PROPS[k]["alts"]))
+        groups.setdefault(k, []).append(q)
     if not groups:
         continue
     a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector((i + .5) * 12800, (j + .5) * 12800, 0))
@@ -106,11 +147,12 @@ for i, j in job["cells"]:
     tagged(a, "Props %d %d" % (i, j), tag)
     root = sds.k2_gather_subobject_data_for_instance(a)[0]
     for name, qs in sorted(groups.items()):
+        name, _, alt = name.partition("#")
         if name not in PROPS:                         # not imported yet; a later props-only run adds it
             missing.add(name)
             continue
         e = PROPS[name]
-        for mesh in e["meshes"]:
+        for mesh in [e["alts"][int(alt)]] if alt else e["meshes"]:
             par = unreal.AddNewSubobjectParams()
             par.set_editor_property("parent_handle", root)
             par.set_editor_property("new_class", unreal.InstancedStaticMeshComponent)

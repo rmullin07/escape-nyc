@@ -4,16 +4,22 @@ An open-world survival game for PC. New York City has been sealed off as a priso
 
 ## What is here so far
 
-Lower Manhattan at true scale, from the Manhattan Bridge up to about 30th Street: the East Village, Lower East Side, Greenwich Village, SoHo, Chelsea, Gramercy and Kips Bay. That is 871 squares of 128 m in one joined map.
+Lower Manhattan at true scale, from the Manhattan Bridge up to about 55th Street on the west side: the East Village, Lower East Side, Greenwich Village, SoHo, Chelsea, Gramercy, Kips Bay and western Midtown. That is 1,079 squares of 128 m in one joined map.
 
 - Building footprints, heights, street trees, curbs and ground levels come from open city data. Fronts are built from shared parts by rules, so they are not copies of the real fronts.
 - People walk, stand, cross with the lights and walk dogs. Some live on the street.
 - About 3,000 moving cars follow the real street directions and stop at the traffic lights.
 - The Hudson and East River have a seawall and piers. New Jersey, Brooklyn and Queens are a backdrop.
 
-There are no quests, driving, bridges, shop names or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
+- St Marks Place, 2nd Avenue and the blocks around them are being made more realistic first: made-up shop names, shop interiors, awnings, posters, graffiti, worn streets, new street trees, and a dusk version. The other neighborhoods follow.
+
+There are no quests, driving, bridges or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
 
 **The big city map is not stored here.** The scripts below rebuild it from open data. What opens straight away is the first version of one block, `/Game/Maps/StMarksPlace`.
+
+## Playing the packaged build
+
+Double-click `Play Escape New York.bat` after step 5 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, Alt+F4 to quit.
 
 ## Opening it
 
@@ -73,7 +79,13 @@ $py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.1
 1. `make_water.py <name>`, `fetch_banks.py` and `make_banks.py <name>`, with any finished area as the name.
 2. `fill_area.ps1 -Area <name> -Only water,banks`
 
-### 4. A game you can run
+### 4. Making the streets look used
+
+1. Outside Unreal: `draw_signs.ps1`, `draw_plates.ps1`, `make_dress.py`, `make_trees.py`, `plan_parks.py <name>`, then `dress.py <name> pilot` or `dress.py <name> all`. The fonts named in [CREDITS.md](CREDITS.md) must be in `SourceAssets/fonts`.
+2. `edit.ps1 -Area <name> -List dress_<name> -Only dress` runs editor scripts on those squares. Give it `city_materials.py`, `dress_import.py`, `tree_import.py`, `people_look.py`, `walker_blueprint.py`, `city_look.py`, `lamp_lights.py` and `city_level.py` with `-Scripts`. Run `city_level.py` again with `-Only props` for the trees.
+3. `spots.ps1 -Name <label>` photographs the packaged game from fixed places, for before and after pictures.
+
+### 5. A game you can run
 
 `Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. Judge speed on that build: the raw project pauses while it loads blocks.
 

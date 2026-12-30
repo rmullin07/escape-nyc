@@ -1,11 +1,12 @@
 # Run the map as a standalone game, record every frame, then summarise speed and memory.
 # perf.ps1 -Map EastVillage [-Shots "600,1500"]   Shots make a second kind of run: pictures, not timings.
-param([string]$Map = 'EastVillage', [int]$Frames = 2400, [string]$Shots = '', [string]$Extra = '', [switch]$Packaged)
+param([string]$Map = 'EastVillage', [int]$Frames = 2400, [string]$Shots = '', [string]$Extra = '', [switch]$Packaged, [string]$Size = '2560x1080')
+$sx, $sy = $Size -split 'x'                             # the owner's screen; older results in PROGRESS.md were at 1920x1080
 $r = Split-Path (Split-Path $PSScriptRoot)
 if (Get-Process Wow, WowClassic, UnrealEditor -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
 $exe = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe"
 $saved = "$env:LOCALAPPDATA\UnrealEngine\5.9\Saved"
-$a = @("$r\EscapeNewYork.uproject", "/Game/Maps/$Map", '-game', '-windowed', '-ResX=1920', '-ResY=1080', '-NoSplash', "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen",
+$a = @("$r\EscapeNewYork.uproject", "/Game/Maps/$Map", '-game', '-windowed', "-ResX=$sx", "-ResY=$sy", '-NoSplash', "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen",
     '-log=CityPerf.log', "-csvCaptureFrames=$Frames", '-ExecCmds="t.MaxFPS 0,r.VSync 0,DisableAllScreenMessages"')
 if ($Packaged) {                                    # the build made by RunUAT BuildCookRun, in Saved\StagedBuilds
     $w = "$r\Saved\StagedBuilds\Windows"
@@ -14,7 +15,7 @@ if ($Packaged) {                                    # the build made by RunUAT B
     $saved = "$w\Engine\Saved"
     $a = @("$w\EscapeNewYork\EscapeNewYork.uproject") + ($a | Select-Object -Skip 1 | Where-Object { $_ -ne '-game' -and $_ -notlike '-ZenDataPath*' })
 }
-if ($Shots) { $a += '-csvExecCmds="' + (($Shots -split ',' | ForEach-Object { "${_}:HighResShot 1920x1080" }) -join ',') + '"' }
+if ($Shots) { $a += '-csvExecCmds="' + (($Shots -split ',' | ForEach-Object { "${_}:HighResShot $Size" }) -join ',') + '"' }
 if ($Extra) { $a += $Extra }
 $start = Get-Date
 $p = Start-Process $exe -ArgumentList $a -PassThru

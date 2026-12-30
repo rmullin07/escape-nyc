@@ -14,5 +14,6 @@ foreach ($s in $Scripts -split ',') {
     $t = Get-Date
     for ($i = 0; $i -lt 40; $i++) { $o = & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\$s" | Out-String; if ($o -notmatch '^Not run|Closest registered toolsets') { break }; Start-Sleep 10 }
     "[$s] $($o.Trim())"
+    if ($o -match '^\s*\w*(Error|Exception):') { 'STOP: script failed'; exit 6 }
     "   {0:N0} s | C {1:N1} GB | RAM free {2:N1} GB" -f ((Get-Date) - $t).TotalSeconds, ((Get-PSDrive C).Free / 1GB), ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB)
 }

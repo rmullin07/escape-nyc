@@ -32,21 +32,28 @@ function Invoke-People([string]$Name, [string]$For, [string[]]$Cells) {      # a
     for ($k = 0; $k -lt $n; $k++) { Invoke-Step "$Name, part $($k + 1) of $n" $For $Cells 'city\people_place.py' "$k,$n" }
     [IO.File]::WriteAllText("$r\Saved\people_done_$For.txt", (Get-PeopleKey $For $Cells), $enc)
 }
+function Invoke-Parks([string]$For, [string[]]$Cells) {                       # props again, only where plan_parks.py put a bench or a fence
+    $c = @(Get-Content "$r\Saved\parks_$For.txt" -ErrorAction SilentlyContinue | Where-Object { $Cells -contains $_ })
+    if ($c.Count) { Invoke-Step 'benches and lawn fences' $For $c 'city\city_level.py' }
+}
 # -Only props,...: replace trees, cars, signals and paint in finished cells without touching the buildings
 $own = @(Get-Content "$r\Saved\placed_$Area.txt")
 if ($Only -contains 'taxi') { Invoke-Step 'parked taxi model' $Area $own 'city\taxi_join.py' }
+if ($Only -contains 'kit') { Invoke-Step 'bench and fence models' $Area $own 'city\park_kit.py' }
 $taken = $own                                       # list the newest neighbour first: each cell belongs to the newest area that built it
 foreach ($a in $Refill) {
     $left = @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $taken -notcontains $_ })
     $taken += $left
     if ($Only -contains 'ground') { Invoke-Step 'ground of the neighbour' $a $left 'city\city_import.py' }
     if ($Only -contains 'props') { Invoke-Step 'street props of the neighbour' $a $left 'city\city_level.py' }
+    if ($Only -contains 'parks') { Invoke-Parks $a $left }
     if ($Only -contains 'refill') {
         if (Test-Same $a $left) { "people of $a`: unchanged, skipped" } else { Invoke-People 'people of the neighbour' $a $left }
     }
 }
 if ($Only -contains 'ground') { Invoke-Step 'ground' $Area $own 'city\city_import.py' }      # changed ground meshes only
 if ($Only -contains 'props') { Invoke-Step 'street props' $Area $own 'city\city_level.py' }
+if ($Only -contains 'parks') { Invoke-Parks $Area $own }
 if ($Only -contains 'people') { Invoke-People 'people' $Area $own }
 if ($Only -contains 'traffic') { Invoke-Step 'traffic' $Area $own 'city\traffic_place.py' }
 if ($Only -contains 'water') { Invoke-Step 'rivers' $Area $own 'city\water_place.py' }

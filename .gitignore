@@ -56,3 +56,7 @@ SourceData/banks.json
 Content/Surfaces/leafy_grass/
 Content/Materials/M_Water.uasset
 Content/Materials/M_FarBank.uasset
+Content/Materials/M_Paint_*.uasset
+Content/Materials/M_Road.uasset
+Content/Materials/M_Shop.uasset
+Content/Materials/M_Walk.uasset
