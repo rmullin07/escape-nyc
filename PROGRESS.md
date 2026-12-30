@@ -39,7 +39,17 @@ Lawns: `green.py` turns mapped parks, gardens and grass into grass with paths, c
 
 List the newest neighbour first in `fill_area.ps1 -Refill`, and list areas oldest first in `area.json` "with".
 
-Next: the river edge and bridges, then the next neighborhood. Continue only above about 45 fps.
+## Rivers and far banks
+
+`shore.py` holds the real shoreline (`fetch_shore.py`); `make_ground.py` cuts the ground there and adds a seawall and piers. `make_water.py` + `water_place.py` make the rivers, `fetch_banks.py` + `make_banks.py` + `banks_place.py` the backdrop of New Jersey, Brooklyn and Queens (14,686 real footprints, no access). Packaged Village drive with all of it: 59.8 fps, slowest 1% 47 fps, no pauses, 2.9 GB memory.
+
+People are placed in parts of about 80 cells, each in a fresh editor: all at once filled the page file on C:.
+
+## Chelsea (joined on, same map)
+
+192 blocks: 174 new, 18 redone. About 2,100 people (210 dogs); 2,572 cars over all four areas. Not measured yet.
+
+Next: Gramercy and Kips Bay. Still missing: bridges, shop signs, park benches and fences, driving. Continue only above about 45 fps.
 
 ## Street life (asked for on 2026-12-29)
 

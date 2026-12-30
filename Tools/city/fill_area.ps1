@@ -25,6 +25,7 @@ function Invoke-People([string]$Name, [string]$For, [string[]]$Cells) {      # a
 }
 # -Only props,...: replace trees, cars, signals and paint in finished cells without touching the buildings
 $own = @(Get-Content "$r\Saved\placed_$Area.txt")
+if ($Only -contains 'taxi') { Invoke-Step 'parked taxi model' $Area $own 'city\taxi_join.py' }
 $taken = $own                                       # list the newest neighbour first: each cell belongs to the newest area that built it
 foreach ($a in $Refill) {
     $left = @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $taken -notcontains $_ })
