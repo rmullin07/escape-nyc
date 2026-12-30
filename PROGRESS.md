@@ -14,7 +14,11 @@ Measured on 2026-12-29 at 1920 x 1080 with `Tools/city/perf.ps1`: 420 m along St
 Without people and cars it was 58 fps with a slowest 1% of 11 fps; turning off collision on small facade parts removed most pauses.
 The 24 cells use about 1.2 MB of disk each, plus the shared parts, people and cars.
 
-Next: measure a packaged build, because the raw project loads blocks on the main thread. Continue only above about 45 fps.
+The same drive in a packaged build (part of it cuts through buildings between two routes): 60.5 fps average, slowest 1% 44 fps, no pause over 50 ms, 2.4 GB memory, 4.0 GB video memory, 13 s to load, 1.73 GB on disk. Judge speed on packaged builds; the raw project loads blocks on the main thread and pauses.
+
+To package: `RunUAT BuildCookRun -project=<uproject> -platform=Win64 -clientconfig=Development -cook -map=/Game/Maps/EastVillage -stage -pak -iostore -installed -nocompile -stagingdirectory=<repo>/Saved/StagedBuilds`, then `perf.ps1 -Packaged`. The project file must not contain the word "Modules", and editor add-ons need a TargetAllowList, or Unreal asks for a C++ compiler.
+
+Next: lane markings, then the next neighborhood on the same map. Continue only above about 45 fps.
 
 ## Street life (asked for on 2026-12-29)
 
