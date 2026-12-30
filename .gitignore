@@ -32,3 +32,19 @@ desktop.ini
 
 # Unchanged copy of an Epic template file. Copy it from Templates/TP_Blank/Config in Unreal 5.9.
 Config/DefaultInput.ini
+
+# City data and assets that the scripts in Tools/city and Content/Python/city rebuild
+SourceData/areas/
+Content/City/
+Content/__ExternalActors__/
+Content/__ExternalObjects__/
+Content/Maps/EastVillage*
+Content/Materials/MC_*
+Content/Materials/M_CitySurface.uasset
+Content/Materials/M_Room.uasset
+Content/Props/jacaranda_tree/
+Content/Props/island_tree_02/
+Content/Props/covered_car/
+Content/Materials/MI_jacaranda_tree*
+Content/Materials/MI_island_tree_02*
+Content/Materials/MI_covered_car.uasset

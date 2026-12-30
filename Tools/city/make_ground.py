@@ -1,0 +1,217 @@
+"""Generate what cannot be shared: per cell, the sloping ground and the building shells.
+
+    python -I make_ground.py <area> [i0 j0 i1 j1]     (cell range, inclusive)
+
+Reads SourceData/areas/<area>/ and its plan/, writes SourceAssets/City/<area>/:
+  SM_G_<i>_<j>.obj  roadway, pavements and kerbs from surveyed kerb lines and heights
+  SM_S_<i>_<j>.obj  roofs, party walls and foundations of the buildings in the cell
+"""
+import collections
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import plan_area as P
+from meshlib import Mesh, UP, Wall
+
+STEP, KERB = 8.0, 0.15
+
+
+def triangulate(ring):
+    """Ear clipping for a counter-clockwise ring; returns None when it gets stuck."""
+    idx, tris = list(range(len(ring))), []
+    c2 = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    while len(idx) > 3:
+        for k in range(len(idx)):
+            i, j, l = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = ring[i], ring[j], ring[l]
+            cr = c2(a, b, c)
+            if cr < -1e-9:
+                continue
+            if cr > 1e-9 and any(ring[m] not in (a, b, c) and c2(a, b, ring[m]) >= 0 and c2(b, c, ring[m]) >= 0 and c2(c, a, ring[m]) >= 0
+                                 for m in idx if m not in (i, j, l)):
+                continue
+            if cr > 1e-9:
+                tris.append((a, b, c))
+            idx.pop(k)
+            break
+        else:
+            return None
+    a, b, c = (ring[i] for i in idx)
+    if c2(a, b, c) > 1e-9:
+        tris.append((a, b, c))
+    return tris
+
+
+def clip(ring, x0, y0, x1, y1):
+    for ax, v, keep in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for i in range(len(ring)):
+            a, b = ring[i - 1], ring[i]
+            ia, ib = (a[ax] - v) * keep >= 0, (b[ax] - v) * keep >= 0
+            if ia != ib:
+                t = (v - a[ax]) / (b[ax] - a[ax])
+                q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+                q[ax] = v
+                out.append(tuple(q))
+            if ib:
+                out.append(b)
+        ring = out
+        if len(ring) < 3:
+            return []
+    return [p for i, p in enumerate(ring) if math.dist(p, ring[i - 1]) > 1e-6]
+
+
+def chain(lines, tol=0.35):
+    """Join kerb pieces end to end into closed rings. Returns rings and leftovers."""
+    left, rings, loose = [list(l) for l in lines if len(l) > 1], [], []
+    while left:
+        cur = left.pop()
+        while math.dist(cur[0], cur[-1]) > tol or len(cur) < 4:
+            best = None
+            for i, l in enumerate(left):
+                for flip, e in ((False, l[0]), (True, l[-1])):
+                    d = math.dist(cur[-1], e)
+                    if d <= tol and (best is None or d < best[0]):
+                        best = (d, i, flip)
+            if not best:
+                break
+            l = left.pop(best[1])
+            cur += (l[::-1] if best[2] else l)[1:]
+        (rings if math.dist(cur[0], cur[-1]) <= tol and len(cur) >= 4 else loose).append(cur)
+    return rings, loose
+
+
+def main():
+    name = sys.argv[1]
+    a = P.Area(name)
+    rng = tuple(map(int, sys.argv[2:6])) if len(sys.argv) > 5 else None
+    out = os.path.join(HERE, "..", "..", "SourceAssets", "City", name)
+    os.makedirs(out, exist_ok=True)
+    rings, loose = chain(a.curb_lines)
+    rings = [P.simplify(r[:-1], 0.04) for r in rings]
+    rings = [r if P.area(r) > 0 else r[::-1] for r in rings if len(r) > 2 and abs(P.area(r)) > 1.5]
+    print("kerb rings %d (largest %.0f m2) | open pieces %d, %.0f m of %.0f m" % (
+        len(rings), max(P.area(r) for r in rings), len(loose),
+        sum(math.dist(p, q) for l in loose for p, q in zip(l, l[1:])), sum(math.dist(p, q) for l in a.curb_lines for p, q in zip(l, l[1:]))))
+    z = lambda x, y: a.ground.at(x, y) - a.z0
+    G, S, stuck = collections.defaultdict(Mesh), collections.defaultdict(Mesh), 0
+    cellof = lambda x, y: (math.floor(x / P.CELL), math.floor(y / P.CELL))
+    want = lambda k: rng is None or (rng[0] <= k[0] <= rng[2] and rng[1] <= k[1] <= rng[3])
+    plan = os.path.join(a.src, "plan")
+    keys = [tuple(map(int, f[5:-5].split("_"))) for f in sorted(os.listdir(plan)) if f.startswith("cell_")]
+    walk = 0.0
+    for k in keys:
+        if not want(k):
+            continue
+        for i in range(int(P.CELL / STEP)):
+            for j in range(int(P.CELL / STEP)):
+                x, y = k[0] * P.CELL + i * STEP, k[1] * P.CELL + j * STEP
+                q = [(x, y), (x + STEP, y), (x + STEP, y + STEP), (x, y + STEP)]
+                q = [(*p, z(*p)) for p in q]
+                G[k].poly("asphalt", [q[0], q[1], q[2]], UP)
+                G[k].poly("asphalt", [q[0], q[2], q[3]], UP)
+    tri_z = {}
+
+    def surf(x, y):
+        """Height on the same flat triangles as the roadway, so pavements never dip below it."""
+        gx, gy = math.floor(x / STEP + 1e-9), math.floor(y / STEP + 1e-9)
+        if (gx, gy) not in tri_z:
+            tri_z[(gx, gy)] = [z((gx + i) * STEP, (gy + j) * STEP) for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        c, u, v = tri_z[(gx, gy)], x / STEP - gx, y / STEP - gy
+        return c[0] + u * (c[1] - c[0]) + v * (c[2] - c[1]) if u >= v else c[0] + v * (c[3] - c[0]) + u * (c[2] - c[3])
+    for r in rings:
+        xs, ys = [p[0] for p in r], [p[1] for p in r]
+        for gx in range(math.floor(min(xs) / STEP), math.floor(max(xs) / STEP) + 1):
+            for gy in range(math.floor(min(ys) / STEP), math.floor(max(ys) / STEP) + 1):
+                k = cellof((gx + .5) * STEP, (gy + .5) * STEP)
+                if k not in keys or not want(k):
+                    continue
+                c = clip(r, gx * STEP, gy * STEP, (gx + 1) * STEP, (gy + 1) * STEP)
+                if len(c) < 3 or P.area(c) < 1e-3:
+                    continue
+                for h in ((0, 1, 2), (0, 2, 3)):          # split along the roadway's own diagonal
+                    t = c
+                    d = 1 if h == (0, 1, 2) else -1
+                    half = []
+                    for i in range(len(t)):
+                        p, q = t[i - 1], t[i]
+                        f = lambda w: ((w[0] - gx * STEP) - (w[1] - gy * STEP)) * d
+                        fp, fq = f(p), f(q)
+                        if (fp >= 0) != (fq >= 0):
+                            s = fp / (fp - fq)
+                            half.append((p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s))
+                        if fq >= 0:
+                            half.append(q)
+                    half = [p for i, p in enumerate(half) if math.dist(p, half[i - 1]) > 1e-6]
+                    if len(half) < 3 or P.area(half) < 1e-4:
+                        continue
+                    ts = triangulate(half)
+                    if ts is None:
+                        stuck += 1
+                        continue
+                    for tr in ts:
+                        walk += abs(P.area(list(tr)))
+                        G[k].poly("sidewalk", [(p[0], p[1], surf(min(max(p[0], gx * STEP), (gx + 1) * STEP - 1e-7), min(max(p[1], gy * STEP), (gy + 1) * STEP - 1e-7)) + KERB) for p in tr], UP)
+        for i in range(len(r)):
+            p, q = r[i], r[(i + 1) % len(r)]
+            w = math.dist(p, q)
+            n = max(1, math.ceil(w / 4))
+            o = ((q[1] - p[1]) / w, -(q[0] - p[0]) / w)
+            for s in range(n):
+                u = (p[0] + (q[0] - p[0]) * s / n, p[1] + (q[1] - p[1]) * s / n)
+                v = (p[0] + (q[0] - p[0]) * (s + 1) / n, p[1] + (q[1] - p[1]) * (s + 1) / n)
+                k = cellof((u[0] + v[0]) / 2, (u[1] + v[1]) / 2)
+                if k not in keys or not want(k):
+                    continue
+                zu, zv, m = surf(*u), surf(*v), G[k]
+                iu, iv = (u[0] - o[0] * .15, u[1] - o[1] * .15), (v[0] - o[0] * .15, v[1] - o[1] * .15)
+                m.poly("curb", [(*u, zu - .1), (*v, zv - .1), (*v, zv + KERB + .004), (*u, zu + KERB + .004)], (*o, 0))
+                m.poly("curb", [(*u, zu + KERB + .004), (*v, zv + KERB + .004), (*iv, zv + KERB + .004), (*iu, zu + KERB + .004)], UP)
+    roofs = bad = 0
+    for k in keys:
+        if not want(k):
+            continue
+        m = S[k]
+        for b in json.load(open(os.path.join(plan, "cell_%d_%d.json" % k)))["shells"]:
+            r = [tuple(p) for p in b["ring"]]
+            top, brick = b["z"] + b["h"], b["brick"]
+            rz = top - 0.6
+            plain = {(tuple(p), tuple(q)) for p, q in b["plain"]}
+            for i in range(len(r)):
+                p, q = r[i], r[(i + 1) % len(r)]
+                w = math.dist(p, q)
+                o = ((q[1] - p[1]) / w, -(q[0] - p[0]) / w)
+                wl = Wall(m, p, q, o)
+                wl.rect(brick, 0, w, b["foot"], top if (p, q) in plain else b["z"])
+                Wall(m, p, q, (-o[0], -o[1])).rect(brick, 0, w, rz, top)
+            for h in b["holes"]:
+                if len(h) > 2:
+                    h = h if P.area(h) < 0 else h[::-1]
+                    for i in range(len(h)):
+                        p, q = h[i], h[(i + 1) % len(h)]
+                        w = math.dist(p, q)
+                        Wall(m, p, q, ((q[1] - p[1]) / w, -(q[0] - p[0]) / w)).rect(brick, 0, w, b["foot"], top)
+            ts = triangulate(r)
+            roofs += 1
+            if ts is None:
+                bad += 1
+                continue
+            for t in ts:
+                m.poly("roof", [(p[0], p[1], rz) for p in t], UP)
+    size = tris = 0
+    for tag, D in (("G", G), ("S", S)):
+        for k, m in D.items():
+            f = os.path.join(out, "SM_%s_%d_%d.obj" % (tag, *k))
+            m.save(f)
+            size += os.path.getsize(f)
+            tris += m.count
+    print("cells %d | triangles %d | files %.1f MB" % (len(G), tris, size / 1e6))
+    print("pavement area built %.0f m2 | stuck pieces %d | roofs %d, failed %d" % (walk, stuck, roofs, bad))
+
+
+if __name__ == "__main__":
+    main()

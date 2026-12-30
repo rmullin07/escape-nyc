@@ -5,6 +5,7 @@
 - Building footprints and roof heights: NYC Open Data, dataset 5zhs-2jue (Office of Technology and Innovation)
 - Lots, floors, year built: NYC Open Data, PLUTO, dataset 64uk-42ks (Department of City Planning)
 - Street trees: NYC Open Data, 2015 Street Tree Census, dataset uvpi-gqnh
+- Ground heights and kerbs: NYC Open Data, planimetric database, datasets 9uxf-ng6q, vs44-rznx, 5xvt-8cbk
 
 ## Models and surfaces (Poly Haven, CC0 1.0, https://polyhaven.com/license)
 - asphalt_02: https://polyhaven.com/a/asphalt_02
@@ -28,3 +29,6 @@
 - tree_small_02: https://polyhaven.com/a/tree_small_02
 - utility_box_01: https://polyhaven.com/a/utility_box_01
 - yellow_brick: https://polyhaven.com/a/yellow_brick
+- covered_car: https://polyhaven.com/a/covered_car
+- island_tree_02: https://polyhaven.com/a/island_tree_02
+- jacaranda_tree: https://polyhaven.com/a/jacaranda_tree
