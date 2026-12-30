@@ -1,0 +1,34 @@
+# Rebuilt by Unreal
+DerivedDataCache/
+Intermediate/
+Saved/
+Binaries/
+Build/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# Downloaded models and surfaces, and meshes made by Tools/generate_meshes.py.
+# dimensions.json is kept: it is small and no script here recreates it.
+SourceAssets/*
+!SourceAssets/dimensions.json
+
+# Python and editor leftovers
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+
+# Keys and local settings
+.env
+*.pem
+*.key
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Unchanged copy of an Epic template file. Copy it from Templates/TP_Blank/Config in Unreal 5.9.
+Config/DefaultInput.ini

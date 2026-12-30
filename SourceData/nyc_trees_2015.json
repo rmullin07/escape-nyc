@@ -1,0 +1,291 @@
+[{"tree_id":"103184","tree_dbh":"8","status":"Alive","spc_common":"Japanese tree lilac","address":"229 EAST 10 STREET","latitude":"40.72921156","longitude":"-73.9853541"}
+,{"tree_id":"202098","tree_dbh":"17","status":"Alive","spc_common":"Sophora","address":"300 EAST 5 STREET","latitude":"40.72658025","longitude":"-73.98864366"}
+,{"tree_id":"202099","tree_dbh":"15","status":"Alive","spc_common":"Sophora","address":"306 EAST 5 STREET","latitude":"40.72646883","longitude":"-73.9883804"}
+,{"tree_id":"232130","tree_dbh":"14","status":"Alive","spc_common":"Callery pear","address":"34 ST MARKS PLACE","latitude":"40.72879732","longitude":"-73.98829987"}
+,{"tree_id":"232129","tree_dbh":"15","status":"Alive","spc_common":"Callery pear","address":"32 ST MARKS PLACE","latitude":"40.72884112","longitude":"-73.98840368"}
+,{"tree_id":"232126","tree_dbh":"4","status":"Alive","spc_common":"Japanese zelkova","address":"22 ST MARKS PLACE","latitude":"40.72898262","longitude":"-73.98873908"}
+,{"tree_id":"232895","tree_dbh":"16","status":"Alive","spc_common":"London planetree","address":"325 EAST 9 STREET","latitude":"40.72872632","longitude":"-73.98600928"}
+,{"tree_id":"232896","tree_dbh":"15","status":"Alive","spc_common":"London planetree","address":"321 EAST 9 STREET","latitude":"40.72878526","longitude":"-73.98614909"}
+,{"tree_id":"233213","tree_dbh":"16","status":"Alive","spc_common":"ginkgo","address":"44 ST MARKS PLACE","latitude":"40.72828851","longitude":"-73.98709275"}
+,{"tree_id":"233227","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"82 ST MARKS PLACE","latitude":"40.72764576","longitude":"-73.98556697"}
+,{"tree_id":"233221","tree_dbh":"8","status":"Alive","spc_common":"honeylocust","address":"68 ST MARKS PLACE","latitude":"40.72791728","longitude":"-73.98621149"}
+,{"tree_id":"232127","tree_dbh":"23","status":"Alive","spc_common":"Callery pear","address":"26 ST MARKS PLACE","latitude":"40.72892445","longitude":"-73.9886012"}
+,{"tree_id":"232998","tree_dbh":"3","status":"Alive","spc_common":"Japanese zelkova","address":"310 EAST 9 STREET","latitude":"40.72891443","longitude":"-73.98674915"}
+,{"tree_id":"233091","tree_dbh":"3","status":"Dead","address":"45 ST MARKS PLACE","latitude":"40.72834642","longitude":"-73.98696803"}
+,{"tree_id":"232080","tree_dbh":"17","status":"Alive","spc_common":"Callery pear","address":"33 ST MARKS PLACE","latitude":"40.72889005","longitude":"-73.98825797"}
+,{"tree_id":"232997","tree_dbh":"3","status":"Alive","spc_common":"Japanese zelkova","address":"300 EAST 9 STREET","latitude":"40.72894481","longitude":"-73.98682108"}
+,{"tree_id":"233001","tree_dbh":"0","status":"Stump","address":"334 EAST 9 STREET","latitude":"40.72859269","longitude":"-73.98598735"}
+,{"tree_id":"232128","tree_dbh":"2","status":"Alive","spc_common":"Japanese zelkova","address":"28 ST MARKS PLACE","latitude":"40.72889903","longitude":"-73.98854093"}
+,{"tree_id":"232081","tree_dbh":"0","status":"Stump","address":"27 ST MARKS PLACE","latitude":"40.72898897","longitude":"-73.9884928"}
+,{"tree_id":"233212","tree_dbh":"15","status":"Alive","spc_common":"London planetree","address":"42 ST MARKS PLACE","latitude":"40.7283401","longitude":"-73.98721522"}
+,{"tree_id":"233215","tree_dbh":"14","status":"Alive","spc_common":"London planetree","address":"52 ST MARKS PLACE","latitude":"40.72818094","longitude":"-73.9868374"}
+,{"tree_id":"233088","tree_dbh":"14","status":"Alive","spc_common":"London planetree","address":"53 ST MARKS PLACE","latitude":"40.7282156","longitude":"-73.98665661"}
+,{"tree_id":"233214","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"48 ST MARKS PLACE","latitude":"40.72822881","longitude":"-73.98695103"}
+,{"tree_id":"233090","tree_dbh":"17","status":"Alive","spc_common":"London planetree","address":"47 ST MARKS PLACE","latitude":"40.7283106","longitude":"-73.98688275"}
+,{"tree_id":"233226","tree_dbh":"15","status":"Alive","spc_common":"honeylocust","address":"80 ST MARKS PLACE","latitude":"40.72768299","longitude":"-73.98565534"}
+,{"tree_id":"233217","tree_dbh":"2","status":"Alive","spc_common":"honeylocust","address":"56 ST MARKS PLACE","latitude":"40.72810316","longitude":"-73.98665275"}
+,{"tree_id":"233223","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"74 ST MARKS PLACE","latitude":"40.72783165","longitude":"-73.98600822"}
+,{"tree_id":"233225","tree_dbh":"12","status":"Alive","spc_common":"honeylocust","address":"78 ST MARKS PLACE","latitude":"40.72773711","longitude":"-73.98578381"}
+,{"tree_id":"233222","tree_dbh":"12","status":"Alive","spc_common":"honeylocust","address":"68 ST MARKS PLACE","latitude":"40.72788643","longitude":"-73.98613826"}
+,{"tree_id":"233089","tree_dbh":"12","status":"Alive","spc_common":"ginkgo","address":"49 ST MARKS PLACE","latitude":"40.72826934","longitude":"-73.98678453"}
+,{"tree_id":"233002","tree_dbh":"7","status":"Alive","spc_common":"honeylocust","address":"344 EAST 9 STREET","latitude":"40.7284219","longitude":"-73.98558294"}
+,{"tree_id":"233003","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"350 EAST 9 STREET","latitude":"40.72831744","longitude":"-73.98533563"}
+,{"tree_id":"136614","tree_dbh":"3","status":"Alive","spc_common":"Japanese tree lilac","address":"338 EAST 6 STREET","latitude":"40.72661821","longitude":"-73.98682951"}
+,{"tree_id":"233082","tree_dbh":"6","status":"Alive","spc_common":"honeylocust","address":"71 ST MARKS PLACE","latitude":"40.72792701","longitude":"-73.98596966"}
+,{"tree_id":"233084","tree_dbh":"11","status":"Alive","spc_common":"Callery pear","address":"63 ST MARKS PLACE","latitude":"40.7280451","longitude":"-73.98625076"}
+,{"tree_id":"233080","tree_dbh":"6","status":"Alive","spc_common":"Callery pear","address":"77 ST MARKS PLACE","latitude":"40.72781436","longitude":"-73.98570151"}
+,{"tree_id":"233079","tree_dbh":"11","status":"Alive","spc_common":"Callery pear","address":"79 ST MARKS PLACE","latitude":"40.72777814","longitude":"-73.98561529"}
+,{"tree_id":"232124","tree_dbh":"5","status":"Alive","spc_common":"littleleaf linden","address":"18 ST MARKS PLACE","latitude":"40.72906263","longitude":"-73.98892872"}
+,{"tree_id":"233219","tree_dbh":"18","status":"Alive","spc_common":"London planetree","address":"60 ST MARKS PLACE","latitude":"40.72803282","longitude":"-73.98648578"}
+,{"tree_id":"233220","tree_dbh":"21","status":"Alive","spc_common":"London planetree","address":"62 ST MARKS PLACE","latitude":"40.7279924","longitude":"-73.98638983"}
+,{"tree_id":"233085","tree_dbh":"15","status":"Alive","spc_common":"London planetree","address":"61 ST MARKS PLACE","latitude":"40.72807721","longitude":"-73.98632719"}
+,{"tree_id":"233000","tree_dbh":"12","status":"Alive","spc_common":"London planetree","address":"324 EAST 9 STREET","latitude":"40.72869887","longitude":"-73.98623876"}
+,{"tree_id":"233004","tree_dbh":"5","status":"Alive","spc_common":"honeylocust","address":"350 EAST 9 STREET","latitude":"40.72827561","longitude":"-73.98523658"}
+,{"tree_id":"233087","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"55 ST MARKS PLACE","latitude":"40.72817725","longitude":"-73.98656533"}
+,{"tree_id":"233216","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"54 ST MARKS PLACE","latitude":"40.72814066","longitude":"-73.98674176"}
+,{"tree_id":"233218","tree_dbh":"2","status":"Alive","spc_common":"honeylocust","address":"58 ST MARKS PLACE","latitude":"40.72807191","longitude":"-73.98657858"}
+,{"tree_id":"233093","tree_dbh":"14","status":"Alive","spc_common":"honeylocust","address":"41 ST MARKS PLACE","latitude":"40.72843837","longitude":"-73.98718691"}
+,{"tree_id":"233086","tree_dbh":"15","status":"Alive","spc_common":"honeylocust","address":"59 ST MARKS PLACE","latitude":"40.72812073","longitude":"-73.98643079"}
+,{"tree_id":"232893","tree_dbh":"11","status":"Alive","spc_common":"pin oak","address":"335 EAST 9 STREET","latitude":"40.72857028","longitude":"-73.98563909"}
+,{"tree_id":"233078","tree_dbh":"5","status":"Dead","address":"81 ST MARKS PLACE","latitude":"40.72773887","longitude":"-73.9855218"}
+,{"tree_id":"233083","tree_dbh":"3","status":"Alive","spc_common":"northern red oak","address":"67 ST MARKS PLACE","latitude":"40.72797505","longitude":"-73.98608399"}
+,{"tree_id":"232897","tree_dbh":"8","status":"Alive","spc_common":"littleleaf linden","address":"317 EAST 9 STREET","latitude":"40.72886534","longitude":"-73.98633907"}
+,{"tree_id":"232892","tree_dbh":"3","status":"Alive","spc_common":"cherry","address":"345 EAST 9 STREET","latitude":"40.7284177","longitude":"-73.98527711"}
+,{"tree_id":"232898","tree_dbh":"19","status":"Alive","spc_common":"London planetree","address":"315 EAST 9 STREET","latitude":"40.72889633","longitude":"-73.98641261"}
+,{"tree_id":"232899","tree_dbh":"4","status":"Dead","address":"311 EAST 9 STREET","latitude":"40.72895832","longitude":"-73.98655967"}
+,{"tree_id":"232996","tree_dbh":"7","status":"Alive","spc_common":"littleleaf linden","address":"300 EAST 9 STREET","latitude":"40.72901435","longitude":"-73.98698574"}
+,{"tree_id":"232078","tree_dbh":"5","status":"Alive","spc_common":"Sophora","address":"37 ST MARKS PLACE","latitude":"40.72880521","longitude":"-73.98805659"}
+,{"tree_id":"232083","tree_dbh":"4","status":"Alive","spc_common":"Sophora","address":"15 ST MARKS PLACE","latitude":"40.72919667","longitude":"-73.98898583"}
+,{"tree_id":"232079","tree_dbh":"4","status":"Alive","spc_common":"Sophora","address":"37 ST MARKS PLACE","latitude":"40.72883859","longitude":"-73.98813581"}
+,{"tree_id":"232082","tree_dbh":"11","status":"Alive","spc_common":"Sophora","address":"17 ST MARKS PLACE","latitude":"40.72912433","longitude":"-73.98881412"}
+,{"tree_id":"232125","tree_dbh":"4","status":"Alive","spc_common":"Sophora","address":"22 ST MARKS PLACE","latitude":"40.72901604","longitude":"-73.98881828"}
+,{"tree_id":"232999","tree_dbh":"16","status":"Alive","spc_common":"Callery pear","address":"310 EAST 9 STREET","latitude":"40.72887873","longitude":"-73.98666461"}
+,{"tree_id":"233005","tree_dbh":"3","status":"Alive","spc_common":"littleleaf linden","address":"352 EAST 9 STREET","latitude":"40.72821912","longitude":"-73.98510284"}
+,{"tree_id":"233081","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"73 ST MARKS PLACE","latitude":"40.72789424","longitude":"-73.98589165"}
+,{"tree_id":"233092","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"43 ST MARKS PLACE","latitude":"40.7283849","longitude":"-73.98705963"}
+,{"tree_id":"233210","tree_dbh":"2","status":"Alive","spc_common":"common hackberry","address":"38 ST MARKS PLACE","latitude":"40.72845232","longitude":"-73.98748162"}
+,{"tree_id":"233224","tree_dbh":"10","status":"Alive","spc_common":"littleleaf linden","address":"74 ST MARKS PLACE","latitude":"40.72779934","longitude":"-73.98593152"}
+,{"tree_id":"254360","tree_dbh":"7","status":"Dead","address":"240 EAST 6 STREET","latitude":"40.72747183","longitude":"-73.98886558"}
+,{"tree_id":"253830","tree_dbh":"16","status":"Alive","spc_common":"London planetree","address":"343 EAST 6 STREET","latitude":"40.72663219","longitude":"-73.98659168"}
+,{"tree_id":"253258","tree_dbh":"9","status":"Alive","spc_common":"ginkgo","address":"77 EAST 7 STREET","latitude":"40.72732633","longitude":"-73.98644087"}
+,{"tree_id":"253264","tree_dbh":"11","status":"Alive","spc_common":"ginkgo","address":"57 EAST 7 STREET","latitude":"40.7276485","longitude":"-73.98720275"}
+,{"tree_id":"253259","tree_dbh":"8","status":"Alive","spc_common":"ginkgo","address":"73 EAST 7 STREET","latitude":"40.72736473","longitude":"-73.98653169"}
+,{"tree_id":"253261","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"67 EAST 7 STREET","latitude":"40.72748075","longitude":"-73.98680604"}
+,{"tree_id":"253256","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"83 EAST 7 STREET","latitude":"40.72721324","longitude":"-73.98617345"}
+,{"tree_id":"253262","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"63 EAST 7 STREET","latitude":"40.72755515","longitude":"-73.98698201"}
+,{"tree_id":"253263","tree_dbh":"2","status":"Dead","address":"61 EAST 7 STREET","latitude":"40.72758903","longitude":"-73.98706211"}
+,{"tree_id":"253260","tree_dbh":"5","status":"Alive","spc_common":"ginkgo","address":"69 EAST 7 STREET","latitude":"40.72744688","longitude":"-73.98672594"}
+,{"tree_id":"253831","tree_dbh":"13","status":"Alive","spc_common":"London planetree","address":"331 EAST 6 STREET","latitude":"40.7268244","longitude":"-73.98704976"}
+,{"tree_id":"253833","tree_dbh":"18","status":"Alive","spc_common":"London planetree","address":"321 EAST 6 STREET","latitude":"40.72699846","longitude":"-73.98746457"}
+,{"tree_id":"253531","tree_dbh":"11","status":"Alive","spc_common":"ginkgo","address":"48 EAST 7 STREET","latitude":"40.72775451","longitude":"-73.98772346"}
+,{"tree_id":"253837","tree_dbh":"13","status":"Alive","spc_common":"Callery pear","address":"307 EAST 6 STREET","latitude":"40.72718126","longitude":"-73.98790023"}
+,{"tree_id":"253257","tree_dbh":"9","status":"Alive","spc_common":"ginkgo","address":"79 EAST 7 STREET","latitude":"40.72727912","longitude":"-73.98632923"}
+,{"tree_id":"253836","tree_dbh":"18","status":"Alive","spc_common":"honeylocust","address":"311 EAST 6 STREET","latitude":"40.72713394","longitude":"-73.98778744"}
+,{"tree_id":"253834","tree_dbh":"4","status":"Alive","spc_common":"Callery pear","address":"319 EAST 6 STREET","latitude":"40.72701967","longitude":"-73.98751511"}
+,{"tree_id":"253885","tree_dbh":"11","status":"Alive","spc_common":"ginkgo","address":"91 2 AVENUE","latitude":"40.72702967","longitude":"-73.98893034"}
+,{"tree_id":"253534","tree_dbh":"14","status":"Alive","spc_common":"ginkgo","address":"58 EAST 7 STREET","latitude":"40.72755722","longitude":"-73.98725463"}
+,{"tree_id":"233211","tree_dbh":"2","status":"Alive","spc_common":"common hackberry","address":"40 ST MARKS PLACE","latitude":"40.72841881","longitude":"-73.98740207"}
+,{"tree_id":"253832","tree_dbh":"14","status":"Alive","spc_common":"Chinese elm","address":"325 EAST 6 STREET","latitude":"40.72689917","longitude":"-73.98722794"}
+,{"tree_id":"253829","tree_dbh":"8","status":"Alive","spc_common":"Callery pear","address":"347 EAST 6 STREET","latitude":"40.72658499","longitude":"-73.98647921"}
+,{"tree_id":"253265","tree_dbh":"6","status":"Alive","spc_common":"ginkgo","address":"53 EAST 7 STREET","latitude":"40.72769237","longitude":"-73.98730651"}
+,{"tree_id":"253266","tree_dbh":"15","status":"Alive","spc_common":"ginkgo","address":"51 EAST 7 STREET","latitude":"40.72774998","longitude":"-73.98744274"}
+,{"tree_id":"253267","tree_dbh":"9","status":"Alive","spc_common":"ginkgo","address":"49 EAST 7 STREET","latitude":"40.72781052","longitude":"-73.98758591"}
+,{"tree_id":"253268","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"47 EAST 7 STREET","latitude":"40.72785586","longitude":"-73.98769313"}
+,{"tree_id":"253539","tree_dbh":"8","status":"Alive","spc_common":"ginkgo","address":"68 EAST 7 STREET","latitude":"40.72738184","longitude":"-73.98683789"}
+,{"tree_id":"253541","tree_dbh":"8","status":"Alive","spc_common":"ginkgo","address":"76 EAST 7 STREET","latitude":"40.72724101","longitude":"-73.98650324"}
+,{"tree_id":"253542","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"82 EAST 7 STREET","latitude":"40.72715332","longitude":"-73.98629487"}
+,{"tree_id":"253540","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"74 EAST 7 STREET","latitude":"40.72729495","longitude":"-73.98663142"}
+,{"tree_id":"254359","tree_dbh":"8","status":"Alive","spc_common":"Callery pear","address":"238 EAST 6 STREET","latitude":"40.72749896","longitude":"-73.98892997"}
+,{"tree_id":"253535","tree_dbh":"4","status":"Alive","spc_common":"cherry","address":"60 EAST 7 STREET","latitude":"40.72752307","longitude":"-73.98717349"}
+,{"tree_id":"253532","tree_dbh":"7","status":"Alive","spc_common":"littleleaf linden","address":"50 EAST 7 STREET","latitude":"40.72768582","longitude":"-73.98756024"}
+,{"tree_id":"253530","tree_dbh":"11","status":"Alive","spc_common":"ginkgo","address":"48 EAST 7 STREET","latitude":"40.72781562","longitude":"-73.98786869"}
+,{"tree_id":"253537","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"62 EAST 7 STREET","latitude":"40.72746873","longitude":"-73.98704436"}
+,{"tree_id":"253838","tree_dbh":"4","status":"Alive","spc_common":"Sophora","address":"303 EAST 6 STREET","latitude":"40.72723097","longitude":"-73.9880187"}
+,{"tree_id":"232131","tree_dbh":"4","status":"Alive","spc_common":"shingle oak","address":"36 ST MARKS PLACE","latitude":"40.72870161","longitude":"-73.98807301"}
+,{"tree_id":"253835","tree_dbh":"14","status":"Alive","spc_common":"green ash","address":"315 EAST 6 STREET","latitude":"40.72707773","longitude":"-73.98765349"}
+,{"tree_id":"253533","tree_dbh":"18","status":"Alive","spc_common":"green ash","address":"54 EAST 7 STREET","latitude":"40.7276255","longitude":"-73.9874169"}
+,{"tree_id":"253255","tree_dbh":"3","status":"Alive","spc_common":"dawn redwood","address":"87 EAST 7 STREET","latitude":"40.7271343","longitude":"-73.98598676"}
+,{"tree_id":"253884","tree_dbh":"3","status":"Alive","spc_common":"'Schubert' chokecherry","address":"101 2 AVENUE","latitude":"40.72731885","longitude":"-73.98872459"}
+,{"tree_id":"296500","tree_dbh":"26","status":"Alive","spc_common":"Chinese elm","address":"86 2 AVENUE","latitude":"40.72662733","longitude":"-73.9889709"}
+,{"tree_id":"232900","tree_dbh":"2","status":"Alive","spc_common":"'Schubert' chokecherry","address":"305 EAST 9 STREET","latitude":"40.72906607","longitude":"-73.98681531"}
+,{"tree_id":"315501","tree_dbh":"12","status":"Alive","spc_common":"Callery pear","address":"46 EAST 7 STREET","latitude":"40.72812122","longitude":"-73.98860498"}
+,{"tree_id":"315504","tree_dbh":"4","status":"Alive","spc_common":"honeylocust","address":"36 EAST 7 STREET","latitude":"40.7282844","longitude":"-73.98899266"}
+,{"tree_id":"253538","tree_dbh":"10","status":"Alive","spc_common":"golden raintree","address":"66 EAST 7 STREET","latitude":"40.72742064","longitude":"-73.98693008"}
+,{"tree_id":"253536","tree_dbh":"4","status":"Alive","spc_common":"golden raintree","address":"62 EAST 7 STREET","latitude":"40.72749623","longitude":"-73.98710972"}
+,{"tree_id":"315449","tree_dbh":"14","status":"Alive","spc_common":"honeylocust","address":"104 2 AVENUE","latitude":"40.72751635","longitude":"-73.98831685"}
+,{"tree_id":"315503","tree_dbh":"8","status":"Alive","spc_common":"common hackberry","address":"36 EAST 7 STREET","latitude":"40.72823417","longitude":"-73.98887332"}
+,{"tree_id":"315450","tree_dbh":"7","status":"Alive","spc_common":"English oak","address":"108 2 AVENUE","latitude":"40.72759244","longitude":"-73.98826364"}
+,{"tree_id":"315451","tree_dbh":"9","status":"Alive","spc_common":"English oak","address":"112 2 AVENUE","latitude":"40.72771117","longitude":"-73.98818061"}
+,{"tree_id":"315502","tree_dbh":"12","status":"Alive","spc_common":"Callery pear","address":"40 EAST 7 STREET","latitude":"40.72819298","longitude":"-73.98877546"}
+,{"tree_id":"315658","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"239 EAST 6 STREET","latitude":"40.72756782","longitude":"-73.98880504"}
+,{"tree_id":"315657","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"239 EAST 6 STREET","latitude":"40.72760327","longitude":"-73.98888894"}
+,{"tree_id":"232894","tree_dbh":"9","status":"Alive","spc_common":"American hornbeam","address":"333 EAST 9 STREET","latitude":"40.72861884","longitude":"-73.98575428"}
+,{"tree_id":"102938","tree_dbh":"2","status":"Alive","spc_common":"London planetree","address":"402 EAST 11 STREET","latitude":"40.7291833","longitude":"-73.98368326"}
+,{"tree_id":"103083","tree_dbh":"10","status":"Alive","spc_common":"American linden","address":"158 1 AVENUE","latitude":"40.72850948","longitude":"-73.98448446"}
+,{"tree_id":"102937","tree_dbh":"4","status":"Alive","spc_common":"Callery pear","address":"408 EAST 11 STREET","latitude":"40.72904771","longitude":"-73.9833621"}
+,{"tree_id":"103084","tree_dbh":"17","status":"Alive","spc_common":"American linden","address":"156 1 AVENUE","latitude":"40.72837814","longitude":"-73.98457933"}
+,{"tree_id":"103085","tree_dbh":"11","status":"Alive","spc_common":"mulberry","address":"150 1 AVENUE","latitude":"40.72832089","longitude":"-73.98462068"}
+,{"tree_id":"103250","tree_dbh":"6","status":"Alive","spc_common":"ginkgo","address":"411 EAST 9 STREET","latitude":"40.72795238","longitude":"-73.98417256"}
+,{"tree_id":"103257","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"435 EAST 9 STREET","latitude":"40.72758869","longitude":"-73.98330809"}
+,{"tree_id":"103255","tree_dbh":"8","status":"Alive","spc_common":"ginkgo","address":"429 EAST 9 STREET","latitude":"40.72769549","longitude":"-73.98356193"}
+,{"tree_id":"103189","tree_dbh":"8","status":"Alive","spc_common":"Callery pear","address":"217 EAST 10 STREET","latitude":"40.72938953","longitude":"-73.98577474"}
+,{"tree_id":"103188","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"221 EAST 10 STREET","latitude":"40.72934417","longitude":"-73.98566753"}
+,{"tree_id":"103082","tree_dbh":"11","status":"Alive","spc_common":"Callery pear","address":"160 1 AVENUE","latitude":"40.72859705","longitude":"-73.98442122"}
+,{"tree_id":"102895","tree_dbh":"7","status":"Alive","spc_common":"Callery pear","address":"216 EAST 10 STREET","latitude":"40.7293002","longitude":"-73.98582613"}
+,{"tree_id":"103187","tree_dbh":"3","status":"Alive","spc_common":"crab apple","address":"221 EAST 10 STREET","latitude":"40.72931882","longitude":"-73.98560762"}
+,{"tree_id":"103191","tree_dbh":"7","status":"Alive","spc_common":"American linden","address":"211 EAST 10 STREET","latitude":"40.72949172","longitude":"-73.98601628"}
+,{"tree_id":"102897","tree_dbh":"12","status":"Alive","spc_common":"Callery pear","address":"214 EAST 10 STREET","latitude":"40.72933223","longitude":"-73.98590179"}
+,{"tree_id":"103182","tree_dbh":"20","status":"Alive","spc_common":"Callery pear","address":"233 EAST 10 STREET","latitude":"40.72910537","longitude":"-73.98510311"}
+,{"tree_id":"103249","tree_dbh":"3","status":"Alive","spc_common":"Chinese elm","address":"411 EAST 9 STREET","latitude":"40.7279994","longitude":"-73.98428433"}
+,{"tree_id":"103183","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"231 EAST 10 STREET","latitude":"40.72915713","longitude":"-73.98522546"}
+,{"tree_id":"103248","tree_dbh":"8","status":"Alive","spc_common":"white ash","address":"409 EAST 9 STREET","latitude":"40.72803367","longitude":"-73.98436579"}
+,{"tree_id":"102888","tree_dbh":"11","status":"Alive","spc_common":"Callery pear","address":"230 EAST 10 STREET","latitude":"40.72900593","longitude":"-73.98513093"}
+,{"tree_id":"103185","tree_dbh":"13","status":"Alive","spc_common":"Callery pear","address":"225 EAST 10 STREET","latitude":"40.72925772","longitude":"-73.9854632"}
+,{"tree_id":"102999","tree_dbh":"9","status":"Alive","spc_common":"pin oak","address":"254 EAST 10 STREET","latitude":"40.72851414","longitude":"-73.98396656"}
+,{"tree_id":"103251","tree_dbh":"15","status":"Alive","spc_common":"Callery pear","address":"413 EAST 9 STREET","latitude":"40.72792502","longitude":"-73.98410752"}
+,{"tree_id":"103190","tree_dbh":"16","status":"Alive","spc_common":"Callery pear","address":"213 EAST 10 STREET","latitude":"40.7294557","longitude":"-73.98593114"}
+,{"tree_id":"103243","tree_dbh":"4","status":"Dead","address":"123 AVENUE A","latitude":"40.72655266","longitude":"-73.98327924"}
+,{"tree_id":"103192","tree_dbh":"5","status":"Alive","spc_common":"scarlet oak","address":"209 EAST 10 STREET","latitude":"40.7295208","longitude":"-73.98608502"}
+,{"tree_id":"102899","tree_dbh":"2","status":"Alive","spc_common":"Sophora","address":"208 EAST 10 STREET","latitude":"40.72944033","longitude":"-73.98615717"}
+,{"tree_id":"102995","tree_dbh":"6","status":"Alive","spc_common":"honeylocust","address":"266 EAST 10 STREET","latitude":"40.72834758","longitude":"-73.98357022"}
+,{"tree_id":"102997","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"260 EAST 10 STREET","latitude":"40.72840173","longitude":"-73.98369907"}
+,{"tree_id":"102994","tree_dbh":"7","status":"Alive","spc_common":"ginkgo","address":"268 EAST 10 STREET","latitude":"40.72831811","longitude":"-73.98350011"}
+,{"tree_id":"102996","tree_dbh":"8","status":"Alive","spc_common":"ginkgo","address":"264 EAST 10 STREET","latitude":"40.7283866","longitude":"-73.98366307"}
+,{"tree_id":"102992","tree_dbh":"12","status":"Alive","spc_common":"pin oak","address":"274 EAST 10 STREET","latitude":"40.72821672","longitude":"-73.98325882"}
+,{"tree_id":"103244","tree_dbh":"20","status":"Alive","spc_common":"pin oak","address":"121 AVENUE A","latitude":"40.72647379","longitude":"-73.9833363"}
+,{"tree_id":"103247","tree_dbh":"7","status":"Alive","spc_common":"white ash","address":"409 EAST 9 STREET","latitude":"40.72808282","longitude":"-73.98448261"}
+,{"tree_id":"103000","tree_dbh":"9","status":"Alive","spc_common":"ginkgo","address":"248 EAST 10 STREET","latitude":"40.72858422","longitude":"-73.98413331"}
+,{"tree_id":"102998","tree_dbh":"11","status":"Alive","spc_common":"ginkgo","address":"256 EAST 10 STREET","latitude":"40.72844792","longitude":"-73.98380897"}
+,{"tree_id":"102898","tree_dbh":"1","status":"Alive","spc_common":"green ash","address":"212 EAST 10 STREET","latitude":"40.72938321","longitude":"-73.98602223"}
+,{"tree_id":"103222","tree_dbh":"13","status":"Alive","spc_common":"London planetree","address":"420 EAST 9 STREET","latitude":"40.72769375","longitude":"-73.98385331"}
+,{"tree_id":"102939","tree_dbh":"18","status":"Alive","spc_common":"honeylocust","address":"400 EAST 11 STREET","latitude":"40.72923577","longitude":"-73.98380756"}
+,{"tree_id":"102887","tree_dbh":"9","status":"Alive","spc_common":"cherry","address":"238 EAST 10 STREET","latitude":"40.72896109","longitude":"-73.985025"}
+,{"tree_id":"103219","tree_dbh":"14","status":"Alive","spc_common":"Callery pear","address":"434 EAST 9 STREET","latitude":"40.72745821","longitude":"-73.98329313"}
+,{"tree_id":"103405","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"121 ST MARKS PLACE","latitude":"40.72685249","longitude":"-73.98342054"}
+,{"tree_id":"103406","tree_dbh":"10","status":"Alive","spc_common":"honeylocust","address":"121 ST MARKS PLACE","latitude":"40.7268868","longitude":"-73.98350197"}
+,{"tree_id":"103414","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"85 ST MARKS PLACE","latitude":"40.72753272","longitude":"-73.98503533"}
+,{"tree_id":"103220","tree_dbh":"12","status":"Alive","spc_common":"honeylocust","address":"432 EAST 9 STREET","latitude":"40.72749831","longitude":"-73.98338849"}
+,{"tree_id":"103407","tree_dbh":"15","status":"Alive","spc_common":"honeylocust","address":"119 ST MARKS PLACE","latitude":"40.7269211","longitude":"-73.9835834"}
+,{"tree_id":"103408","tree_dbh":"11","status":"Alive","spc_common":"honeylocust","address":"115 ST MARKS PLACE","latitude":"40.72698864","longitude":"-73.98374375"}
+,{"tree_id":"103404","tree_dbh":"12","status":"Alive","spc_common":"honeylocust","address":"129 ST MARKS PLACE","latitude":"40.7267791","longitude":"-73.98324631"}
+,{"tree_id":"103411","tree_dbh":"2","status":"Alive","spc_common":"honeylocust","address":"99 ST MARKS PLACE","latitude":"40.72731892","longitude":"-73.98452778"}
+,{"tree_id":"102936","tree_dbh":"20","status":"Alive","spc_common":"honeylocust","address":"412 EAST 11 STREET","latitude":"40.72898618","longitude":"-73.98321635"}
+,{"tree_id":"103410","tree_dbh":"15","status":"Alive","spc_common":"London planetree","address":"103 ST MARKS PLACE","latitude":"40.72722771","longitude":"-73.98431126"}
+,{"tree_id":"103412","tree_dbh":"3","status":"Alive","spc_common":"London planetree","address":"99 ST MARKS PLACE","latitude":"40.7273596","longitude":"-73.98462437"}
+,{"tree_id":"103224","tree_dbh":"4","status":"Alive","spc_common":"crab apple","address":"404 EAST 9 STREET","latitude":"40.72796247","longitude":"-73.98449244"}
+,{"tree_id":"103413","tree_dbh":"7","status":"Alive","spc_common":"Callery pear","address":"87 ST MARKS PLACE","latitude":"40.727479","longitude":"-73.98490781"}
+,{"tree_id":"102900","tree_dbh":"7","status":"Alive","spc_common":"ginkgo","address":"204 EAST 10 STREET","latitude":"40.72952654","longitude":"-73.98636085"}
+,{"tree_id":"102901","tree_dbh":"4","status":"Alive","spc_common":"ginkgo","address":"204 EAST 10 STREET","latitude":"40.72956444","longitude":"-73.98645039"}
+,{"tree_id":"103186","tree_dbh":"8","status":"Alive","spc_common":"Callery pear","address":"223 EAST 10 STREET","latitude":"40.72929188","longitude":"-73.98554393"}
+,{"tree_id":"102457","tree_dbh":"14","status":"Alive","spc_common":"pin oak","address":"247 EAST 10 STREET","latitude":"40.72863271","longitude":"-73.98397974"}
+,{"tree_id":"102455","tree_dbh":"10","status":"Alive","spc_common":"ginkgo","address":"253 EAST 10 STREET","latitude":"40.72853976","longitude":"-73.98376035"}
+,{"tree_id":"102453","tree_dbh":"18","status":"Alive","spc_common":"ginkgo","address":"259 EAST 10 STREET","latitude":"40.7284396","longitude":"-73.98352394"}
+,{"tree_id":"102456","tree_dbh":"11","status":"Alive","spc_common":"ginkgo","address":"251 EAST 10 STREET","latitude":"40.72859024","longitude":"-73.9838795"}
+,{"tree_id":"103223","tree_dbh":"15","status":"Alive","spc_common":"Sophora","address":"418 EAST 9 STREET","latitude":"40.72775641","longitude":"-73.98400236"}
+,{"tree_id":"102454","tree_dbh":"9","status":"Alive","spc_common":"American linden","address":"255 EAST 10 STREET","latitude":"40.72849676","longitude":"-73.98365885"}
+,{"tree_id":"103221","tree_dbh":"18","status":"Alive","spc_common":"Sophora","address":"428 EAST 9 STREET","latitude":"40.72755088","longitude":"-73.98351354"}
+,{"tree_id":"103254","tree_dbh":"19","status":"Alive","spc_common":"Kentucky coffeetree","address":"423 EAST 9 STREET","latitude":"40.72775446","longitude":"-73.98370212"}
+,{"tree_id":"123779","tree_dbh":"5","status":"Alive","spc_common":"honeylocust","address":"233 EAST 9 STREET","latitude":"40.72948637","longitude":"-73.98782576"}
+,{"tree_id":"121344","tree_dbh":"14","status":"Alive","spc_common":"London planetree","address":"126 ST MARKS PLACE","latitude":"40.72684624","longitude":"-73.98367018"}
+,{"tree_id":"102993","tree_dbh":"7","status":"Alive","spc_common":"ginkgo","address":"272 EAST 10 STREET","latitude":"40.7282641","longitude":"-73.98337157"}
+,{"tree_id":"121329","tree_dbh":"11","status":"Alive","spc_common":"Callery pear","address":"126 1 AVENUE","latitude":"40.72728141","longitude":"-73.98537637"}
+,{"tree_id":"121330","tree_dbh":"16","status":"Alive","spc_common":"Callery pear","address":"120 1 AVENUE","latitude":"40.72709097","longitude":"-73.98551416"}
+,{"tree_id":"121496","tree_dbh":"14","status":"Alive","spc_common":"northern red oak","address":"101 1 AVENUE","latitude":"40.72660415","longitude":"-73.98618055"}
+,{"tree_id":"121426","tree_dbh":"6","status":"Alive","spc_common":"red maple","address":"117 EAST 7 STREET","latitude":"40.72644871","longitude":"-73.98434591"}
+,{"tree_id":"121346","tree_dbh":"5","status":"Alive","spc_common":"ginkgo","address":"114 1 AVENUE","latitude":"40.72678421","longitude":"-73.98573707"}
+,{"tree_id":"121425","tree_dbh":"8","status":"Alive","spc_common":"honeylocust","address":"117 EAST 7 STREET","latitude":"40.72647769","longitude":"-73.98441472"}
+,{"tree_id":"121497","tree_dbh":"11","status":"Alive","spc_common":"northern red oak","address":"107 1 AVENUE","latitude":"40.72679827","longitude":"-73.98604109"}
+,{"tree_id":"102886","tree_dbh":"6","status":"Alive","spc_common":"green ash","address":"242 EAST 10 STREET","latitude":"40.72887194","longitude":"-73.98481439"}
+,{"tree_id":"121256","tree_dbh":"11","status":"Alive","spc_common":"tree of heaven","address":"142 1 AVENUE","latitude":"40.72791559","longitude":"-73.98491354"}
+,{"tree_id":"121328","tree_dbh":"2","status":"Alive","spc_common":"London planetree","address":"130 1 AVENUE","latitude":"40.72740452","longitude":"-73.98528729"}
+,{"tree_id":"121546","tree_dbh":"18","status":"Alive","spc_common":"mulberry","address":"94 EAST 7 STREET","latitude":"40.72675816","longitude":"-73.98537105"}
+,{"tree_id":"103225","tree_dbh":"9","status":"Alive","spc_common":"ginkgo","address":"402 EAST 9 STREET","latitude":"40.72799328","longitude":"-73.9845657"}
+,{"tree_id":"121427","tree_dbh":"14","status":"Alive","spc_common":"red maple","address":"121 EAST 7 STREET","latitude":"40.72641813","longitude":"-73.98427332"}
+,{"tree_id":"123826","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"212 EAST 9 STREET","latitude":"40.7297336","longitude":"-73.98867266"}
+,{"tree_id":"123728","tree_dbh":"17","status":"Alive","spc_common":"honeylocust","address":"131 2 AVENUE","latitude":"40.72849516","longitude":"-73.98786616"}
+,{"tree_id":"103409","tree_dbh":"13","status":"Alive","spc_common":"maple","address":"107 ST MARKS PLACE","latitude":"40.72718011","longitude":"-73.98419826"}
+,{"tree_id":"123727","tree_dbh":"16","status":"Alive","spc_common":"honeylocust","address":"127 2 AVENUE","latitude":"40.72839861","longitude":"-73.98793711"}
+,{"tree_id":"121538","tree_dbh":"16","status":"Alive","spc_common":"honeylocust","address":"125 1 AVENUE","latitude":"40.72736687","longitude":"-73.98562478"}
+,{"tree_id":"121424","tree_dbh":"11","status":"Alive","spc_common":"red maple","address":"93 EAST 7 STREET","latitude":"40.72689249","longitude":"-73.98539953"}
+,{"tree_id":"123726","tree_dbh":"4","status":"Alive","spc_common":"honeylocust","address":"125 2 AVENUE","latitude":"40.72828505","longitude":"-73.98802055"}
+,{"tree_id":"123825","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"214 EAST 9 STREET","latitude":"40.72968953","longitude":"-73.98856781"}
+,{"tree_id":"123824","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"218 EAST 9 STREET","latitude":"40.72963828","longitude":"-73.98844591"}
+,{"tree_id":"102964","tree_dbh":"11","status":"Alive","spc_common":"green ash","address":"174 1 AVENUE","latitude":"40.72908831","longitude":"-73.98405983"}
+,{"tree_id":"121545","tree_dbh":"11","status":"Alive","spc_common":"London planetree","address":"98 EAST 7 STREET","latitude":"40.72666058","longitude":"-73.98513978"}
+,{"tree_id":"123711","tree_dbh":"0","status":"Stump","address":"39 EAST 7 STREET","latitude":"40.72830974","longitude":"-73.98876341"}
+,{"tree_id":"121537","tree_dbh":"2","status":"Alive","spc_common":"northern red oak","address":"121 1 AVENUE","latitude":"40.72728898","longitude":"-73.98568193"}
+,{"tree_id":"103256","tree_dbh":"24","status":"Alive","spc_common":"Kentucky coffeetree","address":"431 EAST 9 STREET","latitude":"40.7276644","longitude":"-73.98348805"}
+,{"tree_id":"123710","tree_dbh":"11","status":"Alive","spc_common":"Japanese zelkova","address":"35 EAST 7 STREET","latitude":"40.7283696","longitude":"-73.98890543"}
+,{"tree_id":"103252","tree_dbh":"18","status":"Alive","spc_common":"Kentucky coffeetree","address":"415 EAST 9 STREET","latitude":"40.72787322","longitude":"-73.98398438"}
+,{"tree_id":"121345","tree_dbh":"17","status":"Alive","spc_common":"honeylocust","address":"120 ST MARKS PLACE","latitude":"40.72696919","longitude":"-73.98396217"}
+,{"tree_id":"136616","tree_dbh":"4","status":"Alive","spc_common":"pin oak","address":"330 EAST 6 STREET","latitude":"40.72673868","longitude":"-73.98711465"}
+,{"tree_id":"102890","tree_dbh":"1","status":"Alive","spc_common":"'Schubert' chokecherry","address":"228 EAST 10 STREET","latitude":"40.72912257","longitude":"-73.98540648"}
+,{"tree_id":"136618","tree_dbh":"12","status":"Alive","spc_common":"pin oak","address":"316 EAST 6 STREET","latitude":"40.72697001","longitude":"-73.98766221"}
+,{"tree_id":"136620","tree_dbh":"7","status":"Alive","spc_common":"honeylocust","address":"102 2 AVENUE","latitude":"40.72725758","longitude":"-73.98834288"}
+,{"tree_id":"121972","tree_dbh":"9","status":"Alive","spc_common":"northern red oak","address":"163 1 AVENUE","latitude":"40.72894953","longitude":"-73.98446925"}
+,{"tree_id":"102963","tree_dbh":"17","status":"Alive","spc_common":"green ash","address":"178 1 AVENUE","latitude":"40.72917939","longitude":"-73.98399304"}
+,{"tree_id":"123755","tree_dbh":"10","status":"Alive","spc_common":"Sophora","address":"137 2 AVENUE","latitude":"40.72893384","longitude":"-73.98754795"}
+,{"tree_id":"102966","tree_dbh":"6","status":"Alive","spc_common":"green ash","address":"166 1 AVENUE","latitude":"40.7288836","longitude":"-73.98420994"}
+,{"tree_id":"121539","tree_dbh":"14","status":"Alive","spc_common":"Sophora","address":"127 1 AVENUE","latitude":"40.72742798","longitude":"-73.98557993"}
+,{"tree_id":"121540","tree_dbh":"19","status":"Alive","spc_common":"Sophora","address":"129 1 AVENUE","latitude":"40.7274994","longitude":"-73.98552753"}
+,{"tree_id":"102891","tree_dbh":"1","status":"Alive","spc_common":"'Schubert' chokecherry","address":"228 EAST 10 STREET","latitude":"40.72913191","longitude":"-73.98542855"}
+,{"tree_id":"121986","tree_dbh":"6","status":"Alive","spc_common":"American linden","address":"153 1 AVENUE","latitude":"40.72853914","longitude":"-73.98477253"}
+,{"tree_id":"103193","tree_dbh":"17","status":"Alive","spc_common":"black locust","address":"205 EAST 10 STREET","latitude":"40.72956109","longitude":"-73.98618024"}
+,{"tree_id":"103179","tree_dbh":"11","status":"Alive","spc_common":"black locust","address":"163 1 AVENUE","latitude":"40.72891166","longitude":"-73.98464527"}
+,{"tree_id":"103180","tree_dbh":"11","status":"Alive","spc_common":"black locust","address":"241 EAST 10 STREET","latitude":"40.7289765","longitude":"-73.98479852"}
+,{"tree_id":"121343","tree_dbh":"4","status":"Alive","spc_common":"Schumard's oak","address":"132 ST MARKS PLACE","latitude":"40.72673219","longitude":"-73.98339934"}
+,{"tree_id":"141223","tree_dbh":"12","status":"Alive","spc_common":"honeylocust","address":"330 EAST 11 STREET","latitude":"40.72975217","longitude":"-73.98477559"}
+,{"tree_id":"141224","tree_dbh":"17","status":"Alive","spc_common":"honeylocust","address":"332 EAST 11 STREET","latitude":"40.72972447","longitude":"-73.98470997"}
+,{"tree_id":"141226","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"338 EAST 11 STREET","latitude":"40.72966442","longitude":"-73.98456768"}
+,{"tree_id":"141225","tree_dbh":"8","status":"Alive","spc_common":"honeylocust","address":"334 EAST 11 STREET","latitude":"40.72969012","longitude":"-73.98462857"}
+,{"tree_id":"141192","tree_dbh":"14","status":"Alive","spc_common":"honeylocust","address":"334 EAST 11 STREET","latitude":"40.72961894","longitude":"-73.98472063"}
+,{"tree_id":"141195","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"328 EAST 11 STREET","latitude":"40.7297123","longitude":"-73.98494138"}
+,{"tree_id":"141191","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"338 EAST 11 STREET","latitude":"40.72958507","longitude":"-73.98464054"}
+,{"tree_id":"121985","tree_dbh":"13","status":"Alive","spc_common":"silver linden","address":"155 1 AVENUE","latitude":"40.72863","longitude":"-73.98470667"}
+,{"tree_id":"121987","tree_dbh":"13","status":"Alive","spc_common":"silver linden","address":"151 1 AVENUE","latitude":"40.72846848","longitude":"-73.98482376"}
+,{"tree_id":"141196","tree_dbh":"5","status":"Alive","spc_common":"honeylocust","address":"326 EAST 11 STREET","latitude":"40.72975538","longitude":"-73.98504323"}
+,{"tree_id":"121255","tree_dbh":"5","status":"Alive","spc_common":"green ash","address":"144 1 AVENUE","latitude":"40.72798372","longitude":"-73.98486375"}
+,{"tree_id":"141227","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"340 EAST 11 STREET","latitude":"40.72963779","longitude":"-73.98450457"}
+,{"tree_id":"136980","tree_dbh":"17","status":"Alive","spc_common":"Sophora","address":"315 EAST 5 STREET","latitude":"40.72655075","longitude":"-73.98828208"}
+,{"tree_id":"141193","tree_dbh":"13","status":"Alive","spc_common":"honeylocust","address":"332 EAST 11 STREET","latitude":"40.72964522","longitude":"-73.98478276"}
+,{"tree_id":"102965","tree_dbh":"5","status":"Alive","spc_common":"green ash","address":"170 1 AVENUE","latitude":"40.72897756","longitude":"-73.98414104"}
+,{"tree_id":"121984","tree_dbh":"8","status":"Alive","spc_common":"Sophora","address":"159 1 AVENUE","latitude":"40.72869393","longitude":"-73.98466033"}
+,{"tree_id":"141194","tree_dbh":"6","status":"Alive","spc_common":"green ash","address":"330 EAST 11 STREET","latitude":"40.72968563","longitude":"-73.98487831"}
+,{"tree_id":"121971","tree_dbh":"7","status":"Alive","spc_common":"littleleaf linden","address":"171 1 AVENUE","latitude":"40.72919061","longitude":"-73.98429376"}
+,{"tree_id":"136619","tree_dbh":"12","status":"Alive","spc_common":"maple","address":"300 EAST 6 STREET","latitude":"40.7272208","longitude":"-73.98825583"}
+,{"tree_id":"136612","tree_dbh":"12","status":"Alive","spc_common":"maple","address":"344 EAST 6 STREET","latitude":"40.72646363","longitude":"-73.98646363"}
+,{"tree_id":"136615","tree_dbh":"4","status":"Alive","spc_common":"'Schubert' chokecherry","address":"332 EAST 6 STREET","latitude":"40.7266915","longitude":"-73.98700299"}
+,{"tree_id":"141222","tree_dbh":"14","status":"Alive","spc_common":"honeylocust","address":"330 EAST 11 STREET","latitude":"40.7297788","longitude":"-73.98483869"}
+,{"tree_id":"103253","tree_dbh":"19","status":"Alive","spc_common":"Kentucky coffeetree","address":"419 EAST 9 STREET","latitude":"40.72781079","longitude":"-73.98383599"}
+,{"tree_id":"103246","tree_dbh":"3","status":"Alive","spc_common":"Kentucky coffeetree","address":"409 EAST 9 STREET","latitude":"40.72811975","longitude":"-73.98457038"}
+,{"tree_id":"102452","tree_dbh":"17","status":"Alive","spc_common":"Kentucky coffeetree","address":"265 EAST 10 STREET","latitude":"40.72834399","longitude":"-73.98329825"}
+,{"tree_id":"102896","tree_dbh":"1","status":"Alive","spc_common":"Japanese maple","address":"216 EAST 10 STREET","latitude":"40.72931782","longitude":"-73.98586774"}
+,{"tree_id":"103181","tree_dbh":"10","status":"Alive","spc_common":"black locust","address":"239 EAST 10 STREET","latitude":"40.72901038","longitude":"-73.98487861"}
+,{"tree_id":"102892","tree_dbh":"11","status":"Alive","spc_common":"black locust","address":"222 EAST 10 STREET","latitude":"40.72921359","longitude":"-73.98562151"}
+,{"tree_id":"160713","tree_dbh":"16","status":"Alive","spc_common":"honeylocust","address":"124 2 AVENUE","latitude":"40.72822878","longitude":"-73.98780352"}
+,{"tree_id":"102894","tree_dbh":"14","status":"Alive","spc_common":"black locust","address":"218 EAST 10 STREET","latitude":"40.72927591","longitude":"-73.98576875"}
+,{"tree_id":"160714","tree_dbh":"18","status":"Alive","spc_common":"honeylocust","address":"128 2 AVENUE","latitude":"40.72833605","longitude":"-73.9877245"}
+,{"tree_id":"160715","tree_dbh":"3","status":"Alive","spc_common":"honeylocust","address":"130 2 AVENUE","latitude":"40.728439","longitude":"-73.98764865"}
+,{"tree_id":"102889","tree_dbh":"10","status":"Alive","spc_common":"black locust","address":"228 EAST 10 STREET","latitude":"40.72907026","longitude":"-73.9852829"}
+,{"tree_id":"136617","tree_dbh":"5","status":"Alive","spc_common":"Sophora","address":"326 EAST 6 STREET","latitude":"40.7268197","longitude":"-73.98730642"}
+,{"tree_id":"160732","tree_dbh":"15","status":"Alive","spc_common":"honeylocust","address":"132 2 AVENUE","latitude":"40.72871913","longitude":"-73.98744554"}
+,{"tree_id":"160733","tree_dbh":"17","status":"Alive","spc_common":"honeylocust","address":"138 2 AVENUE","latitude":"40.72887631","longitude":"-73.98733081"}
+,{"tree_id":"160712","tree_dbh":"9","status":"Alive","spc_common":"pin oak","address":"120 2 AVENUE","latitude":"40.72810763","longitude":"-73.98789278"}
+,{"tree_id":"136981","tree_dbh":"14","status":"Alive","spc_common":"Sophora","address":"303 EAST 5 STREET","latitude":"40.72668676","longitude":"-73.98860456"}
+,{"tree_id":"141228","tree_dbh":"4","status":"Alive","spc_common":"Sophora","address":"342 EAST 11 STREET","latitude":"40.72958479","longitude":"-73.984379"}
+,{"tree_id":"121966","tree_dbh":"9","status":"Alive","spc_common":"honeylocust","address":"185 1 AVENUE","latitude":"40.72961889","longitude":"-73.98398311"}
+,{"tree_id":"141229","tree_dbh":"4","status":"Alive","spc_common":"Sophora","address":"344 EAST 11 STREET","latitude":"40.72953779","longitude":"-73.98426763"}
+,{"tree_id":"136613","tree_dbh":"4","status":"Alive","spc_common":"swamp white oak","address":"342 EAST 6 STREET","latitude":"40.72653026","longitude":"-73.98662134"}
+,{"tree_id":"102451","tree_dbh":"16","status":"Alive","spc_common":"Kentucky coffeetree","address":"267 EAST 10 STREET","latitude":"40.72830419","longitude":"-73.98320431"}
+,{"tree_id":"169883","tree_dbh":"3","status":"Alive","spc_common":"Japanese zelkova","address":"141 1 AVENUE","latitude":"40.72801015","longitude":"-73.9851582"}
+,{"tree_id":"102893","tree_dbh":"11","status":"Alive","spc_common":"black locust","address":"220 EAST 10 STREET","latitude":"40.72924762","longitude":"-73.9857019"}
+,{"tree_id":"167580","tree_dbh":"12","status":"Alive","spc_common":"Callery pear","address":"190 1 AVENUE","latitude":"40.72970148","longitude":"-73.98361539"}
+,{"tree_id":"160702","tree_dbh":"5","status":"Alive","spc_common":"Japanese zelkova","address":"148 2 AVENUE","latitude":"40.72930296","longitude":"-73.9870214"}
+,{"tree_id":"160704","tree_dbh":"10","status":"Alive","spc_common":"Callery pear","address":"156 2 AVENUE","latitude":"40.72956899","longitude":"-73.98682918"}
+,{"tree_id":"169885","tree_dbh":"6","status":"Alive","spc_common":"littleleaf linden","address":"135 1 AVENUE","latitude":"40.72780915","longitude":"-73.98530295"}
+,{"tree_id":"178942","tree_dbh":"3","status":"Alive","spc_common":"honeylocust","address":"403 EAST 11 STREET","latitude":"40.72925906","longitude":"-73.98360415"}
+,{"tree_id":"169884","tree_dbh":"14","status":"Alive","spc_common":"northern red oak","address":"137 1 AVENUE","latitude":"40.72787174","longitude":"-73.98525788"}
+,{"tree_id":"178943","tree_dbh":"11","status":"Alive","spc_common":"Sophora","address":"408 EAST 11 STREET","latitude":"40.72915403","longitude":"-73.98335479"}
+,{"tree_id":"121544","tree_dbh":"19","status":"Alive","spc_common":"'Schubert' chokecherry","address":"104 EAST 7 STREET","latitude":"40.72658043","longitude":"-73.98494985"}
+,{"tree_id":"169882","tree_dbh":"13","status":"Alive","spc_common":"Sophora","address":"143 1 AVENUE","latitude":"40.72808959","longitude":"-73.98510099"}
+,{"tree_id":"160703","tree_dbh":"11","status":"Alive","spc_common":"Sophora","address":"150 2 AVENUE","latitude":"40.7293768","longitude":"-73.98696804"}]
