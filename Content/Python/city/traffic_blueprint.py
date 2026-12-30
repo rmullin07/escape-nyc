@@ -4,7 +4,13 @@ The tables come from Tools/city/traffic.py and plan_people.py. Far from the came
 think about once a second, each at its own moment. Cars have four wheels that turn with the road; a crosser swaps
 between a walking body and a waiting body.
 """
+import os
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Python", "city"))
+import step_aside
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
 sds, BFL = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
@@ -102,6 +108,8 @@ def build(name, car):
         if not has(v):
             BT.add_variable(bp, v, k)
         unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
+    if not car:
+        step_aside.prepare(bp, has)
     BT.compile_blueprint(bp)
     g = BT.get_graph(bp, "EventGraph")
     for q in BT.find_nodes(g, "") if old else []:
@@ -176,7 +184,10 @@ def build(name, car):
     wire("gone", "ReturnValue", "away", "B")
     wire("away", "ReturnValue", "rest", "bPickA")
     wire("rest", "ReturnValue", "slow", "TickInterval")
-    wire("set", "then", "slow", "execute")
+    if car:
+        wire("set", "then", "slow", "execute")
+    else:
+        step_aside.join(g, made, pin, wire, "vMover")
     last = "slow"
     if car:
         node("less", "Less_DoubleDouble", "Less_DoubleDouble", 3900, 250)

@@ -4,7 +4,13 @@ Every tick: distance = (game time * Speed + Start) mod route length, and the Mov
 spline there. Route, body, clip and dog are saved variables, applied when play begins (values set
 directly on the components of a placed actor are not kept). Nothing else is stored, so an actor that streams out and back in is where it should be.
 """
+import os
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Python", "city"))
+import step_aside
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
 P = "/Game/City/BP_StreetMover"
@@ -61,6 +67,7 @@ for v, k in VARS.items():
     if not has(v):
         BT.add_variable(bp, v, k)
     unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
+step_aside.prepare(bp, has)
 BT.compile_blueprint(bp)
 g = BT.get_graph(bp, "EventGraph")
 for q in BT.find_nodes(g, "") if old else []:
@@ -162,7 +169,7 @@ wire("isfar", "ReturnValue", "away", "A")
 wire("gone", "ReturnValue", "away", "B")
 wire("away", "ReturnValue", "rest", "bPickA")
 wire("rest", "ReturnValue", "slow", "TickInterval")
-wire("set", "then", "slow", "execute")
+step_aside.join(g, made, pin, wire, "mover")
 wire("away", "ReturnValue", "near", "A")
 node("dogbody", "DogBody", "get self.DogBody", 2600, 500)
 wire("dogbody", "DogBody", "dog", "Object")

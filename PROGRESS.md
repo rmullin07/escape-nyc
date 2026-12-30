@@ -112,7 +112,7 @@ Round 6 at half and quarter crowd still dipped to 22.9 and 24.3 fps: the dips ca
 
 Kerbs in the other neighborhoods are probably too empty as well: the simplified kerb lines make the road check reject good parking places. `plan_busy.py` measures from the middle of the road instead; use it for the rollout.
 
-Fault: people walk straight through the player. They should step around or stop.
+People step around the player (`step_aside.py`, round 10: 57.6 fps average, 46.6 in the slowest 1% by day). Moving cars do not react to the player yet.
 
 Not there yet: cyclists, buses, outdoor tables, people going in and out of shops, crowd sizes from pedestrian counts.
 
