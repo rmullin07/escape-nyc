@@ -105,8 +105,8 @@ def lanes(roads, curbs, cross, put):
             for i in range(n):
                 x, y = p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n
                 every[(math.floor(x / 24), math.floor(y / 24))].append((x, y, m, (q[0] - p[0]) / math.dist(p, q), (q[1] - p[1]) / math.dist(p, q)) if math.dist(p, q) > .01 else (x, y, m, 1, 0))
-    seen = set()
-    for m, one, l, k in roads:
+    seen = {}
+    for li, (m, one, l, k) in enumerate(roads):
         run = 0.0
         for p, q in zip(l, l[1:]):
             w = math.dist(p, q)
@@ -132,11 +132,11 @@ def lanes(roads, curbs, cross, put):
                 yaw = math.atan2(t[1], t[0])
                 spot = (round(x / 3), round(y / 3), one)
                 if not one:
-                    if spot in seen:
+                    if seen.get(spot, li) != li:
                         continue                     # the same road read the other way
                     for i in (-1, 0, 1):
                         for j in (-1, 0, 1):
-                            seen.add((spot[0] + i, spot[1] + j, one))
+                            seen.setdefault((spot[0] + i, spot[1] + j, one), li)
                     for d in (-.14, .14):
                         put("line_yellow", x + o[0] * d, y + o[1] * d, 0, yaw, 3.0, .11)
                 if at % 4 == 0:

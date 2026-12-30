@@ -17,7 +17,8 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 wp = unreal.WorldPartitionBlueprintLibrary
 descs = wp.get_actor_descs()
 descs = descs[-1] if isinstance(descs, tuple) else descs
-wp.load_actors([d.guid for d in descs if str(d.label).startswith("People ")])
+folder = lambda d: str(getattr(d, "folder_path", "")) if hasattr(d, "folder_path") else None      # only this area's people, to save memory
+wp.load_actors([d.guid for d in descs if str(d.label).startswith("People ") and folder(d) in (None, "City/%s/People" % AREA)])
 for a in actors.get_all_level_actors():
     if str(a.get_actor_label()).startswith("People ") and str(a.get_folder_path()) == "City/%s/People" % AREA:
         actors.destroy_actor(a)

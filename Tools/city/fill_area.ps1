@@ -1,0 +1,32 @@
+# Put people, traffic and the test drive into a map after build_batches.ps1. The editor restarts between steps to give memory back.
+# fill_area.ps1 -Area lower_east_side -Map EastVillage [-Refill east_village]   Refill: neighbours that lost border cells to this area
+param([string]$Area, [string]$Map = 'EastVillage', [string[]]$Refill = @(), [string[]]$Only = @('refill', 'people', 'traffic', 'drive'))
+$r = Split-Path (Split-Path $PSScriptRoot)
+$ue = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries"
+$py = "$ue\ThirdParty\Python3\3.13\Win64\python.exe"
+$enc = New-Object Text.UTF8Encoding $false
+
+function Invoke-Step([string]$Name, [string]$For, [string[]]$Cells, [string]$Script) {
+    if (Get-Process Wow, WowClassic, UnrealEditor -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
+    $list = ($Cells | ForEach-Object { '[' + ($_ -replace '_', ',') + ']' }) -join ','
+    [IO.File]::WriteAllText("$r\Saved\city.json", "{`"area`":`"$For`",`"map`":`"/Game/Maps/$Map`",`"only`":`"props`",`"cells`":[$list]}", $enc)
+    $p = Start-Process "$ue\Win64\UnrealEditor.exe" -ArgumentList "$r\EscapeNewYork.uproject", "/Game/Maps/$Map", "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen", '-nosplash' -WindowStyle Minimized -PassThru
+    "== $Name ($For, $($Cells.Count) cells)"
+    $o = powershell -NoProfile -File "$PSScriptRoot\ue.ps1" -Scripts $Script | Out-String
+    $o.Trim()
+    for ($q = 0; $q -lt 15 -and -not $p.HasExited; $q++) { & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\city\save_quit.py" | Out-Null; $null = $p.WaitForExit(20000) }
+    if (-not $p.WaitForExit(60000)) { 'STOP: the editor did not close'; exit 7 }
+    if ($o -notmatch 'saved True|drive \d+') { "STOP: $Name failed"; exit 8 }
+    Start-Sleep 6
+}
+# -Only props,...: replace trees, cars, signals and paint in finished cells without touching the buildings
+$own = @(Get-Content "$r\Saved\placed_$Area.txt")
+foreach ($a in $Refill) {
+    if ($Only -contains 'props') { Invoke-Step 'street props of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\city_level.py' }
+    if ($Only -contains 'refill') { Invoke-Step 'people of the neighbour' $a @(Get-Content "$r\Saved\placed_$a.txt" | Where-Object { $own -notcontains $_ }) 'city\people_place.py' }
+}
+if ($Only -contains 'props') { Invoke-Step 'street props' $Area $own 'city\city_level.py' }
+if ($Only -contains 'people') { Invoke-Step 'people' $Area $own 'city\people_place.py' }
+if ($Only -contains 'traffic') { Invoke-Step 'traffic' $Area $own 'city\traffic_place.py' }
+if ($Only -contains 'drive') { Invoke-Step 'test drive' $Area $own 'city\perf_drive.py' }
+'filled'

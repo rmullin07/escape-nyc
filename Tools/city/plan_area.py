@@ -189,6 +189,35 @@ def facade(b, a, c, out, kind, st, rnd, put, gz):
     return n * cols
 
 
+def off_bridges(pts, base):
+    g = collections.defaultdict(list)
+    for x, y, h in base:
+        g[(math.floor(x / 60), math.floor(y / 60))].append((x, y, h))
+    out = []
+    for x, y, z in pts:
+        i, j = math.floor(x / 60), math.floor(y / 60)
+        near = sorted((math.hypot(p - x, q - y), h) for a in range(-5, 6) for b in range(-5, 6) for p, q, h in g.get((i + a, j + b), ()))[:7]
+        if near:
+            mid = sorted(h for _, h in near)[len(near) // 2]
+            if z - mid > 2.5 + .02 * near[len(near) // 2][0]:
+                continue
+        out.append((x, y, z))
+    return out
+
+
+def lonely(pts, lim=.8, slope=.03):
+    """Drop single points that stick out from their neighbours: steps, planters, loading docks."""
+    g, out = collections.defaultdict(list), []
+    for p in pts:
+        g[(math.floor(p[0] / 40), math.floor(p[1] / 40))].append(p)
+    for x, y, z in pts:
+        i, j = math.floor(x / 40), math.floor(y / 40)
+        n = sorted((math.hypot(q[0] - x, q[1] - y), q[2]) for a in range(-2, 3) for b in range(-2, 3) for q in g.get((i + a, j + b), ()))[1:9]
+        if len(n) < 4 or abs(z - sorted(h for _, h in n)[len(n) // 2]) <= lim + slope * n[len(n) // 2][0]:
+            out.append((x, y, z))
+    return out
+
+
 def lines_of(f, loc):
     g = f["geometry"]
     for l in g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]:
@@ -237,8 +266,18 @@ class Area:
 
         pts = [(*loc(*q["geometry"]["coordinates"]), num(q["properties"].get("elevation")) * FT)
                for q in load("elevation") if q["properties"].get("sub_code") == "300000"]
+        # every building record has its own ground level: survey points far above it lie on bridges and ramps
+        base = []
+        for f in load("buildings"):
+            h, g = num(f["properties"].get("ground_elevation")) * FT, f["geometry"]
+            if h > 0:
+                q = (g["coordinates"][0] if g["type"] == "MultiPolygon" else g["coordinates"])[0][0]
+                base.append((*loc(*q[:2]), h))
+        self.unfiltered = pts
+        pts = off_bridges(pts, base)
         raw = Ground(pts)
         good = [p for p in pts if abs(p[2] - raw.at(p[0], p[1])) < 2.5]      # drop bridges and stray points
+        good = lonely(lonely(good))
         ground = Ground(good)
         z0 = ground.at(0, 0)
         lots = {str(r["bbl"]).split(".")[0]: r for r in load("lots")}
@@ -399,6 +438,7 @@ def main():
                 x, y = [int(v) * CELL for v in k.split("_")]
                 if any(abs(b.ground.at(x + i * 8, y + j * 8) - b.z0 - ground.at(x + i * 8, y + j * 8) + z0) > .02 for i in range(17) for j in range(17)):
                     redo.add(k)
+        redo |= placed(name) & set(old) & set(cells)               # border cells this area took over earlier stay with it
         for k in list(cells):
             if k in old and k not in redo or k not in old and not mine(k):
                 del cells[k]

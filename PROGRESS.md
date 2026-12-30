@@ -18,7 +18,20 @@ The same drive in a packaged build (part of it cuts through buildings between tw
 
 To package: `RunUAT BuildCookRun -project=<uproject> -platform=Win64 -clientconfig=Development -cook -map=/Game/Maps/EastVillage -stage -pak -iostore -installed -nocompile -stagingdirectory=<repo>/Saved/StagedBuilds`, then `perf.ps1 -Packaged`. The project file must not contain the word "Modules", and editor add-ons need a TargetAllowList, or Unreal asks for a C++ compiler.
 
-Next: lane markings, then the next neighborhood on the same map. Continue only above about 45 fps.
+## Lower East Side (joined to the East Village, same map)
+
+189 blocks from Houston Street to the Manhattan Bridge: 156 new, 33 border blocks redone. Packaged drive across both neighborhoods: 61 fps average, slowest 1% 51 fps, no pause over 50 ms, 2.7 GB memory, 3.9 GB video memory, 1.89 GB on disk (measured before the ground fix below).
+
+How to add an area next to finished ones:
+1. `fetch_area.py <name> <south> <west> <north> <east>`, and once more for a strip across each shared edge (the city service leaves out shapes that cross the box).
+2. In its `area.json` add `"with": ["finished_area", "strip"]`. It then uses the same frame, and redoes only border blocks that change.
+3. `plan_area`, `plan_props`, `plan_streets`, `plan_people`, `make_ground`, then `build_batches.ps1 -Area <name>`.
+4. `traffic.py`, `traffic_check.py --drop`, then `fill_area.ps1 -Area <name> -Refill <neighbours>`. Traffic is planned over all joined areas together.
+5. `package.ps1`, `plan_drive.py`, `perf.ps1 -Packaged`.
+
+Survey points on bridge decks made false hills; `plan_area.py` now drops points far above the ground level of nearby buildings. Bridge roads are left out until there are bridges.
+
+Next: the bridges and the river edge, then the next neighborhood. Continue only above about 45 fps.
 
 ## Street life (asked for on 2026-12-29)
 
