@@ -32,3 +32,10 @@
 - covered_car: https://polyhaven.com/a/covered_car
 - island_tree_02: https://polyhaven.com/a/island_tree_02
 - jacaranda_tree: https://polyhaven.com/a/jacaranda_tree
+
+## People, dogs and cars
+
+- People, dogs and movement clips: Microsoft Rocketbox, Copyright (c) 2020 Microsoft, MIT licence. https://github.com/microsoft/Microsoft-Rocketbox
+- Cars: Mint free 3D models, CC0 1.0. The site says they are generated with its own AI modelling tool. https://mint.gg/free-3d-models
+
+These files are downloaded by `Tools/city/fetch_people.py` and are not stored in this repository.

@@ -17,8 +17,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import plan_area as P
 from make_ground import chain
+from traffic import Flow
 
 BIG = {"London planetree", "honeylocust", "Sophora", "pin oak", "American elm", "green ash", "silver maple", "willow oak", "American linden"}
+
+
+CARS = {"car_silver_sedan_car": 5, "car_black_sedan_car": 5, "car_blue_sedan_car": 3, "car_beige_sedan_car": 3, "car_1990s_family_sedan": 3, "car_navy_blue_luxury_sedan": 3,
+        "car_black_suv": 6, "car_blue_hatchback_car": 3, "car_beige_hatchback_car": 3, "car_burgundy_sedan_car": 2, "car_white_taxi_sedan": 1, "car_delivery_van": 3, "car_covered": 2}
 
 
 def main():
@@ -54,6 +59,8 @@ def main():
         if k in cells:
             cells[k]["props"].append([name] + [round(v, 3) for v in (x, y, z(x, y) + up, yaw % 360, s, s, sz or s, rnd.uniform(0.75, 1.15))])
             n[name] += 1
+    flow, plugs = Flow(a), []
+    taken = collections.defaultdict(list)
     solid = collections.defaultdict(list)            # things a parked car or bag must not overlap
 
     def near(x, y, r):
@@ -81,6 +88,7 @@ def main():
             mark(x, y)
         elif tg.get("emergency") == "fire_hydrant":
             k = kerb(x, y)
+            plugs.append((x, y))
             put("hydrant", x, y, 0.15, math.degrees(math.atan2(-k[1][0], k[1][1])) if k else 0)
             mark(x, y)
     # Lamps are mapped on few streets, so fill long unlit kerbs about every 40 m.
@@ -108,12 +116,16 @@ def main():
                             put("lamp", x - o[0] * .5, y - o[1] * .5, 0.15, math.degrees(math.atan2(-o[0], o[1])))
                             mark(x - o[0] * .5, y - o[1] * .5)
                         last = run + s
-                    cx, cy = x + o[0] * 1.15, y + o[1] * 1.15
-                    if rnd.random() < 0.16 and not near(cx, cy, 5.6):
-                        put("car_covered", cx, cy, 0.0, math.degrees(math.atan2(t[1], t[0])) + rnd.choice((0, 180)) + rnd.uniform(-1.5, 1.5), 1.0)
-                        mark(cx, cy)
+                    cx, cy = x + o[0] * 1.2, y + o[1] * 1.2
+                    g = (math.floor(cx / 8), math.floor(cy / 8))
+                    free = all(math.hypot(px - cx, py - cy) > 5.9 for m in (-1, 0, 1) for k in (-1, 0, 1) for px, py in taken[(g[0] + m, g[1] + k)])
+                    d = flow.at(cx, cy)
+                    # not at a hydrant, not on a corner, and only beside a mapped street
+                    if free and rnd.random() < 0.74 and d and d[0] < 14 and abs(d[1] * t[0] + d[2] * t[1]) > .9 and all(math.hypot(px - cx, py - cy) > 4.6 for px, py in plugs) and 9 < s < w - 9:
+                        put(rnd.choices(list(CARS), list(CARS.values()))[0], cx, cy, 0.0, math.degrees(math.atan2(d[2], d[1])) + rnd.uniform(-1.2, 1.2), 1.0)
+                        taken[g].append((cx, cy))
                     break
-                s += 6.0
+                s += 2.0
             run += w
     for c in list(cells.values()):
         for q in [q for q in c["parts"] if q[0] in ("stoop", "shop_window", "shop_shutter")]:

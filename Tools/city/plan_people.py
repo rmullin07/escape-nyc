@@ -1,0 +1,121 @@
+"""Plan who is on the street: walkers with routes round their block, people standing, people living outside.
+
+    python -I plan_people.py <area>
+
+Run after plan_props.py. Writes SourceData/areas/<area>/people.json. A route follows the
+kerb a few metres in and sidesteps trees, lamps, stoops, bags and cans.
+"""
+import collections
+import json
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import plan_area as P
+from make_ground import chain
+from traffic import thin
+
+SIZE = {"tree_a": .45, "tree_b": .45, "tree_c": .5, "lamp": .3, "hydrant": .35, "trash_can": .4, "trash_bag": .5, "box": .45}
+
+
+def main():
+    a = P.Area(sys.argv[1])
+    plan, rnd = os.path.join(a.src, "plan"), random.Random(5)
+    cells = {f[5:-5]: json.load(open(os.path.join(plan, f))) for f in os.listdir(plan) if f.startswith("cell_")}
+    z = lambda x, y: round(a.ground.at(x, y) - a.z0 + 0.15, 3)
+    solid, walls, homes = collections.defaultdict(list), P.Grid(8.0), []
+    key = lambda x, y: (math.floor(x / 4), math.floor(y / 4))
+    for c in cells.values():
+        for q in c.get("props", []):
+            if q[0] in SIZE:
+                solid[key(q[1], q[2])].append((q[1], q[2], SIZE[q[0]]))
+        for q in c["parts"]:
+            if q[0] == "stoop":
+                yaw = math.radians(q[5])
+                for d in (.4, 1.1, 1.8):
+                    x, y = q[2] - math.sin(yaw) * d, q[3] + math.cos(yaw) * d
+                    solid[key(x, y)].append((x, y, .8))
+        for s in c["shells"]:
+            r = [tuple(p) for p in s["ring"]]
+            homes.append((sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r)))
+            for i in range(len(r)):
+                walls.add_seg(r[i - 1], r[i], 0)
+
+    def gap(x, y):
+        i, j = key(x, y)
+        g = min([math.hypot(p - x, q - y) - r for m in (-1, 0, 1) for n in (-1, 0, 1) for p, q, r in solid[(i + m, j + n)]] or [9.0])
+        for k in range(8):
+            h = walls.ray((x, y), (math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)), 2.0)
+            if h is not None:
+                g = min(g, h)
+        return g
+
+    def inside(p, r):
+        c = False
+        for (x1, y1), (x2, y2) in zip(r, r[1:] + r[:1]):
+            if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1:
+                c = not c
+        return c
+    rings, _ = chain(a.curb_lines)
+    out, tight, total = dict(routes=[], standing=[], living=[]), 0, 0
+    for ring in rings:
+        r = P.simplify([tuple(p) for p in ring[:-1]], 1.2)
+        per = sum(math.dist(p, q) for p, q in zip(r, r[1:] + r[:1]))
+        if len(r) < 4 or per < 180 or per > 1500 or sum(inside(h, r) for h in homes) < 4:
+            continue
+        s = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(r, r[1:] + r[:1]))
+        if s < 0:
+            r.reverse()                              # now the inside is to the left of travel
+        for lane in (1.7, 2.6):
+            pts, last = [], lane
+            for p, q in zip(r, r[1:] + r[:1]):
+                w = math.dist(p, q)
+                if w < 1:
+                    continue
+                t = ((q[0] - p[0]) / w, (q[1] - p[1]) / w)
+                n = max(1, int((w - 7) / 1.5) + 1) if w > 8.5 else 1
+                for i in range(n):
+                    d = 3.5 + i * (w - 7) / max(1, n - 1) if n > 1 else w / 2
+                    best = None
+                    for o in [1.0 + .2 * k for k in range(17)]:
+                        x, y = p[0] + t[0] * d - t[1] * o, p[1] + t[1] * d + t[0] * o
+                        cost = 9 * max(0, .5 - gap(x, y)) + .35 * abs(o - lane) + .8 * abs(o - last)
+                        if best is None or cost < best[0]:
+                            best = (cost, o, x, y)
+                    last = best[1]
+                    pts.append((best[2], best[3]))
+            for _ in range(2):                       # round the sidesteps off
+                pts = [((pts[i - 1][0] + 2 * pts[i][0] + pts[(i + 1) % len(pts)][0]) / 4, (pts[i - 1][1] + 2 * pts[i][1] + pts[(i + 1) % len(pts)][1]) / 4) for i in range(len(pts))]
+            for p, q in zip(pts, pts[1:] + pts[:1]):
+                for k in range(4):
+                    total += 1
+                    tight += gap(p[0] + (q[0] - p[0]) * k / 4, p[1] + (q[1] - p[1]) * k / 4) < .15
+            if lane < 2:
+                pts.reverse()
+            pts = [q[:2] for q in thin([(x, y, z(x, y)) for x, y in pts + pts[:1]], 0.05)[:-1]]
+            m = sum(math.dist(p, q) for p, q in zip(pts, pts[1:] + pts[:1]))
+            c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+            out["routes"].append(dict(dogs=lane > 2, centre=[round(v, 2) for v in c], length=round(m, 1), points=[[round(x, 2), round(y, 2), z(x, y)] for x, y in pts]))
+    for k, c in cells.items():
+        for q in c["parts"]:
+            if q[0] not in ("shop_shutter", "shop_window"):
+                continue
+            yaw = math.radians(q[5])
+            o = (-math.sin(yaw), math.cos(yaw))
+            u = rnd.random()
+            if q[0] == "shop_shutter" and u < 0.035:
+                x, y = q[2] + o[0] * .1, q[3] + o[1] * .1
+                out["living"].append([round(x, 2), round(y, 2), z(x, y), round(q[5], 1), rnd.choice(("sit", "sit", "sleep"))])
+            elif q[0] == "shop_window" and u < 0.045:
+                x, y = q[2] + o[0] * .75, q[3] + o[1] * .75
+                if gap(x, y) > .35:
+                    out["standing"].append([round(x, 2), round(y, 2), z(x, y), round(q[5] + rnd.uniform(-60, 60), 1)])
+    json.dump(out, open(os.path.join(a.src, "people.json"), "w"), separators=(",", ":"))
+    print("routes %d, %.1f km, spline points %d | too tight at %.1f%% of steps | standing %d | living outside %d" % (
+        len(out["routes"]), sum(r["length"] for r in out["routes"]) / 1000, sum(len(r["points"]) for r in out["routes"]), 100 * tight / max(1, total), len(out["standing"]), len(out["living"])))
+
+
+main()

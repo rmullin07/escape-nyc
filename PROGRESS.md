@@ -7,11 +7,22 @@ Read this first when resuming.
 | Area | Planned | In Unreal | Checked | Measured in the running game |
 | --- | --- | --- | --- | --- |
 | St Marks block (first version, `/Game/Maps/StMarksPlace`) | yes | yes | yes | 14.2 to 14.5 ms average, still camera |
-| East 7th to 9th St, 1st to 3rd Ave (`/Game/Maps/EastVillage`, 24 cells) | yes | yes | one view only | not yet |
+| East 7th to 9th St, 1st to 3rd Ave (`/Game/Maps/EastVillage`, 24 cells) | yes | yes | St Marks, both directions | 57 fps average, slowest 1% 21 fps, 3.8 GB memory, 3.7 GB video memory, with people and traffic |
 | Rest of the East Village (185 cells in all) | yes | no | no | no |
 
-Next: check the 24 cells from several streets, then measure at driving speed (average and slowest 1% frame rate, memory, video memory, hitches, disk per block). Continue only if it stays above about 45 fps.
+Measured on 2026-12-29 at 1920 x 1080 with `Tools/city/perf.ps1`: 420 m along St Marks at 30 mph, after the first 5 s of loading.
+Without people and cars it was 58 fps with a slowest 1% of 11 fps; turning off collision on small facade parts removed most pauses.
+The 24 cells use about 1.2 MB of disk each, plus the shared parts, people and cars.
 
+Next: build the rest of the East Village in batches, then measure again. Continue only above about 45 fps.
+
+## Street life (asked for on 2026-12-29)
+
+- 203 walkers on loops round finished blocks, 27 with dogs, 60 people standing, 18 people living outside (sitting, or asleep under a blanket). Portray them as residents, with dignity.
+- Parked cars along the kerbs, facing the traffic. 123 moving cars that follow street directions and a shared 90 second signal clock. `traffic_check.py` must report "no cars touch".
+- Walkers and cars work out where they are from the game clock, so nothing has to be stored when they stream in or out.
+- Not done: people crossing streets, traffic light models, cars turning corners, turning wheels, shopping carts, phones in hands, reacting to the player, driving.
+- `Male_Adult_17` is left out because the jacket shows a real brand's logo.
 ## How to build an area
 
 Python is Unreal's own, run with `-I`.
@@ -22,6 +33,8 @@ Python is Unreal's own, run with `-I`.
 4. `Tools/city/make_kit.py` and `Tools/city/make_ground.py <name>` write the meshes.
 5. Write `Saved/city.json` with the area, map and cells, open the editor, then run `Tools/city/ue.ps1 -Scripts "city\city_materials.py,city\city_props.py,city\city_import.py,city\city_level.py,city\city_light.py"`.
 
+Street life, after step 3: `plan_people.py <name>`, `traffic.py <name> <i0> <i1> <j0> <j1>`, `traffic_check.py <name>`. Once per PC: `fetch_people.py` and `car_textures.py`, then in the editor `people_import.py`, `people_props.py`, `people_anim.py`, `dog_walk.py`, `car_import.py`, `mover_blueprint.py`, `traffic_blueprint.py`. For each area: `people_place.py`, `traffic_place.py`.
+
 Steps 2 to 4 take under a minute for the East Village.
 
 ## Known problems
@@ -29,7 +42,8 @@ Steps 2 to 4 take under a minute for the East Village.
 - Importing large tree models makes Windows grow its page file on C: by about 11 GB until the editor closes. Import in small batches and restart the editor. `ue.ps1` stops below 13.5 GB free.
 - Unreal writes an Android `SecurityToken` into `Config/DefaultEngine.ini` whenever it opens. Do not commit it.
 - About 19% of surveyed kerb length does not close into outlines, so some pavement may be missing. Not checked on screen yet.
-- Leaves cast no shadow in the running game in the first St Marks map. Cause unknown, not retested.
+- Values set on the components of a placed Blueprint actor are lost. Use Blueprint variables.
+- `city_level.py` must load earlier cells before replacing them, or the map holds two copies.
 - Rear walls use about two thirds of all parts. Merge them if instance counts become the limit.
 - No distant stand-in meshes (HLOD) yet, so cells vanish beyond the loading range.
 - Shop interiors are bare rooms, and shops have no name signs in the new map.

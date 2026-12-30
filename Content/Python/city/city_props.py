@@ -79,7 +79,8 @@ T = {"tree_a": [P + "tree_small_02/tree_small_02_2k"], "tree_b": [P + "jacaranda
      "lamp": ["/Game/Block/SM_CobraLamp"], "car_covered": [P + "covered_car/covered_car_2k"], "trash_bag": [P + "trashbag/trashbag_2k"],
      "box": [P + "cardboard_box_01/cardboard_box_01_2k"], "hydrant": [P + "fire_hydrant/fire_hydrant%s_aged" % s for s in ("", "_cap_01", "_cap_02", "_cap_03", "_chain")],
      "trash_can": [P + "metal_trash_can/metal_trash_can" + s for s in ("", "_handle_left", "_handle_right")]}
-out = {}
+old = json.load(open(ROOT + "Saved/city_props.json")) if os.path.exists(ROOT + "Saved/city_props.json") else {}
+out = {k: v for k, v in old.items() if k not in T}       # cars are added by car_import.py
 for k, ms in T.items():
     b = unreal.load_asset(ms[0]).get_bounding_box()
     sz = b.max - b.min

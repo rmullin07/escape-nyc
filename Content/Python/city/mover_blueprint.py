@@ -1,0 +1,132 @@
+"""Build BP_StreetMover: carries a person, a dog or a vehicle round its route for ever.
+
+Every tick: distance = (game time * Speed + Start) mod route length, and the Mover follows the
+spline there. Route, body, clip and dog are saved variables, applied when play begins (values set
+directly on the components of a placed actor are not kept). Nothing else is stored, so an actor that streams out and back in is where it should be.
+"""
+import unreal
+
+EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
+P = "/Game/City/BP_StreetMover"
+if EAL.does_asset_exist(P):
+    EAL.delete_asset(P)
+bp = BT.create("/Game/City", "BP_StreetMover", unreal.Actor)
+sds, BFL = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
+
+
+def add(cls, name, parent):
+    par = unreal.AddNewSubobjectParams()
+    par.set_editor_property("parent_handle", parent)
+    par.set_editor_property("new_class", cls)
+    par.set_editor_property("blueprint_context", bp)
+    h, why = sds.add_new_subobject(par)
+    sds.rename_subobject(h, unreal.Text(name))
+    return h, BFL.get_object(BFL.get_data(h))
+
+
+top = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
+rh, root = add(unreal.SceneComponent, "Base", top)
+sh, spline = add(unreal.SplineComponent, "Route", rh)
+mh, mover = add(unreal.SceneComponent, "Mover", rh)
+for c in (root, spline, mover):
+    c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+for name in ("Person", "Dog"):
+    h, c = add(unreal.SkeletalMeshComponent, name, mh)
+    c.set_collision_profile_name("NoCollision")
+    c.set_editor_property("enable_update_rate_optimizations", True)
+    c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
+    c.set_editor_property("ld_max_draw_distance", 9000.0)
+h, c = add(unreal.StaticMeshComponent, "Extra", mh)
+c.set_collision_profile_name("NoCollision")
+c.set_editor_property("ld_max_draw_distance", 4000.0)
+for n, k in (("Person", (0, 0, 0)), ("Dog", (55, 45, 0))):
+    c = next(BFL.get_object(BFL.get_data(h)) for h in sds.k2_gather_subobject_data_for_blueprint(bp) if str(BFL.get_variable_name(BFL.get_data(h))) == n)
+    c.set_editor_property("relative_location", unreal.Vector(*k))
+    c.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))
+VARS = {"Speed": "Float", "Start": "Float", "Points": "Array of Vector Structure", "Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float",
+        "DogBody": "SkeletalMesh Object Reference", "DogClip": "AnimSequence Object Reference", "DogRate": "Float", "ExtraMesh": "StaticMesh Object Reference", "ExtraPlace": "Transform"}
+for v, k in VARS.items():
+    BT.add_variable(bp, v, k)
+    unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
+BT.compile_blueprint(bp)
+g = BT.get_graph(bp, "EventGraph")
+made = {}
+
+
+OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
+         "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+
+
+def ref(q, want):
+    return want[4:] if want.startswith("get self.") else OWNER.get(want, "KismetMathLibrary") + "." + want
+
+def node(key, q, want, x, y):
+    made[key] = BT.create_node(g, ref(q, want), unreal.IntPoint(x, y))
+
+
+def pin(key, name, out):
+    i = BT.get_node_infos([made[key]])[0]
+    ps = i.output_pins if out else i.input_pins
+    for p in ps:
+        if str(p.name).lower().replace(" ", "") in (name.lower(), "b" + name.lower()):
+            return p.pin_id
+    raise RuntimeError("%s has pins %s" % (key, [str(p.name) for p in ps]))
+
+
+def wire(a, an, b, bn):
+    BT.connect_pins(pin(a, an, True), pin(b, bn, False))
+
+
+made["tick"] = BT.add_event(bp, "ReceiveTick", unreal.IntPoint(0, 0))
+node("time", "GetGameTimeInSeconds", "GetGameTimeInSeconds", 0, 200)
+node("speed", "Speed", "get self.Speed", 0, 300)
+node("start", "Start", "get self.Start", 0, 400)
+node("mul", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 250, 200)
+node("add", "Add_DoubleDouble", "Add_DoubleDouble", 450, 250)
+node("route", "Route", "get self.Route", 0, 520)
+node("len", "GetSplineLength", "GetSplineLength", 250, 520)
+node("mod", "Percent_FloatFloat", "Percent_FloatFloat", 650, 300)
+node("at", "GetTransformAtDistanceAlongSpline", "GetTransformAtDistanceAlongSpline", 850, 300)
+node("mover", "Mover", "get self.Mover", 850, 560)
+node("set", "SetWorldTransform", "K2_SetWorldTransform", 1200, 0)
+wire("time", "ReturnValue", "mul", "A")
+wire("speed", "Speed", "mul", "B")
+wire("mul", "ReturnValue", "add", "A")
+wire("start", "Start", "add", "B")
+wire("route", "Route", "len", "self")
+wire("add", "ReturnValue", "mod", "A")
+wire("len", "ReturnValue", "mod", "B")
+wire("route", "Route", "at", "self")
+wire("mod", "ReturnValue", "at", "Distance")
+BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
+wire("mover", "Mover", "set", "self")
+wire("at", "ReturnValue", "set", "NewTransform")
+wire("tick", "then", "set", "execute")
+made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 800))
+last, x = "begin", 300
+# function, component, {input pin: variable or literal}
+for i, (fn, comp, pins) in enumerate((
+        ("SetSplinePoints", "Route", {"Points": "Points", "CoordinateSpace": "=World"}),
+        ("SetClosedLoop", "Route", {"InClosedLoop": "=true"}),
+        ("SetSkinnedAssetAndUpdate", "Person", {"NewMesh": "Body"}),
+        ("OverrideAnimationData", "Person", {"InAnimToPlay": "Clip", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}),
+        ("SetSkinnedAssetAndUpdate", "Dog", {"NewMesh": "DogBody"}),
+        ("OverrideAnimationData", "Dog", {"InAnimToPlay": "DogClip", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "DogRate"}),
+        ("SetStaticMesh", "Extra", {"NewMesh": "ExtraMesh"}),
+        ("K2_SetRelativeTransform", "Extra", {"NewTransform": "ExtraPlace"}))):
+    k = "b%d" % i
+    node(k, fn, fn, x, 800)
+    node(k + "c", comp, "get self." + comp, x - 200, 1000)
+    wire(k + "c", comp, k, "self")
+    for j, (pn, val) in enumerate(pins.items()):
+        if val.startswith("="):
+            BT.set_pin_value(pin(k, pn, False), val[1:])
+        else:
+            node(k + pn, val, "get self." + val, x - 200, 1080 + 80 * j)
+            wire(k + pn, val, k, pn)
+    wire(last, "then", k, "execute")
+    last, x = k, x + 420
+msgs = BT.compile_blueprint(bp)
+EAL.save_loaded_asset(bp)
+"built %s, compiler said: %s, components %s" % (P, list(msgs) or "clean", [str(BFL.get_variable_name(BFL.get_data(h))) for h in sds.k2_gather_subobject_data_for_blueprint(bp)])

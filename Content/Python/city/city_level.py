@@ -12,6 +12,8 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 EAL = unreal.EditorAssetLibrary
 job = json.load(open(ROOT + "Saved/city.json"))
 AREA, MAP = job["area"], job["map"]
+ONLY_PROPS = job.get("only") == "props"                # leave ground, shells and facades alone
+wp = unreal.WorldPartitionBlueprintLibrary
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -22,8 +24,16 @@ if ues.get_editor_world().get_path_name().split(".")[0] != MAP:
 sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
 BFL = unreal.SubobjectDataBlueprintFunctionLibrary
 tags = {"%s_%d_%d" % (AREA, i, j) for i, j in job["cells"]}
+# only loaded actors can be replaced, so load every earlier one first or the map ends up with two of each
+KINDS = ("Props ",) if ONLY_PROPS else ("Props ", "Facades ", "Ground ", "Shells ")
+descs = wp.get_actor_descs()
+descs = descs[-1] if isinstance(descs, tuple) else descs
+wp.load_actors([d.guid for d in descs if str(d.label).startswith(KINDS)])
+gone = 0
 for a in actors.get_all_level_actors():
-    if any(str(t) in tags for t in a.tags):
+    lab = str(a.get_actor_label())
+    if lab.startswith("CarTest ") or lab.startswith(KINDS) and any(str(t) in tags for t in a.tags):
+        gone += 1
         actors.destroy_actor(a)
 kit, mats, count, comps = {}, {}, 0, 0
 FAR = {"fire_escape_ladder": 9000, "ac_unit": 14000, "stoop": 25000}
@@ -43,7 +53,7 @@ def tagged(a, label, tag):
     return a
 
 
-for i, j in job["cells"]:
+for i, j in [] if ONLY_PROPS else job["cells"]:
     tag = "%s_%d_%d" % (AREA, i, j)
     for t, what in (("G", "Ground"), ("S", "Shells")):
         m = asset("/Game/City/%s/SM_%s_%d_%d" % (AREA, t, i, j))
@@ -71,7 +81,8 @@ for i, j in job["cells"]:
         if brick:
             c.set_material_by_name("wall", asset("/Game/Materials/MC_" + brick))
         c.set_editor_property("num_custom_data_floats", 1)
-        c.set_collision_profile_name("BlockAll" if part not in ("ac_unit", "cornice", "coping", "fire_escape_ladder", "shop_sign") else "NoCollision")
+        # the shell already blocks along the wall; a body per facade part caused 50-70 ms pauses while streaming
+        c.set_collision_profile_name("BlockAll" if part == "stoop" else "NoCollision")
         if part in FAR:
             c.set_cull_distances(0, FAR[part])
         c.add_instances([unreal.Transform(unreal.Vector(q[2] * 100, q[3] * 100, q[4] * 100), unreal.Rotator(roll=0, pitch=0, yaw=q[5]),
@@ -102,14 +113,14 @@ for i, j in job["cells"]:
             c = BFL.get_object(BFL.get_data(sds.add_new_subobject(par)[0]))
             c.set_mobility(unreal.ComponentMobility.STATIC)
             c.set_static_mesh(asset(mesh))
-            c.set_collision_profile_name("BlockAll" if name in ("car_covered", "lamp", "hydrant") else "NoCollision")
+            c.set_collision_profile_name("BlockAll" if name.startswith("car_") or name in ("lamp", "hydrant") else "NoCollision")
             if name in CULL:
                 c.set_cull_distances(0, CULL[name])
-            k = e["unit"]
-            c.add_instances([unreal.Transform(unreal.Vector(q[1] * 100, q[2] * 100, q[3] * 100), unreal.Rotator(roll=0, pitch=0, yaw=q[4] + e["turn"]),
-                                              unreal.Vector(q[5] * k, q[6] * k, q[7] * k)) for q in qs], False, True)
+            k, sc, up = e["unit"], e.get("scale", [1, 1, 1]), e.get("drop", 0)
+            c.add_instances([unreal.Transform(unreal.Vector(q[1] * 100, q[2] * 100, (q[3] + up) * 100), unreal.Rotator(roll=0, pitch=0, yaw=q[4] + e["turn"]),
+                                              unreal.Vector(q[5] * k * sc[0], q[6] * k * sc[1], q[7] * k * sc[2])) for q in qs], False, True)
             count += len(qs)
             comps += 1
     await asyncio.sleep(0)
 saved = unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-"cells %d | components %d | parts %d | saved %s" % (len(job["cells"]), comps, count, saved)
+"replaced %d actors | cells %d | components %d | parts %d | saved %s" % (gone, len(job["cells"]), comps, count, saved)

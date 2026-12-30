@@ -12,7 +12,7 @@ foreach ($s in $Scripts -split ',') {
     $free = (Get-PSDrive C).Free / 1GB
     if ($free -lt 13.5) { "STOP: C: has {0:N1} GB free" -f $free; exit 5 }
     $t = Get-Date
-    for ($i = 0; $i -lt 40; $i++) { $o = & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\$s" | Out-String; if ($o -notmatch '^Not run') { break }; Start-Sleep 10 }
+    for ($i = 0; $i -lt 40; $i++) { $o = & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\$s" | Out-String; if ($o -notmatch '^Not run|Closest registered toolsets') { break }; Start-Sleep 10 }
     "[$s] $($o.Trim())"
     "   {0:N0} s | C {1:N1} GB | RAM free {2:N1} GB" -f ((Get-Date) - $t).TotalSeconds, ((Get-PSDrive C).Free / 1GB), ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB)
 }
