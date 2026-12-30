@@ -7,4 +7,7 @@ if not exist "%W%\Engine\Binaries\Win64\UnrealGame.exe" (
   pause
   exit /b 1
 )
-start "" "%W%\Engine\Binaries\Win64\UnrealGame.exe" "%W%\EscapeNewYork\EscapeNewYork.uproject" /Game/Maps/EastVillage -fullscreen -NoSplash -ExecCmds="r.SetRes 1920x1080wf,t.MaxFPS 60,DisableAllScreenMessages,DestroyAll LevelSequenceActor,ViewSelf"
+rem Use the size of the main screen.
+set S=1920x1080
+for /f %%a in ('powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; [string]$b.Width+[char]120+$b.Height"') do set S=%%a
+start "" "%W%\Engine\Binaries\Win64\UnrealGame.exe" "%W%\EscapeNewYork\EscapeNewYork.uproject" /Game/Maps/EastVillage -fullscreen -NoSplash -ExecCmds="r.SetRes %S%wf,t.MaxFPS 60,DisableAllScreenMessages,DestroyAll LevelSequenceActor,ViewSelf"

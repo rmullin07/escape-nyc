@@ -7,7 +7,7 @@ if (Get-Process Wow, WowClassic, UnrealEditor -ErrorAction SilentlyContinue) { '
 $exe = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe"
 $saved = "$env:LOCALAPPDATA\UnrealEngine\5.9\Saved"
 $a = @("$r\EscapeNewYork.uproject", "/Game/Maps/$Map", '-game', '-windowed', "-ResX=$sx", "-ResY=$sy", '-NoSplash', "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen",
-    '-log=CityPerf.log', "-csvCaptureFrames=$Frames", '-ExecCmds="t.MaxFPS 0,r.VSync 0,DisableAllScreenMessages"')
+    '-log=CityPerf.log', "-csvCaptureFrames=$Frames", '-ExecCmds="t.MaxFPS 0,r.VSync 0,DisableAllScreenMessages,Ghost"')
 if ($Packaged) {                                    # the build made by RunUAT BuildCookRun, in Saved\StagedBuilds
     $w = "$r\Saved\StagedBuilds\Windows"
     $exe = "$w\Engine\Binaries\Win64\UnrealGame.exe"

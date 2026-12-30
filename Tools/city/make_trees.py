@@ -112,7 +112,7 @@ class Tree:
                 a = (self.r.gauss(0, 1), self.r.gauss(0, 1), self.r.gauss(-.25, .7))
                 a = unit(a)
                 s = self.leaf * self.r.uniform(.6, 1.3)
-                p = add(p, a, s * .5)
+                p = tuple(q + self.r.gauss(0, .17) for q in add(p, a, s * .5))      # leaves hang on short stalks around the twig, which fills the crown
                 u, w = frame(a)
                 g = self.r.uniform(0, 6.28)
                 b = add(tuple(c * math.cos(g) for c in u), w, math.sin(g))
@@ -140,9 +140,9 @@ class Tree:
 
 
 KINDS = {
-    "locust": dict(spread=.95, up=.05, droop=.05, leaf=.075, leaves=15000, first=2.9, dense=2.3, trunk=.135, long=3.5),
-    "pear": dict(spread=.62, up=.12, droop=.0, leaf=.085, leaves=17000, first=2.5, dense=2.5, trunk=.13, long=2.7),
-    "plane": dict(spread=.85, up=.08, droop=.03, leaf=.125, leaves=10500, first=3.2, dense=2.0, trunk=.165, long=3.6),
+    "locust": dict(spread=.95, up=.05, droop=.05, leaf=.055, leaves=62000, first=2.9, dense=2.3, trunk=.135, long=3.5),
+    "pear": dict(spread=.62, up=.12, droop=.0, leaf=.055, leaves=60000, first=2.5, dense=2.5, trunk=.13, long=2.7),
+    "plane": dict(spread=.85, up=.08, droop=.03, leaf=.075, leaves=48000, first=3.2, dense=2.0, trunk=.165, long=3.6),
 }
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

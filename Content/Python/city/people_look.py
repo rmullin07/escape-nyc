@@ -54,8 +54,8 @@ ok = custom(0, CODE, T.CMOT_FLOAT3, {"C": C, "P": (at, ""), "U": (uv, "")}, MP.M
 ok += custom(400, SKIN + "return lerp(lerp(.94, .62, S), lerp(.60, .40, S), skin);", T.CMOT_FLOAT1, {"C": C, "S": S}, MP.MP_ROUGHNESS)
 ok += custom(600, SKIN + "return lerp(.28, .42, skin);", T.CMOT_FLOAT1, {"C": C}, MP.MP_SPECULAR)
 # light bleeding through ears, noses and fingers, only where there is skin
-ok += custom(800, SKIN + "return float3(.60, .16, .08) * skin * saturate(C.r * 2.5) + C * .15 * F * (1 - skin);", T.CMOT_FLOAT3, {"C": C, "F": (fre, "")}, MP.MP_SUBSURFACE_COLOR)
-ok += custom(1000, SKIN + "return lerp(.97, .72, skin);", T.CMOT_FLOAT1, {"C": C}, MP.MP_OPACITY)
+ok += custom(800, SKIN + "return float3(.16, .06, .035) * skin * saturate(C.r * 1.5) + C * .15 * F * (1 - skin);", T.CMOT_FLOAT3, {"C": C, "F": (fre, "")}, MP.MP_SUBSURFACE_COLOR)
+ok += custom(1000, SKIN + "return lerp(.98, .90, skin);", T.CMOT_FLOAT1, {"C": C}, MP.MP_OPACITY)
 ok.append(MEL.connect_material_property(b, "RGB", MP.MP_NORMAL))
 m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE)
 m.set_editor_property("used_with_skeletal_mesh", True)

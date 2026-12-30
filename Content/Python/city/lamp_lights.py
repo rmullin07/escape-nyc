@@ -49,8 +49,11 @@ if True:
     BT.connect_pins(pin(whole, "ReturnValue", True), pin(more, "InInt", False))
     BT.connect_pins(pin(more, "ReturnValue", True), pin(show, "NewVisibility", False))
     BT.connect_pins(pin(lamp, "Lamp", True), pin(show, "self", False))
-    BT.connect_pins(pin(tick, "then", True), pin(show, "execute", False))
-    BT.compile_blueprint(bp)
+    BT.connect_pins(pin(tick, "then", True), pin(get, "execute", False))
+    BT.connect_pins(pin(get, "then", True), pin(show, "execute", False))
+    said = [str(q) for q in BT.compile_blueprint(bp)]
+    if said:
+        raise RuntimeError("lamp blueprint: %s" % said)
     t = unreal.get_default_object(bp.generated_class()).get_editor_property("primary_actor_tick")
     t.set_editor_property("tick_interval", 1.0)
     unreal.get_default_object(bp.generated_class()).set_editor_property("primary_actor_tick", t)

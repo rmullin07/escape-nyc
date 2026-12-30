@@ -13,7 +13,9 @@ sun = by["Sun"].get_component_by_class(unreal.DirectionalLightComponent)
 for k, v in dict(intensity=98000.0, light_source_angle=.55, contact_shadow_length=.035, volumetric_scattering_intensity=1.0, cast_cloud_shadows=False).items():
     sun.set_editor_property(k, v)
 sky = by["Sky Light"].get_component_by_class(unreal.SkyLightComponent)
-sky.set_editor_property("intensity", 1.25)                       # the old 2.2 lit the shade flat, without contact with the ground
+sky.set_editor_property("intensity", 1.5)                       # the old 2.2 lit the shade flat, without contact with the ground
+air = by["Sky Atmosphere"].get_component_by_class(unreal.SkyAtmosphereComponent)
+air.set_editor_property("other_absorption_scale", .0005)          # ozone takes out green: more of it turned dusk purple (round 5), so use less than the usual .0019
 fog = by["Haze"].get_component_by_class(unreal.ExponentialHeightFogComponent)
 for k, v in dict(fog_density=.0065, fog_height_falloff=.035, start_distance=1200.0, fog_max_opacity=.92, directional_inscattering_exponent=7.0, enable_volumetric_fog=False).items():
     fog.set_editor_property(k, v)
@@ -28,8 +30,8 @@ def put(k, v):
 
 put("auto_exposure_method", unreal.AutoExposureMethod.AEM_HISTOGRAM)
 put("auto_exposure_apply_physical_camera_exposure", False)
-put("auto_exposure_bias", -.45)
-put("auto_exposure_min_brightness", 1.5)
+put("auto_exposure_bias", -.2)
+put("auto_exposure_min_brightness", 3.0)          # dusk stays dusk
 put("auto_exposure_max_brightness", 14.2)
 put("auto_exposure_speed_up", 2.2)
 put("auto_exposure_speed_down", 1.4)
@@ -47,7 +49,7 @@ put("film_slope", .90)
 put("film_toe", .60)
 put("film_shoulder", .30)
 put("sharpen", .55)
-put("white_temp", 6800.0)
+put("white_temp", 6500.0)
 put("color_saturation", unreal.Vector4(.94, .94, .94, 1.0))
 put("color_contrast", unreal.Vector4(1.05, 1.05, 1.05, 1.0))
 put("color_gain_shadows", unreal.Vector4(1.02, 1.0, .97, 1.0))

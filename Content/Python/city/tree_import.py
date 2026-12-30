@@ -30,10 +30,10 @@ F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 m = fresh("MC_leaves")
 g = G(m)
 # U is a random number per leaf, V how deep in the crown it sits: outer leaves are lighter, a few are yellowing
-col = custom(g, """float3 a = lerp(float3(.020, .045, .012), float3(.050, .088, .020), UV.y); a = lerp(a, a.gbr * float3(.9, .8, .6) + float3(.03, .02, 0), 0);
-a *= .7 + .65 * frac(UV.x * 7.3); if (UV.x > .955) a = float3(.17, .13, .02); return a * lerp(float3(1.12, .96, .8), float3(.82, 1.02, 1.05), R);""", F3, {"UV": g.n("TextureCoordinate"), "R": g.n("PerInstanceRandom")})
+col = custom(g, """float3 a = lerp(float3(.018, .030, .012), float3(.044, .062, .022), UV.y); a = lerp(a, a.gbr * float3(.9, .8, .6) + float3(.03, .02, 0), 0);
+a *= .7 + .65 * frac(UV.x * 7.3); if (UV.x > .985) a = float3(.17, .13, .02); return a * lerp(float3(1.12, .96, .8), float3(.82, 1.02, 1.05), R);""", F3, {"UV": g.n("TextureCoordinate"), "R": g.n("PerInstanceRandom")})
 g.out(col, MP.MP_BASE_COLOR)
-g.out(g.op("Multiply", col, g.n("Constant3Vector", constant=CR(2.3, 2.2, .9, 1))), MP.MP_SUBSURFACE_COLOR)
+g.out(g.op("Multiply", col, g.n("Constant3Vector", constant=CR(1.1, 1.15, .6, 1))), MP.MP_SUBSURFACE_COLOR)
 g.out(g.n("Constant", r=.62), MP.MP_ROUGHNESS)
 g.out(g.n("Constant", r=.25), MP.MP_SPECULAR)
 m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -68,7 +68,7 @@ for f in sorted(os.listdir(SRC)):
         mgr.import_asset(DST, unreal.InterchangeManager.create_source_data(SRC + f), par)
         s = unreal.load_asset(p)
         ns = s.get_editor_property("nanite_settings")
-        for k, v in (("preserve_area", True), ("shape_preservation", getattr(getattr(unreal, "NaniteShapePreservation", None), "PRESERVE_AREA", None))):
+        for k, v in (("shape_preservation", getattr(getattr(unreal, "NaniteShapePreservation", None), "PRESERVE_AREA", None)), ("preserve_area", True)):
             try:
                 ns.set_editor_property(k, v)         # keeps crowns full at a distance
                 break

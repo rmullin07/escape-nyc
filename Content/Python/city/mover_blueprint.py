@@ -8,13 +8,15 @@ import unreal
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
 P = "/Game/City/BP_StreetMover"
-if EAL.does_asset_exist(P):
-    EAL.delete_asset(P)
-bp = BT.create("/Game/City", "BP_StreetMover", unreal.Actor)
+old = EAL.does_asset_exist(P)
+bp = unreal.load_asset(P) if old else BT.create("/Game/City", "BP_StreetMover", unreal.Actor)
 sds, BFL = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
 
 
 def add(cls, name, parent):
+    for h in sds.k2_gather_subobject_data_for_blueprint(bp):          # rebuilt in place: the map already holds thousands of these
+        if str(BFL.get_variable_name(BFL.get_data(h))) == name:
+            return h, BFL.get_object(BFL.get_data(h))
     par = unreal.AddNewSubobjectParams()
     par.set_editor_property("parent_handle", parent)
     par.set_editor_property("new_class", cls)
@@ -43,19 +45,32 @@ for n, k in (("Person", (0, 0, 0)), ("Dog", (55, 45, 0))):
     c = next(BFL.get_object(BFL.get_data(h)) for h in sds.k2_gather_subobject_data_for_blueprint(bp) if str(BFL.get_variable_name(BFL.get_data(h))) == n)
     c.set_editor_property("relative_location", unreal.Vector(*k))
     c.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))
-VARS = {"Speed": "Float", "Start": "Float", "Points": "Array of Vector Structure", "Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float",
+VARS = {"Rank": "Float", "Speed": "Float", "Start": "Float", "Points": "Array of Vector Structure", "Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float",
         "DogBody": "SkeletalMesh Object Reference", "DogClip": "AnimSequence Object Reference", "DogRate": "Float", "ExtraMesh": "StaticMesh Object Reference", "ExtraPlace": "Transform"}
+
+
+def has(v):
+    try:
+        unreal.get_default_object(bp.generated_class()).get_editor_property(v)
+        return True
+    except Exception:
+        return False
+
+
 for v, k in VARS.items():
-    BT.add_variable(bp, v, k)
+    if not has(v):
+        BT.add_variable(bp, v, k)
     unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
 BT.compile_blueprint(bp)
 g = BT.get_graph(bp, "EventGraph")
+for q in BT.find_nodes(g, "") if old else []:
+    BT.delete_node(q)
 made = {}
 
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
          "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "IsValid": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "IsValid": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
@@ -102,7 +117,6 @@ wire("mod", "ReturnValue", "at", "Distance")
 BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
 wire("mover", "Mover", "set", "self")
 wire("at", "ReturnValue", "set", "NewTransform")
-wire("tick", "then", "set", "execute")
 # beyond 110 m (people are drawn to 90 m): no animation, and a new position only about once a second
 for i, (k, fn) in enumerate((("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "Vector_Distance"), ("isfar", "Greater_DoubleDouble"),
                              ("some", "RandomFloatInRange"), ("rest", "SelectFloat"), ("near", "Not_PreBool"), ("dog", "IsValid"), ("both", "BooleanAND"))):
@@ -116,12 +130,40 @@ wire("far", "ReturnValue", "isfar", "A")
 BT.set_pin_value(pin("isfar", "B", False), "11000.0")
 BT.set_pin_value(pin("some", "Min", False), "0.6")
 BT.set_pin_value(pin("some", "Max", False), "1.4")
-wire("some", "ReturnValue", "rest", "A")
-BT.set_pin_value(pin("rest", "B", False), "0.0")
-wire("isfar", "ReturnValue", "rest", "bPickA")
+# the farther away, the longer it sleeps: thousands of cars across the city woke up every second for nothing
+node("depth", "MapRangeClamped", "MapRangeClamped", 1400, 900)
+wire("far", "ReturnValue", "depth", "Value")
+for q, v in (("InRangeA", "15000.0"), ("InRangeB", "30000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "4.0")):
+    BT.set_pin_value(pin("depth", q, False), v)
+node("sleep", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 1700, 900)
+wire("some", "ReturnValue", "sleep", "A")
+wire("depth", "ReturnValue", "sleep", "B")
+wire("sleep", "ReturnValue", "rest", "A")
+# farther away a new position every few frames is enough: nobody can see a 5 cm step at 80 m
+node("ease", "MapRangeClamped", "MapRangeClamped", 1400, 700)
+wire("far", "ReturnValue", "ease", "Value")
+for q, v in (("InRangeA", "2500.0"), ("InRangeB", "11000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.07")):
+    BT.set_pin_value(pin("ease", q, False), v)
+wire("ease", "ReturnValue", "rest", "B")
+# there only while this one's rank is below the shared number: that is how the city fills up and empties
+for i, (k, fn) in enumerate((("much", "GetScalarParameterValue"), ("shown", "Less_DoubleDouble"), ("gone", "Not_PreBool"), ("hide", "SetActorHiddenInGame"), ("away", "BooleanOR"))):
+    node(k, fn, fn, 200 * i, -300)
+node("rank", "Rank", "get self.Rank", 0, -450)
+BT.set_pin_value(pin("much", "Collection", False), "/Game/City/Player/MPC_City.MPC_City")
+BT.set_pin_value(pin("much", "ParameterName", False), "Crowd")
+wire("rank", "Rank", "shown", "A")
+wire("much", "ReturnValue", "shown", "B")
+wire("shown", "ReturnValue", "gone", "A")
+wire("gone", "ReturnValue", "hide", "NewHidden")
+wire("tick", "then", "much", "execute")
+wire("much", "then", "hide", "execute")
+wire("hide", "then", "set", "execute")
+wire("isfar", "ReturnValue", "away", "A")
+wire("gone", "ReturnValue", "away", "B")
+wire("away", "ReturnValue", "rest", "bPickA")
 wire("rest", "ReturnValue", "slow", "TickInterval")
 wire("set", "then", "slow", "execute")
-wire("isfar", "ReturnValue", "near", "A")
+wire("away", "ReturnValue", "near", "A")
 node("dogbody", "DogBody", "get self.DogBody", 2600, 500)
 wire("dogbody", "DogBody", "dog", "Object")
 wire("near", "ReturnValue", "both", "A")
@@ -157,6 +199,8 @@ for i, (fn, comp, pins) in enumerate((
             wire(k + pn, val, k, pn)
     wire(last, "then", k, "execute")
     last, x = k, x + 420
-msgs = BT.compile_blueprint(bp)
+msgs = [str(q) for q in BT.compile_blueprint(bp)]
+if msgs:
+    raise RuntimeError("mover blueprint: %s" % msgs)
 EAL.save_loaded_asset(bp)
 "built %s, compiler said: %s, components %s" % (P, list(msgs) or "clean", [str(BFL.get_variable_name(BFL.get_data(h))) for h in sds.k2_gather_subobject_data_for_blueprint(bp)])

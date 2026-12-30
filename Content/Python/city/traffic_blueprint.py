@@ -13,6 +13,9 @@ made = {}
 
 
 def add(cls, name, parent):
+    for h in sds.k2_gather_subobject_data_for_blueprint(bp):          # rebuilt in place: the map already holds thousands of these
+        if str(BFL.get_variable_name(BFL.get_data(h))) == name:
+            return h, BFL.get_object(BFL.get_data(h))
     par = unreal.AddNewSubobjectParams()
     par.set_editor_property("parent_handle", parent)
     par.set_editor_property("new_class", cls)
@@ -24,7 +27,7 @@ def add(cls, name, parent):
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
          "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
@@ -54,10 +57,9 @@ def var(key, name, x, y):
 def build(name, car):
     global bp, g
     P = "/Game/City/" + name
-    if EAL.does_asset_exist(P):
-        EAL.delete_asset(P)
+    old = EAL.does_asset_exist(P)
     made.clear()
-    bp = BT.create("/Game/City", name, unreal.Actor)
+    bp = unreal.load_asset(P) if old else BT.create("/Game/City", name, unreal.Actor)
     top = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
     rh, root = add(unreal.SceneComponent, "Base", top)
     sh, spline = add(unreal.SplineComponent, "Route", rh)
@@ -83,17 +85,27 @@ def build(name, car):
             c.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))
     for c in move:
         c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    V = {"Points": "Array of Vector Structure", "Dist": "Array of Float", "Period": "Float", "Offset": "Float", "Moving": "Float"}
+    V = {"Rank": "Float", "Points": "Array of Vector Structure", "Dist": "Array of Float", "Period": "Float", "Offset": "Float", "Moving": "Float"}
     V.update({"Mesh": "StaticMesh Object Reference", "Place": "Transform", "Spin": "Float"} if car else
              {"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "IdleClip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float"})
     if car:
         for i in range(4):
             V["WheelMesh%d" % i], V["WheelAt%d" % i] = "StaticMesh Object Reference", "Transform"
+
+    def has(v):
+        try:
+            unreal.get_default_object(bp.generated_class()).get_editor_property(v)
+            return True
+        except Exception:
+            return False
     for v, k in V.items():
-        BT.add_variable(bp, v, k)
+        if not has(v):
+            BT.add_variable(bp, v, k)
         unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
     BT.compile_blueprint(bp)
     g = BT.get_graph(bp, "EventGraph")
+    for q in BT.find_nodes(g, "") if old else []:
+        BT.delete_node(q)
     made["tick"] = BT.add_event(bp, "ReceiveTick", unreal.IntPoint(0, 0))
     M = [("time", "GetGameTimeInSeconds"), ("add", "Add_DoubleDouble"), ("mod", "Percent_FloatFloat"), ("half", "Multiply_DoubleDouble"), ("floor", "FFloor"), ("frac", "Fraction"),
          ("next", "Add_IntInt"), ("g0", "Array_Get"), ("g1", "Array_Get"), ("lerp", "Lerp"), ("at", "GetTransformAtDistanceAlongSpline"), ("set", "K2_SetWorldTransform"),
@@ -132,11 +144,38 @@ def build(name, car):
     node("some", "RandomFloatInRange", "RandomFloatInRange", 3300, 450)        # so they never all wake in the same frame
     BT.set_pin_value(pin("some", "Min", False), "0.6")
     BT.set_pin_value(pin("some", "Max", False), "1.4")
-    wire("some", "ReturnValue", "rest", "A")
-    BT.set_pin_value(pin("rest", "B", False), "0.0")
-    wire("isfar", "ReturnValue", "rest", "bPickA")
+    # the farther away, the longer it sleeps: thousands of cars across the city woke up every second for nothing
+    node("depth", "MapRangeClamped", "MapRangeClamped", 1400, 900)
+    wire("far", "ReturnValue", "depth", "Value")
+    for q, v in ((("InRangeA", "30000.0"), ("InRangeB", "70000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "8.0")) if car else (("InRangeA", "15000.0"), ("InRangeB", "30000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "4.0"))):
+        BT.set_pin_value(pin("depth", q, False), v)
+    node("sleep", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 1700, 900)
+    wire("some", "ReturnValue", "sleep", "A")
+    wire("depth", "ReturnValue", "sleep", "B")
+    wire("sleep", "ReturnValue", "rest", "A")
+    # farther away a new position every few frames is enough: nobody can see a 5 cm step at 80 m
+    node("ease", "MapRangeClamped", "MapRangeClamped", 1400, 700)
+    wire("far", "ReturnValue", "ease", "Value")
+    for q, v in ((("InRangeA", "4000.0"), ("InRangeB", "25000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.06")) if car else (("InRangeA", "2500.0"), ("InRangeB", "11000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.07"))):
+        BT.set_pin_value(pin("ease", q, False), v)
+    wire("ease", "ReturnValue", "rest", "B")
+    # there only while this one's rank is below the shared number: that is how the city fills up and empties
+    for i, (k, fn) in enumerate((("much", "GetScalarParameterValue"), ("shown", "Less_DoubleDouble"), ("gone", "Not_PreBool"), ("hide", "SetActorHiddenInGame"), ("away", "BooleanOR"))):
+        node(k, fn, fn, 200 * i, -300)
+    node("rank", "Rank", "get self.Rank", 0, -450)
+    BT.set_pin_value(pin("much", "Collection", False), "/Game/City/Player/MPC_City.MPC_City")
+    BT.set_pin_value(pin("much", "ParameterName", False), "Traffic" if car else "Crowd")
+    wire("rank", "Rank", "shown", "A")
+    wire("much", "ReturnValue", "shown", "B")
+    wire("shown", "ReturnValue", "gone", "A")
+    wire("gone", "ReturnValue", "hide", "NewHidden")
+    wire("tick", "then", "much", "execute")
+    wire("much", "then", "hide", "execute")
+    wire("hide", "then", "set", "execute")
+    wire("isfar", "ReturnValue", "away", "A")
+    wire("gone", "ReturnValue", "away", "B")
+    wire("away", "ReturnValue", "rest", "bPickA")
     wire("rest", "ReturnValue", "slow", "TickInterval")
-    wire("tick", "then", "set", "execute")
     wire("set", "then", "slow", "execute")
     last = "slow"
     if car:
@@ -175,7 +214,7 @@ def build(name, car):
         BT.set_pin_value(pin("go", "B", False), "3.0")
         wire("go", "ReturnValue", "stop", "A")
         node("near", "Not_PreBool", "Not_PreBool", 4100, 420)
-        wire("isfar", "ReturnValue", "near", "A")
+        wire("away", "ReturnValue", "near", "A")
         for i, n in enumerate(("Walker", "Waiter")):
             k = "calm%d" % i
             node(k, "SetComponentTickEnabled", "SetComponentTickEnabled", 5000 + 300 * i, 0)
@@ -215,7 +254,9 @@ def build(name, car):
                 wire(k + pn, val, k, pn)
         wire(last, "then", k, "execute")
         last, x = k, x + 420
-    msgs = BT.compile_blueprint(bp)
+    msgs = [str(q) for q in BT.compile_blueprint(bp)]
+    if msgs:
+        raise RuntimeError("%s: %s" % (name, msgs))
     EAL.save_loaded_asset(bp)
     return "built %s, compiler said: %s" % (P, list(msgs) or "clean")
 

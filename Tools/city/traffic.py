@@ -26,6 +26,7 @@ ROADS = {"primary", "secondary", "tertiary", "residential", "unclassified", "tru
 CYCLE, STEP = 90.0, 0.5
 GREEN = {"avenue": (0.0, 43.0), "street": (51.0, 77.0)}     # seconds of the cycle; the rest is yellow and all-red
 SKIP = ("Stuyvesant Street", "Lafayette Street", "14th Street Loop", "Wooster Street")     # odd angles that the simple signal plan cannot serve
+BUSY = {"2nd Avenue": 10, "Saint Marks Place": 5}       # cars per lane and light cycle where the city should feel full
 WIDE = {"avenue": 10.0, "street": 5.0}                      # half road width
 
 
@@ -338,13 +339,14 @@ def main():
             print("  left out, %.1f m wide and two-way: %s" % (wd, n))
             continue
         thin_road = one and (kd == "street" or wd < 11.5)
-        for off in ([0.0] if thin_road else [-1.75, 1.75] if one else [1.9]):
+        offs = [0.0] if thin_road else [-4.95, -1.65, 1.65, 4.95] if one and n in BUSY and wd >= 17 else [-1.75, 1.75] if one else [1.9]
+        for off in offs:
             pts = []
             for i, p in enumerate(l):
                 q0, q1 = l[max(0, i - 1)], l[min(len(l) - 1, i + 1)]
                 w = math.dist(q0, q1) or 1
                 pts.append((p[0] - (q1[1] - q0[1]) / w * off, p[1] + (q1[0] - q0[0]) / w * off))
-            lanes.append(dict(n=n, one=one, kind=kd, off=off, p=pts, cum=measure(pts), joins=[], who=[], slow=thin_road or wd < 13))
+            lanes.append(dict(n=n, one=one, kind=kd, off=off, edge=abs(off) == max(map(abs, offs)), p=pts, cum=measure(pts), joins=[], who=[], slow=thin_road or wd < 13))
     for l in lanes:
         l["box"] = box(l["p"])
     kinds, boxes = [kind(o) for _, _, o in al], [box(o) for _, _, o in al]
@@ -370,7 +372,7 @@ def main():
     for li, l in enumerate(lanes):
         if l["kind"] != "avenue":
             continue
-        flow, turns, dest = 4 if l["slow"] else 6 if l["one"] else 4, {}, {}
+        flow, turns, dest = BUSY[l["n"]] if l["n"] in BUSY else 4 if l["slow"] else 6 if l["one"] else 4, {}, {}
         opts = []
         for si, s in enumerate(lanes):
             if s["kind"] != "street" or not s["one"] or not l["cum"][-1] > 150 or apart(l["box"], s["box"]):
@@ -381,7 +383,7 @@ def main():
             j = next(j for j in range(len(s["p"]) - 1) if meet(s["p"][j], s["p"][j + 1], [l["p"][i], l["p"][i + 1]]))
             t, u = [(q[1][k] - q[0][k]) for q in (l["p"][i:i + 2],) for k in (0, 1)], [(q[1][k] - q[0][k]) for q in (s["p"][j:j + 2],) for k in (0, 1)]
             right = -t[1] * u[0] + t[0] * u[1] > 0
-            if l["off"] and right != (l["off"] > 0):              # only from the lane beside that corner
+            if l["off"] and (right != (l["off"] > 0) or not l["edge"]):              # only from the lane beside that corner
                 continue
             leave, join = l["cum"][i] + 2 - BEFORE, s["cum"][j] + 2 + BEFORE
             stop = max((q for q in l["stops"] if q < leave + 2), default=None)
@@ -414,7 +416,7 @@ def main():
             lanes[si]["who"].append((l, leave, arc, t0, log, at + took))
         print("%-18s %-6s %4.0f m, %d signals, %d cars a cycle, %d turn, drift %.2f m" % (l["n"], "avenue", l["cum"][-1], len(l["stops"]), flow, len(turns), drift))
     streets = [l for l in lanes if l["kind"] == "street"]
-    jobs = [(l["cum"][-1], l["stops"], 3 if l["one"] else 2, l["joins"]) for l in streets]
+    jobs = [(l["cum"][-1], l["stops"], BUSY.get(l["n"], 3 if l["one"] else 2), l["joins"]) for l in streets]
     for l, (runs, drift, flow, keep, lost) in zip(streets, pool.map(street_job, jobs, 1)):
         if lost:
             print("  %s: %d turning cars would not fit, left out" % (l["n"], lost))

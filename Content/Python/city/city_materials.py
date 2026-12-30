@@ -122,7 +122,7 @@ if (t == ty) {
 bool on = frac(R * 91.7) > .58; float day = lerp(lerp(1.0, 0.16, sqrt(depth)), on ? .55 : .015, N); if (on && N > .5) cloth *= 1.5;
 float lamp = h.y > .72 ? 1.5 * exp(-dot(H - float3(0, -D * .55, zt), H - float3(0, -D * .55, zt)) / 60000.0) : 0;
 float3 lit = col * (day + lamp * float3(1.0, .74, .45));
-lit *= lerp(float3(1, 1, 1), float3(1.0, .72, .42), N);
+lit *= lerp(float3(1, 1, 1), lerp(float3(1.0, .66, .36), float3(.86, .92, 1.0), step(.8, frac(R * 53.3))) * lerp(.25, 1.1, frac(R * 37.9)), N);
 float3 glow = lerp(lit * (1 - cover), on ? lerp(lit, cloth * float3(.55, .36, .18), cover) : lit * (1 - cover), N) * lerp(1, .055, N);
 return float4(E > .5 ? glow : lerp(lit, cloth, cover), cover);"""
 r = fresh("M_Room")

@@ -91,3 +91,42 @@ Steps 2 to 4 take under a minute for the East Village.
 - No distant stand-in meshes (HLOD) yet, so cells vanish beyond the loading range.
 - Shop interiors are bare rooms, and shops have no name signs in the new map.
 - Building fronts follow rules based on age, height and use. They are not copies of the real fronts.
+
+## Realism pass (St Marks Place and 2nd Avenue first)
+
+No new neighborhoods for now. Compare the same six spots with `spots.ps1 -Name <label> [-Dusk]`, then drive with `perf.ps1 -Packaged` at 2560 x 1080.
+
+| Round | Average on the drive | Slowest 1% | What changed |
+| --- | --- | --- | --- |
+| 3 | 60.4 fps | 39.8 fps | leaves, skin, shopfront paint |
+| 4 | 60.6 fps | 38.8 fps | fuller trees, 492 street lamps at dusk |
+| 5 | 60.1 fps | 41.4 fps | drive cut short at 79 s; memory clean-up spread out |
+| 6 | 52.3 fps | 21.0 fps | about 4,100 more people, 386 parked cars, four lanes on 2nd Avenue |
+| 7 | 57.2 fps | 42.8 fps | blocks start a few people per frame; far people and cars move in larger steps |
+| 8 | 57.4 fps | 44.8 fps | people and cars that are out of range wake up less often |
+| 9 | 57.7 fps | 47.6 fps | daytime crowd set to 90%; at dusk (80%) 57.3 and 45.9 fps |
+
+Round 4's slowest frames were mainly two pauses (188 and 107 ms) near 66 s; the first is marked GC, Unreal's memory clean-up. Without the pauses over 50 ms, the slowest 1% was 46.8 fps. Memory clean-up now runs every 15 minutes instead of every minute.
+
+Round 6 at half and quarter crowd still dipped to 22.9 and 24.3 fps: the dips came from blocks loading, not from the number of people. Round 7 at dusk: 55.9 fps average, 41.6 fps in the slowest 1%.
+
+Kerbs in the other neighborhoods are probably too empty as well: the simplified kerb lines make the road check reject good parking places. `plan_busy.py` measures from the middle of the road instead; use it for the rollout.
+
+Fault: people walk straight through the player. They should step around or stop.
+
+Not there yet: cyclists, buses, outdoor tables, people going in and out of shops, crowd sizes from pedestrian counts.
+
+Still weak: car models (too white, blotchy windows), repeated window frames, rough stone bases, large leaves next to the camera.
+
+## Collapse: from a normal city to a broken one (design only, content comes later)
+
+One number, `Collapse` in `MPC_City`, 0 (normal) to 1 (collapsed), changes the same streets without rebuilding them. Each neighborhood can add its own offset (`Collapse_<area>`), so one can fall before another.
+
+- Everything placed carries a fixed random rank 0 to 1. A thing is there while its rank is inside the band for the current values, so changes are gradual and repeatable.
+- People: `Crowd` (0 to 1) sets how many walk. It comes from the time of day and falls with Collapse; people living outside and, later, gangs rise with it.
+- Traffic: the share of moving cars falls; some stay as abandoned or burnt cars.
+- Lights and power: `Night` times `Power`; windows, shops and lamps drop out by rank, a block at a time.
+- Shops: open, shuttered, looted, burnt, picked by rank. Litter, damage and graffiti use the same rank in their materials.
+- Smoke, fires and sky: placed switched off, turned on above their own threshold.
+
+Rule for new work: read the shared values, never bake in "normal".

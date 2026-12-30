@@ -8,10 +8,10 @@ Lower Manhattan at true scale, from the Manhattan Bridge up to about 55th Street
 
 - Building footprints, heights, street trees, curbs and ground levels come from open city data. Fronts are built from shared parts by rules, so they are not copies of the real fronts.
 - People walk, stand, cross with the lights and walk dogs. Some live on the street.
-- About 3,000 moving cars follow the real street directions and stop at the traffic lights.
+- About 3,800 moving cars follow the real street directions and stop at the traffic lights.
 - The Hudson and East River have a seawall and piers. New Jersey, Brooklyn and Queens are a backdrop.
 
-- St Marks Place, 2nd Avenue and the blocks around them are being made more realistic first: made-up shop names, shop interiors, awnings, posters, graffiti, worn streets, new street trees, and a dusk version. The other neighborhoods follow.
+- St Marks Place, 2nd Avenue and the blocks around them are being made more realistic first: made-up shop names, shop interiors, awnings, posters, graffiti, worn streets, new street trees, a dusk version, about 4,100 extra people and nearly full kerbs. The other neighborhoods follow.
 
 There are no quests, driving, bridges or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
 
@@ -19,7 +19,7 @@ There are no quests, driving, bridges or buildings to enter yet. [PROGRESS.md](P
 
 ## Playing the packaged build
 
-Double-click `Play Escape New York.bat` after step 5 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, Alt+F4 to quit.
+Double-click `Play Escape New York.bat` after step 6 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, Alt+F4 to quit.
 
 ## Opening it
 
@@ -28,7 +28,7 @@ Double-click `Play Escape New York.bat` after step 5 below. Mouse to look, W A S
 3. Install [Git LFS](https://git-lfs.com/) before cloning, or run `git lfs pull` afterwards.
 4. Open `EscapeNewYork.uproject`. The first start is slow because Unreal rebuilds its cache.
 
-It was built on an RTX 2060 SUPER (8 GB) with 16 GB of memory. The packaged city runs at about 60 frames per second there.
+It was built on an RTX 2060 SUPER (8 GB) with 16 GB of memory. At 2560 x 1080, driving down the two busy streets, the packaged city averages about 57 frames per second there; the slowest 1% of frames run at about 46.
 
 ## Folders
 
@@ -83,9 +83,20 @@ $py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.1
 
 1. Outside Unreal: `draw_signs.ps1`, `draw_plates.ps1`, `make_dress.py`, `make_trees.py`, `plan_parks.py <name>`, then `dress.py <name> pilot` or `dress.py <name> all`. The fonts named in [CREDITS.md](CREDITS.md) must be in `SourceAssets/fonts`.
 2. `edit.ps1 -Area <name> -List dress_<name> -Only dress` runs editor scripts on those squares. Give it `city_materials.py`, `dress_import.py`, `tree_import.py`, `people_look.py`, `walker_blueprint.py`, `city_look.py`, `lamp_lights.py` and `city_level.py` with `-Scripts`. Run `city_level.py` again with `-Only props` for the trees.
-3. `spots.ps1 -Name <label>` photographs the packaged game from fixed places, for before and after pictures.
+3. `spots.ps1 -Name <label>` photographs the packaged game from fixed places, for before and after pictures. `motion.ps1` takes several in a row, to check how people and cars move.
 
-### 5. A game you can run
+### 5. Busy streets
+
+The streets named in `BUSY` in `plan_busy.py` and `traffic.py` get many more people, parked cars and moving cars.
+
+1. Outside Unreal: `plan_people.py <name> --busy`, then `plan_busy.py <name>`, then `traffic.py <name>` and `traffic_check.py` as in step 2.
+2. In Unreal, once: `shared_values.py`, `mover_blueprint.py` and `traffic_blueprint.py` with `edit.ps1`.
+3. `edit.ps1 -Area <name> -List placed_<name> -Only props -Scripts "city\crowd_place.py" -Part "0,5"`, then `"1,5"` up to `"4,5"`. Do the same with `traffic_place.py`. Small shares keep memory use down.
+4. `edit.ps1 -Area <name> -List busy_<name> -Only props -Scripts "city\city_level.py"` puts in the parked cars.
+
+To test a smaller crowd, start the packaged game with `-crowd=50` (percent).
+
+### 6. A game you can run
 
 `Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. Judge speed on that build: the raw project pauses while it loads blocks.
 

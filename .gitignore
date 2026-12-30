@@ -60,3 +60,11 @@ Content/Materials/M_Paint_*.uasset
 Content/Materials/M_Road.uasset
 Content/Materials/M_Shop.uasset
 Content/Materials/M_Walk.uasset
+
+# Epic and Fab items: never published
+Content/CitySample*/
+Content/CitySampleVehicles/
+Content/Vehicle*/
+Content/Vehicles/
+Content/Fab/
+Content/Megascans/

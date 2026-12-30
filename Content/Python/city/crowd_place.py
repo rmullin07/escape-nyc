@@ -1,0 +1,190 @@
+"""Put the crowd of the busy streets (SourceData/areas/<area>/busy.json, see plan_busy.py) into the open map. Replaces the earlier crowd."""
+import asyncio
+import bisect
+import json
+import math
+import random
+import re
+import unreal
+
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+EAL = unreal.EditorAssetLibrary
+job = json.load(open(ROOT + "Saved/city.json"))
+AREA = job["area"]
+cells = {tuple(c) for c in job["cells"]}
+PART, PARTS = job.get("part", [0, 1])                # a big area is done in shares by plan number, each in a fresh editor
+
+
+def mine(i):
+    return i % PARTS == PART
+
+
+def ours(label):
+    """Is this one of the actors that the current share replaces?"""
+    k = re.search(r"\d+", label)
+    return label.startswith("Crowd ") and (not k or mine(int(k.group())))
+
+
+plan = json.load(open(ROOT + "SourceData/areas/%s/busy.json" % AREA))
+clips = json.load(open(ROOT + "Saved/people_clips.json"))
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+wp = unreal.WorldPartitionBlueprintLibrary
+descs = wp.get_actor_descs()
+descs = descs[-1] if isinstance(descs, tuple) else descs
+folder = lambda d: str(getattr(d, "folder_path", "")) if hasattr(d, "folder_path") else None      # only this area's people, to save memory
+wp.load_actors([d.guid for d in descs if ours(str(d.label)) and folder(d) in (None, "City/%s/Crowd" % AREA)])
+for a in actors.get_all_level_actors():
+    if ours(str(a.get_actor_label())) and str(a.get_folder_path()) == "City/%s/Crowd" % AREA:
+        actors.destroy_actor(a)
+rnd, n = random.Random(80 + PART), dict(walk=0, cross=0, stand=0)
+folk = {"m": [], "f": []}
+for p in sorted(EAL.list_assets("/Game/People", True)):
+    q = p.split(".")[0].split("/")
+    # Male_Adult_17 wears a real sportswear logo, and this city uses no real brands
+    if q[-1] == q[-2] and not q[-1].startswith("Dog") and q[-1] != "Male_Adult_17":
+        folk["f" if "Female" in q[-1] else "m"].append("/".join(q))
+cache = {}
+
+
+def load(p):
+    if p not in cache:
+        cache[p] = unreal.load_asset(p)
+    return cache[p]
+
+
+def here(x, y):
+    return (math.floor(x / 128), math.floor(y / 128)) in cells
+
+
+def tidy(a, label):
+    a.set_actor_label("Crowd " + label)
+    a.set_folder_path("City/%s/Crowd" % AREA)
+    a.set_editor_property("is_spatially_loaded", True)
+
+
+def dress(c, body, clip, rate=1.0):
+    """Only set_editor_property survives on Blueprint components; plain setter calls are lost on the next rebuild."""
+    s = load(clip)
+    d = unreal.SingleAnimationPlayData()
+    for k, v in (("anim_to_play", s), ("saved_looping", True), ("saved_playing", True), ("saved_position", rnd.uniform(0, s.get_play_length())), ("saved_play_rate", rate)):
+        d.set_editor_property(k, v)
+    c.set_editor_property("skeletal_mesh_asset", load(body))
+    c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+    c.set_editor_property("animation_data", d)
+
+mover = EAL.load_blueprint_class("/Game/City/BP_StreetMover")
+walks = {g: [(k, v["speed"]) for k, v in clips.items() if k.startswith(g + "_walk") and "dog" not in k] for g in "mf"}
+bag = {"m": [], "f": []}
+
+
+def someone(g=None):
+    g = g or rnd.choice("mf")
+    if not bag[g]:
+        bag[g] = folk[g][:]
+        rnd.shuffle(bag[g])
+    return g, bag[g].pop()
+
+
+def rest():
+    """Save what stands and unload it again: thousands of loaded people fill the memory and the page file."""
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    ds = wp.get_actor_descs()
+    ds = ds[-1] if isinstance(ds, tuple) else ds
+    wp.unload_actors([d.guid for d in ds if str(d.label).startswith("Crowd ")])
+    unreal.SystemLibrary.collect_garbage()
+
+
+last = 0
+for wi, (ri, start, pace, rank) in enumerate(plan["walkers"]):
+    r = plan["routes"][ri]
+    if not mine(wi) or not all(here(x, y) for x, y, _ in r["points"]):
+        continue
+    if n["walk"] - last >= 400:
+        last = n["walk"]
+        rest()
+        await asyncio.sleep(0)
+    g, body = someone()
+    x0, y0 = sum(p[0] for p in r["points"]) / len(r["points"]), sum(p[1] for p in r["points"]) / len(r["points"])
+    # the resting place is the seed for the clothes, so no two share it
+    a = actors.spawn_actor_from_class(mover, unreal.Vector((x0 + rnd.uniform(-15, 15)) * 100, (y0 + rnd.uniform(-15, 15)) * 100, r["points"][0][2] * 100))
+    tidy(a, "walker %d" % wi)
+    near = [w for w in walks[g] if .8 < pace / w[1] < 1.25] or walks[g]
+    w = rnd.choice(near)
+    for k, v in dict(Rank=rank, Speed=pace * 100, Start=start * r["length"] * 100, Points=[unreal.Vector(x * 100, y * 100, z * 100) for x, y, z in r["points"]], Body=load(body),
+                     Clip=load("/Game/People/Street/" + w[0]), ClipRate=pace / w[1], ClipAt=rnd.uniform(0, 1)).items():
+        a.set_editor_property(k, v)
+    n["walk"] += 1
+    if wi % 40 == 0:
+        await asyncio.sleep(0)
+
+def on_curve(a, pts, log):
+    """The game follows a smooth curve through the points, a little longer than the straight lines the plan measured. Convert."""
+    c = a.get_component_by_class(unreal.SplineComponent)
+    c.set_spline_points(pts, unreal.SplineCoordinateSpace.WORLD)
+    flat, real = [0.0], [0.0]
+    for i in range(1, len(pts)):
+        flat.append(flat[-1] + math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))
+        real.append(c.get_distance_along_spline_at_spline_point(i))
+    out = []
+    for s in log:
+        i = max(1, min(len(flat) - 1, bisect.bisect_left(flat, s)))
+        out.append(real[i - 1] + (real[i] - real[i - 1]) * min(1.0, max(0.0, (s - flat[i - 1]) / max(.01, flat[i] - flat[i - 1]))))
+    return out
+
+
+def fine(p, step=2.0):
+    """Extra points on long straight parts, so the curve does not swing out at the corners."""
+    out = [p[0]]
+    for a, b in zip(p, p[1:]):
+        n = max(1, int(math.dist(a[:2], b[:2]) / step))
+        out += [[u + (v - u) * k / n for u, v in zip(a, b)] for k in range(1, n + 1)]
+    return [unreal.Vector(x * 100, y * 100, z * 100) for x, y, z in out]
+
+
+rest()
+await asyncio.sleep(0)
+crosser, st = EAL.load_blueprint_class("/Game/City/BP_Crosser"), .5
+for ci, r in enumerate(plan["crossers"]):
+    if not mine(ci) or not all(here(x, y) for x, y, _ in r["points"]):
+        continue
+    g, body = someone()
+    a = actors.spawn_actor_from_class(crosser, unreal.Vector((r["at"][0] + rnd.uniform(-9, 9)) * 100, (r["at"][1] + rnd.uniform(-9, 9)) * 100, r["points"][0][2] * 100))
+    tidy(a, "crosser %d" % ci)
+    log, legs, k = [], r["legs"] + [[r["period"] + 9, r["legs"][-1][1]]], 0
+    for i in range(int(r["period"] / st) + 3):
+        while legs[k + 1][0] < i * st:
+            k += 1
+        (t0, s0), (t1, s1) = legs[k], legs[k + 1]
+        log.append(100 * (s0 + (s1 - s0) * (i * st - t0) / max(.01, t1 - t0)))
+    pts = fine(r["points"])
+    log = on_curve(a, pts, log)
+    near = [w for w in walks[g] if .75 < r["speed"] / w[1] < 1.3] or walks[g]
+    w, idle_clip = rnd.choice(near), "%s_%s" % (g, rnd.choice(("idle_neutral_01", "idle_neutral_02", "idle_waiting_01", "idle_look_around_01")))
+    for k, v in dict(Rank=r["rank"], Points=pts, Dist=log, Period=r["period"], Offset=(r["late"] * 90.0 - r["go"]) % r["period"], Body=load(body),
+                     Clip=load("/Game/People/Street/" + w[0]), IdleClip=load("/Game/People/Anim/%s/%s_max" % (idle_clip, idle_clip)), ClipAt=rnd.uniform(0, 1), ClipRate=r["speed"] / w[1]).items():
+        a.set_editor_property(k, v)
+    n["cross"] += 1
+    if ci % 20 == 0:
+        await asyncio.sleep(0)
+
+
+def still(x, y, z, rot, g, body, clip, label):
+    a = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(x * 100, y * 100, z * 100), rot)
+    tidy(a, label)
+    c = a.skeletal_mesh_component
+    dress(c, body, clip)
+    c.set_collision_profile_name("NoCollision")
+    c.set_editor_property("enable_update_rate_optimizations", True)
+    c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
+    c.set_editor_property("ld_max_draw_distance", 9000.0)
+    return a
+
+
+idle = [k for k in ("idle_neutral_01", "idle_neutral_02", "idle_neutral_05", "idle_neutral_08", "idle_waiting_01", "idle_look_around_01", "cell_phone_textmessage", "cell_phone_talk_01")]
+for i, (x, y, z, yaw, rank) in enumerate(plan["standing"]):
+    if mine(i) and here(x, y) and rank < .9:         # they do not follow Crowd yet
+        g, body = someone()
+        k = "%s_%s" % (g, rnd.choice(idle))
+        still(x, y, z, unreal.Rotator(roll=0, pitch=0, yaw=yaw), g, body, "/Game/People/Anim/%s/%s_max" % (k, k), "standing %d" % i)
+        n["stand"] += 1
+"crowd %s | saved %s" % (n, unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True))
