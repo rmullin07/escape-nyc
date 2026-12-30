@@ -23,7 +23,8 @@ def col(name):
 
 
 f = col("FrameTime")
-skip = next((i for i in range(len(f)) if sum(f[:i]) > 5000), 0)     # first 5 s are start-up loading
+boot = max((i for i in range(min(20, len(f))) if f[i] > 1000), default=-1) + 1       # the map itself loads inside one of the first frames
+skip = next((i for i in range(boot, len(f)) if sum(f[boot:i]) > 5000), 0)     # then 5 s of start-up loading
 for tag, v in (("whole run", f), ("after 5 s", f[skip:])):
     if len(v) < 50:
         continue

@@ -55,7 +55,7 @@ made = {}
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
          "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "IsValid": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
@@ -103,6 +103,36 @@ BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
 wire("mover", "Mover", "set", "self")
 wire("at", "ReturnValue", "set", "NewTransform")
 wire("tick", "then", "set", "execute")
+# beyond 110 m (people are drawn to 90 m): no animation, and a new position only about once a second
+for i, (k, fn) in enumerate((("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "Vector_Distance"), ("isfar", "Greater_DoubleDouble"),
+                             ("some", "RandomFloatInRange"), ("rest", "SelectFloat"), ("near", "Not_PreBool"), ("dog", "IsValid"), ("both", "BooleanAND"))):
+    node(k, fn, fn, 1200 + 200 * i, 300)
+node("slow", "SetActorTickInterval", "SetActorTickInterval", 1600, 0)
+wire("cam", "ReturnValue", "eye", "self")
+wire("at", "ReturnValue", "loc", "InTransform")
+wire("loc", "Location", "far", "V1")
+wire("eye", "ReturnValue", "far", "V2")
+wire("far", "ReturnValue", "isfar", "A")
+BT.set_pin_value(pin("isfar", "B", False), "11000.0")
+BT.set_pin_value(pin("some", "Min", False), "0.6")
+BT.set_pin_value(pin("some", "Max", False), "1.4")
+wire("some", "ReturnValue", "rest", "A")
+BT.set_pin_value(pin("rest", "B", False), "0.0")
+wire("isfar", "ReturnValue", "rest", "bPickA")
+wire("rest", "ReturnValue", "slow", "TickInterval")
+wire("set", "then", "slow", "execute")
+wire("isfar", "ReturnValue", "near", "A")
+node("dogbody", "DogBody", "get self.DogBody", 2600, 500)
+wire("dogbody", "DogBody", "dog", "Object")
+wire("near", "ReturnValue", "both", "A")
+wire("dog", "ReturnValue", "both", "B")
+for i, (n, src, prev) in enumerate((("Person", "near", "slow"), ("Dog", "both", "calm0"))):
+    k = "calm%d" % i
+    node(k, "SetComponentTickEnabled", "SetComponentTickEnabled", 2000 + 400 * i, 0)
+    node(k + "c", n, "get self." + n, 2000 + 400 * i, 600)
+    wire(k + "c", n, k, "self")
+    wire(src, "ReturnValue", k, "bEnabled")
+    wire(prev, "then", k, "execute")
 made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 800))
 last, x = "begin", 300
 # function, component, {input pin: variable or literal}

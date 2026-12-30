@@ -1,4 +1,4 @@
-"""Play one full repeat of the traffic and list cars from different lanes that touch."""
+"""Play one full repeat of the traffic and list cars that touch. With --drop, take those cars out and save."""
 import bisect
 import collections
 import json
@@ -7,7 +7,7 @@ import sys
 
 d = json.load(open("D:/EscapeNewYork/SourceData/areas/%s/traffic.json" % sys.argv[1]))
 C, st = d["cycle"], d["step"]
-hits = collections.Counter()
+hits, drop = collections.Counter(), set()
 where = {}
 
 
@@ -26,13 +26,13 @@ for l in d["lanes"]:
 for k in range(int(C / st)):
     t, at = k * st, []
     for n, l in enumerate(d["lanes"]):
-        for q in l["cars"]:
+        for qi, q in enumerate(l["cars"]):
             for c in range(q["copies"]):
                 i = ((t - q["t0"]) % C + c * C) / st
                 if i < len(q["log"]) - 1:
                     s = q["log"][int(i)] + (q["log"][int(i) + 1] - q["log"][int(i)]) * (i % 1)
                     x, y, tx, ty = spot(l, s)
-                    at.append((n, x, y, tx, ty))
+                    at.append((n, x, y, tx, ty, qi))
     for i, a in enumerate(at):
         for b in at[:i]:
             if math.hypot(a[1] - b[1], a[2] - b[2]) > 5:
@@ -42,5 +42,13 @@ for k in range(int(C / st)):
             if min(math.dist(p, q) for p in ca for q in cb) < 1.75:
                 key = tuple(sorted((d["lanes"][a[0]]["name"], d["lanes"][b[0]]["name"])))
                 hits[key] += 1
+                drop.add((a[0], a[5]))
                 where[key] = (round(a[1]), round(a[2]))
 print({" / ".join(k): (v, where[k]) for k, v in hits.items()} or "no cars touch")
+if drop and "--drop" in sys.argv:
+    for n, l in enumerate(d["lanes"]):
+        l["cars"] = [q for i, q in enumerate(l["cars"]) if (n, i) not in drop]
+        l.pop("cum")
+    d["lanes"] = [l for l in d["lanes"] if l["cars"]]
+    json.dump(d, open("D:/EscapeNewYork/SourceData/areas/%s/traffic.json" % sys.argv[1], "w"), separators=(",", ":"))
+    print("took out %d of the cars, left %d" % (len(drop), sum(q["copies"] for l in d["lanes"] for q in l["cars"])))

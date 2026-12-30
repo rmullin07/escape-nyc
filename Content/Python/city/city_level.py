@@ -28,7 +28,8 @@ tags = {"%s_%d_%d" % (AREA, i, j) for i, j in job["cells"]}
 KINDS = ("Props ",) if ONLY_PROPS else ("Props ", "Facades ", "Ground ", "Shells ")
 descs = wp.get_actor_descs()
 descs = descs[-1] if isinstance(descs, tuple) else descs
-wp.load_actors([d.guid for d in descs if str(d.label).startswith(KINDS)])
+mine = {k + "%d %d" % (i, j) for k in KINDS for i, j in job["cells"]}
+wp.load_actors([d.guid for d in descs if str(d.label) in mine or str(d.label).startswith("CarTest ")])
 gone = 0
 for a in actors.get_all_level_actors():
     lab = str(a.get_actor_label())
@@ -92,6 +93,7 @@ for i, j in [] if ONLY_PROPS else job["cells"]:
         count += len(qs)
         comps += 1
         await asyncio.sleep(0)
+missing = set()
 PROPS = json.load(open(ROOT + "Saved/city_props.json"))
 CULL = {"trash_bag": 12000, "box": 9000, "trash_can": 12000, "hydrant": 12000}
 for i, j in job["cells"]:
@@ -105,6 +107,9 @@ for i, j in job["cells"]:
     tagged(a, "Props %d %d" % (i, j), tag)
     root = sds.k2_gather_subobject_data_for_instance(a)[0]
     for name, qs in sorted(groups.items()):
+        if name not in PROPS:                         # not imported yet; a later props-only run adds it
+            missing.add(name)
+            continue
         e = PROPS[name]
         for mesh in e["meshes"]:
             par = unreal.AddNewSubobjectParams()
@@ -113,7 +118,7 @@ for i, j in job["cells"]:
             c = BFL.get_object(BFL.get_data(sds.add_new_subobject(par)[0]))
             c.set_mobility(unreal.ComponentMobility.STATIC)
             c.set_static_mesh(asset(mesh))
-            c.set_collision_profile_name("BlockAll" if name.startswith("car_") or name in ("lamp", "hydrant") else "NoCollision")
+            c.set_collision_profile_name("BlockAll" if name.startswith("car_") or name.startswith("sig_") or name in ("lamp", "hydrant") else "NoCollision")
             if name in CULL:
                 c.set_cull_distances(0, CULL[name])
             k, sc, up = e["unit"], e.get("scale", [1, 1, 1]), e.get("drop", 0)
@@ -123,4 +128,4 @@ for i, j in job["cells"]:
             comps += 1
     await asyncio.sleep(0)
 saved = unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-"replaced %d actors | cells %d | components %d | parts %d | saved %s" % (gone, len(job["cells"]), comps, count, saved)
+"replaced %d actors | cells %d | components %d | parts %d | not imported: %s | saved %s" % (gone, len(job["cells"]), comps, count, sorted(missing) or "none", saved)

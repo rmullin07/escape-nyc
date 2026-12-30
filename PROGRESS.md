@@ -8,20 +8,24 @@ Read this first when resuming.
 | --- | --- | --- | --- | --- |
 | St Marks block (first version, `/Game/Maps/StMarksPlace`) | yes | yes | yes | 14.2 to 14.5 ms average, still camera |
 | East 7th to 9th St, 1st to 3rd Ave (`/Game/Maps/EastVillage`, 24 cells) | yes | yes | St Marks, both directions | 57 fps average, slowest 1% 21 fps, 3.8 GB memory, 3.7 GB video memory, with people and traffic |
-| Rest of the East Village (185 cells in all) | yes | no | no | no |
+| Whole East Village (185 cells, same map) | yes | yes | St Marks, 2nd Ave at East 6th and 7th St | 2.6 km drive at 30 mph: 55 fps average, slowest 1% 14 fps, 112 pauses over 50 ms while blocks load, 4.4 GB memory, 4.0 GB video memory |
 
 Measured on 2026-12-29 at 1920 x 1080 with `Tools/city/perf.ps1`: 420 m along St Marks at 30 mph, after the first 5 s of loading.
 Without people and cars it was 58 fps with a slowest 1% of 11 fps; turning off collision on small facade parts removed most pauses.
 The 24 cells use about 1.2 MB of disk each, plus the shared parts, people and cars.
 
-Next: build the rest of the East Village in batches, then measure again. Continue only above about 45 fps.
+Next: measure a packaged build, because the raw project loads blocks on the main thread. Continue only above about 45 fps.
 
 ## Street life (asked for on 2026-12-29)
 
 - 203 walkers on loops round finished blocks, 27 with dogs, 60 people standing, 18 people living outside (sitting, or asleep under a blanket). Portray them as residents, with dignity.
 - Parked cars along the kerbs, facing the traffic. 123 moving cars that follow street directions and a shared 90 second signal clock. `traffic_check.py` must report "no cars touch".
 - Walkers and cars work out where they are from the game clock, so nothing has to be stored when they stream in or out.
-- Not done: people crossing streets, traffic light models, cars turning corners, turning wheels, shopping carts, phones in hands, reacting to the player, driving.
+- Crosswalks and signals stand where the map says (`plan_streets.py`, `street_kit.py`). Lights follow the clock in `traffic.py`. 131 people walk round two blocks and cross on the walk light. 42 routes turn from an avenue into a street after people have crossed.
+- Wheels spin on moving cars (`split_cars.py`, `car_split_import.py`). Front wheels do not steer yet.
+- Beyond 250 m (cars) and 110 m (people) an actor updates about once a second, each at its own moment. People have four levels of detail (`people_lods.py`).
+- To rebuild a mover Blueprint, close the editor, move its file away and open another map first. Unreal will not replace one that the open map uses.
+- Not done: turns from a street into an avenue, people reacting to the player, driving, shopping carts, phones in hands.
 - `Male_Adult_17` is left out because the jacket shows a real brand's logo.
 ## How to build an area
 

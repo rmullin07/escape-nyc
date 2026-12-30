@@ -1,5 +1,6 @@
 """Put people and dogs into the open city map for the cells in Saved/city.json. Replaces earlier ones."""
 import asyncio
+import bisect
 import json
 import math
 import random
@@ -20,7 +21,7 @@ wp.load_actors([d.guid for d in descs if str(d.label).startswith("People ")])
 for a in actors.get_all_level_actors():
     if str(a.get_actor_label()).startswith(("People ", "PeopleTest")):
         actors.destroy_actor(a)
-rnd, n = random.Random(8), dict(walk=0, dogs=0, stand=0, sit=0, sleep=0)
+rnd, n = random.Random(8), dict(walk=0, dogs=0, cross=0, stand=0, sit=0, sleep=0)
 folk = {"m": [], "f": []}
 for p in sorted(EAL.list_assets("/Game/People", True)):
     q = p.split(".")[0].split("/")
@@ -105,6 +106,57 @@ for ri, r in enumerate(plan["routes"]):
         put("ClipAt", rnd.uniform(0, 1))
         n["walk"] += 1
     await asyncio.sleep(0)
+
+
+
+
+def on_curve(a, pts, log):
+    """The game follows a smooth curve through the points, a little longer than the straight lines the plan measured. Convert."""
+    c = a.get_component_by_class(unreal.SplineComponent)
+    c.set_spline_points(pts, unreal.SplineCoordinateSpace.WORLD)
+    flat, real = [0.0], [0.0]
+    for i in range(1, len(pts)):
+        flat.append(flat[-1] + math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))
+        real.append(c.get_distance_along_spline_at_spline_point(i))
+    out = []
+    for s in log:
+        i = max(1, min(len(flat) - 1, bisect.bisect_left(flat, s)))
+        out.append(real[i - 1] + (real[i] - real[i - 1]) * min(1.0, max(0.0, (s - flat[i - 1]) / max(.01, flat[i] - flat[i - 1]))))
+    return out
+
+
+def fine(p, step=2.0):
+    """Extra points on long straight parts, so the curve does not swing out at the corners."""
+    out = [p[0]]
+    for a, b in zip(p, p[1:]):
+        n = max(1, int(math.dist(a[:2], b[:2]) / step))
+        out += [[u + (v - u) * k / n for u, v in zip(a, b)] for k in range(1, n + 1)]
+    return [unreal.Vector(x * 100, y * 100, z * 100) for x, y, z in out]
+
+
+crosser, st = EAL.load_blueprint_class("/Game/City/BP_Crosser"), .5
+for ci, r in enumerate(plan["crossers"]):
+    if not all(here(x, y) for x, y, _ in r["points"]):
+        continue
+    g, body = someone()
+    a = actors.spawn_actor_from_class(crosser, unreal.Vector(r["at"][0] * 100, r["at"][1] * 100, r["points"][0][2] * 100))
+    tidy(a, "crosser %d" % ci)
+    log, legs, k = [], r["legs"] + [[r["period"] + 9, r["legs"][-1][1]]], 0
+    for i in range(int(r["period"] / st) + 3):
+        while legs[k + 1][0] < i * st:
+            k += 1
+        (t0, s0), (t1, s1) = legs[k], legs[k + 1]
+        log.append(100 * (s0 + (s1 - s0) * (i * st - t0) / max(.01, t1 - t0)))
+    pts = fine(r["points"])
+    log = on_curve(a, pts, log)
+    near = [w for w in walks[g] if .75 < r["speed"] / w[1] < 1.3] or walks[g]
+    w, idle_clip = rnd.choice(near), "%s_%s" % (g, rnd.choice(("idle_neutral_01", "idle_neutral_02", "idle_waiting_01", "idle_look_around_01")))
+    for k, v in dict(Points=pts, Dist=log, Period=r["period"], Offset=(r["late"] * 90.0 - r["go"]) % r["period"], Body=load(body),
+                     Clip=load("/Game/People/Street/" + w[0]), IdleClip=load("/Game/People/Anim/%s/%s_max" % (idle_clip, idle_clip)), ClipAt=rnd.uniform(0, 1), ClipRate=r["speed"] / w[1]).items():
+        a.set_editor_property(k, v)
+    n["cross"] += 1
+    if ci % 20 == 0:
+        await asyncio.sleep(0)
 
 
 def still(x, y, z, rot, g, body, clip, label):

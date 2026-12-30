@@ -21,6 +21,48 @@ from traffic import thin
 SIZE = {"tree_a": .45, "tree_b": .45, "tree_c": .5, "lamp": .3, "hydrant": .35, "trash_can": .4, "trash_bag": .5, "box": .45}
 
 
+CYCLE, GO = 90.0, {"avenue": 51.0, "street": 0.0}     # when people may start to cross that kind of road (see traffic.py)
+
+
+def cross(a, z, loops, out, rnd):
+    """People who walk round one block, wait for the light, cross, walk round the next and come back."""
+    grid = collections.defaultdict(list)
+    for n, l in enumerate(loops):
+        for i, p in enumerate(l):
+            grid[(math.floor(p[0] / 16), math.floor(p[1] / 16))].append((n, i, p))
+
+    def nearest(p):
+        c = [(math.dist(p, q), n, i) for x in (-1, 0, 1) for y in (-1, 0, 1) for n, i, q in grid[(math.floor(p[0] / 16) + x, math.floor(p[1] / 16) + y)]]
+        return min(c) if c and min(c)[0] < 9 else None
+    for c in json.load(open(os.path.join(a.src, "crossings.json"))):
+        if not c["lit"] or rnd.random() > .7:
+            continue
+        side, u = rnd.uniform(-1.0, 1.0), c["u"]
+        k = [(c["c"][0] + u[0] * s * (r + .7) - u[1] * side, c["c"][1] + u[1] * s * (r + .7) + u[0] * side) for s, r in ((-1, c["r"][0]), (1, c["r"][1]))]
+        e = [nearest(p) for p in k]
+        if None in e or e[0][1] == e[1][1]:
+            continue
+        rounds = [loops[q[1]][q[2]:] + loops[q[1]][:q[2] + 1] for q in e]
+        # over to side 1, round that block, back over, round the first block
+        pts = [k[0], k[1]] + rounds[1] + [k[1], k[0]] + rounds[0] + [k[0]]
+        cum = [0.0]
+        for p, q in zip(pts, pts[1:]):
+            cum.append(cum[-1] + math.dist(p, q))
+        w, v = cum[1], rnd.uniform(1.15, 1.4)
+        fast = max(v, w / (20.0 if c["kind"] == "avenue" else 11.0))      # nobody dawdles in the road
+        go, back = GO[c["kind"]] + rnd.uniform(.5, 2), len(rounds[1]) + 2
+        legs = [(0.0, 0.0), (w / fast, w)]
+        t = w / fast + (cum[back] - w) / v
+        legs.append((t, cum[back]))
+        t = math.ceil(t / CYCLE) * CYCLE             # waits for the next walk light
+        legs += [(t, cum[back]), (t + w / fast, cum[back] + w)]
+        t += w / fast + (cum[-1] - cum[back] - w) / v
+        legs.append((t, cum[-1]))
+        period = math.ceil(t / CYCLE) * CYCLE
+        out["crossers"].append(dict(points=[[round(x, 2), round(y, 2), z(x, y)] for x, y in pts], legs=[[round(p, 2), round(q, 2)] for p, q in legs], period=period,
+                                    go=round(go, 2), late=rnd.randrange(int(period / CYCLE)), speed=round(v, 3), at=[round(p, 1) for p in c["c"]]))
+
+
 def main():
     a = P.Area(sys.argv[1])
     plan, rnd = os.path.join(a.src, "plan"), random.Random(5)
@@ -60,7 +102,7 @@ def main():
                 c = not c
         return c
     rings, _ = chain(a.curb_lines)
-    out, tight, total = dict(routes=[], standing=[], living=[]), 0, 0
+    out, tight, total, outer = dict(routes=[], standing=[], living=[], crossers=[]), 0, 0, []
     for ring in rings:
         r = P.simplify([tuple(p) for p in ring[:-1]], 1.2)
         per = sum(math.dist(p, q) for p, q in zip(r, r[1:] + r[:1]))
@@ -69,7 +111,7 @@ def main():
         s = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(r, r[1:] + r[:1]))
         if s < 0:
             r.reverse()                              # now the inside is to the left of travel
-        for lane in (1.7, 2.6):
+        for lane in (1.7, 2.6, 3.4):                 # the third is for people who go on across a street
             pts, last = [], lane
             for p, q in zip(r, r[1:] + r[:1]):
                 w = math.dist(p, q)
@@ -96,6 +138,9 @@ def main():
             if lane < 2:
                 pts.reverse()
             pts = [q[:2] for q in thin([(x, y, z(x, y)) for x, y in pts + pts[:1]], 0.05)[:-1]]
+            if lane > 3:
+                outer.append(pts)
+                continue
             m = sum(math.dist(p, q) for p, q in zip(pts, pts[1:] + pts[:1]))
             c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
             out["routes"].append(dict(dogs=lane > 2, centre=[round(v, 2) for v in c], length=round(m, 1), points=[[round(x, 2), round(y, 2), z(x, y)] for x, y in pts]))
@@ -113,9 +158,10 @@ def main():
                 x, y = q[2] + o[0] * .75, q[3] + o[1] * .75
                 if gap(x, y) > .35:
                     out["standing"].append([round(x, 2), round(y, 2), z(x, y), round(q[5] + rnd.uniform(-60, 60), 1)])
+    cross(a, z, outer, out, rnd)
     json.dump(out, open(os.path.join(a.src, "people.json"), "w"), separators=(",", ":"))
-    print("routes %d, %.1f km, spline points %d | too tight at %.1f%% of steps | standing %d | living outside %d" % (
-        len(out["routes"]), sum(r["length"] for r in out["routes"]) / 1000, sum(len(r["points"]) for r in out["routes"]), 100 * tight / max(1, total), len(out["standing"]), len(out["living"])))
+    print("routes %d, %.1f km, spline points %d | too tight at %.1f%% of steps | standing %d | living outside %d | crossing %d" % (
+        len(out["routes"]), sum(r["length"] for r in out["routes"]) / 1000, sum(len(r["points"]) for r in out["routes"]), 100 * tight / max(1, total), len(out["standing"]), len(out["living"]), len(out["crossers"])))
 
 
 main()

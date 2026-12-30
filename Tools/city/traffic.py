@@ -1,12 +1,14 @@
 """Moving traffic: real street directions, one shared signal clock, safe gaps.
 
-    python -I traffic.py <area> [i0 i1 j0 j1]
+    python -I traffic.py <area>
 
-Cars drive straight along their street or avenue across the finished cells. Each lane is
+Cars drive along streets and avenues across the finished cells (Saved/placed_<area>.txt), and some
+turn from an avenue into a street once people have crossed. Each lane is
 simulated until it repeats every signal cycle, so the game only has to look up where a car
 is at a given second. Streets and avenues never have green together, so paths cannot cross.
 Writes SourceData/areas/<area>/traffic.json.
 """
+import bisect
 import collections
 import json
 import math
@@ -20,6 +22,7 @@ import plan_area as P
 ROADS = {"primary", "secondary", "tertiary", "residential", "unclassified", "trunk"}
 CYCLE, STEP = 90.0, 0.5
 GREEN = {"avenue": (0.0, 43.0), "street": (51.0, 77.0)}     # seconds of the cycle; the rest is yellow and all-red
+SKIP = ("Stuyvesant Street", "Lafayette Street", "14th Street Loop")     # odd angles that the simple signal plan cannot serve
 WIDE = {"avenue": 10.0, "street": 5.0}                      # half road width
 
 
@@ -46,7 +49,7 @@ def meet(p, q, o):
 
 
 def kind(l):
-    return "street" if abs(l[-1][0] - l[0][0]) > abs(l[-1][1] - l[0][1]) else "avenue"
+    return "street" if sum(abs(q[0] - p[0]) for p, q in zip(l, l[1:])) > sum(abs(q[1] - p[1]) for p, q in zip(l, l[1:])) else "avenue"
 
 
 def ways(a):
@@ -127,14 +130,22 @@ class Flow:
         return best
 
 
-def cut(l, box):
-    """Longest run of the line inside the box, points every 4 m at most."""
-    runs, cur = [], []
+def cut(l, cells):
+    """Longest run of the line over finished cells, points every 4 m at most."""
+    runs, cur, was = [], [], None
     for p, q in zip(l, l[1:]):
-        n = max(1, int(math.dist(p, q) / 4))
+        w = math.dist(p, q)
+        if w < .05:
+            continue
+        d = ((q[0] - p[0]) / w, (q[1] - p[1]) / w)
+        if was and was[0] * d[0] + was[1] * d[1] < .3:    # the map joined both directions into a loop
+            runs.append(cur)
+            cur = []
+        was = d
+        n = max(1, int(w / 4))
         for k in range(n):
             s = (p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n)
-            if box[0] < s[0] < box[1] and box[2] < s[1] < box[3]:
+            if (math.floor(s[0] / P.CELL), math.floor(s[1] / P.CELL)) in cells:
                 cur.append(s)
             elif cur:
                 runs.append(cur)
@@ -143,15 +154,34 @@ def cut(l, box):
     return max(runs, key=len)
 
 
-def simulate(length, stops, green, flow, vmax):
-    """Car-following with signals. Returns distance samples for the cars of one settled cycle."""
-    dt, cars, done, t, k = 0.1, [], [], 0.0, 0
-    gap = CYCLE / flow
-    while len(done) < flow * 16 and t < 9000:
-        if t >= k * gap and (not cars or cars[-1]["s"] > 9):
-            cars.append(dict(s=0.0, v=vmax * .7, n=k, log=[], t0=t))
-            k += 1
-        ph = t % CYCLE
+DT, SETTLE = 0.1, 14                                 # simulation step, cycles before the pattern is read
+
+
+def simulate(length, stops, green, flow, vmax, turns=(), joins=()):
+    """Car-following with signals, run until every cycle is the same.
+
+    turns: {car number in the cycle: (stop line, distance where it leaves the lane)}
+    joins: [(second of the cycle, distance where it enters)] for cars that turned in
+    Returns ({source: (second it starts, distances every DT)}, drift, joins that were blocked).
+    """
+    src = [(k * CYCLE / flow, 0.0, vmax * .7, dict(turns).get(k)) for k in range(flow)] + [(ph, s, TURN_V, None) for ph, s in joins]
+    order = sorted(range(len(src)), key=lambda k: src[k][0])
+    cars, runs, blocked, wait = [], collections.defaultdict(dict), set(), []
+    for step in range(int(CYCLE * (SETTLE + 14) / DT)):
+        t = step * DT
+        ph, n = t % CYCLE, int(t // CYCLE + 1e-6)
+        wait += [(k, n) for k in order if abs(ph - round(src[k][0] / DT) * DT) < DT / 2]
+        for w in wait[:]:
+            k, m = w
+            s0 = src[k][1]
+            near = [c for c in cars if -9 < c["s"] - s0 < 9]
+            if near:
+                if k >= flow and m >= 3:
+                    blocked.add(k - flow)
+                continue
+            wait.remove(w)
+            cars.append(dict(s=s0, v=src[k][2], k=k, m=m, log=[], t0=t, turn=src[k][3]))
+            cars.sort(key=lambda c: -c["s"])
         go = green[0] <= ph < green[1]
         for i, c in enumerate(cars):
             lead = cars[i - 1]["s"] - 5.6 - c["s"] if i else 1e9
@@ -159,30 +189,58 @@ def simulate(length, stops, green, flow, vmax):
             a = 1 - (c["v"] / vmax) ** 4
             want = 2.2 + max(0, c["v"] * 1.3 + c["v"] * (c["v"] - lv) / (2 * math.sqrt(1.6 * 2.2)))
             a -= (want / max(.3, lead)) ** 2
-            if not go:
-                nxt = next((q - c["s"] for q in stops if q > c["s"] - .2), None)
-                if nxt is not None and nxt >= c["v"] ** 2 / (2 * 3.4) - .3:
-                    want = .6 + max(0, c["v"] * 1.1 + c["v"] ** 2 / (2 * math.sqrt(1.6 * 2.2)))
-                    a = min(a, 1 - (c["v"] / vmax) ** 4 - (want / max(.25, nxt)) ** 2)
+            nxt = next((q for q in stops if q > c["s"] - .2), None)
+            held = not go
+            if c["turn"] and nxt is not None and abs(nxt - c["turn"][0]) < 1:
+                held = not TURN_OK[0] <= ph < TURN_OK[1]     # people crossing go first
+            if held and nxt is not None and nxt - c["s"] >= c["v"] ** 2 / (2 * 3.4) - .3:
+                want = .6 + max(0, c["v"] * 1.1 + c["v"] ** 2 / (2 * math.sqrt(1.6 * 2.2)))
+                a = min(a, 1 - (c["v"] / vmax) ** 4 - (want / max(.25, nxt - c["s"])) ** 2)
             c["a"] = max(-6.0, min(1.0, a)) * 1.6
-        for c in cars:
-            if round((t - c["t0"]) / dt) % round(STEP / dt) == 0:
-                c["log"].append(round(c["s"], 2))
-            c["v"] = max(0.0, c["v"] + c["a"] * dt)
-            c["s"] += c["v"] * dt
-        while cars and cars[0]["s"] > length:
-            done.append(cars.pop(0))
-        t += dt
-    last, prev = done[-2 * flow:-flow], done[-3 * flow:-2 * flow]
-    drift = max((abs(p - q) for a, b in zip(last, prev) for p, q in zip(a["log"], b["log"])), default=99)
-    return last, drift
+            if c["turn"]:
+                c["a"] = min(c["a"], (math.sqrt(TURN_V ** 2 + 3.2 * max(0, c["turn"][1] - c["s"])) - c["v"]) * 2)
+        for c in cars[:]:
+            c["log"].append(c["s"])
+            c["v"] = max(0.0, c["v"] + c["a"] * DT)
+            c["s"] += c["v"] * DT
+            if c["s"] > (c["turn"][1] if c["turn"] else length):
+                runs[c["k"]][c["m"]] = (c["t0"], c["log"])
+                cars.remove(c)
+    out, drift = {}, 0.0
+    for k, r in runs.items():
+        done = sorted(r)
+        m = done[-3] if len(done) > 3 else done[-1]
+        p, q = r[m], r.get(m - 1, (0, []))
+        drift = max([drift, 99.0 if not q[1] or len(done) < 4 else 0.0] + [abs(u - v) for u, v in zip(p[1], q[1])])
+        out[k] = p
+    return out, drift, blocked
+
+
+TURN_V, TURN_OK, BEFORE = 4.0, (14.5, 38.0), 8.0     # speed in the corner, when turning is allowed, arc size
+
+
+def pack(t0, log):
+    log = log[::round(STEP / DT)]
+    return dict(t0=round(t0 % CYCLE, 2), log=[round(v, 2) for v in log], copies=math.ceil(len(log) * STEP / CYCLE))
+
+
+def measure(p):
+    cum = [0.0]
+    for a, b in zip(p, p[1:]):
+        cum.append(cum[-1] + math.dist(a, b))
+    return cum
+
+
+def along(p, cum, s):
+    i = max(0, min(len(p) - 2, bisect.bisect_right(cum, s) - 1))
+    f = (s - cum[i]) / max(1e-6, cum[i + 1] - cum[i])
+    return tuple(u + (v - u) * f for u, v in zip(p[i], p[i + 1]))
 
 
 def main():
     a = P.Area(sys.argv[1])
-    c = [int(v) for v in sys.argv[2:6]] or [-3, 2, -2, 1]
-    box = (c[0] * 128 + 2, (c[1] + 1) * 128 - 2, c[2] * 128 + 2, (c[3] + 1) * 128 - 2)
-    al = [(n, one, cut(l, box)) for n, one, l in lines(a)]
+    cells = {tuple(int(v) for v in l.split("_")) for l in open(os.path.join(HERE, "..", "..", "Saved", "placed_%s.txt" % sys.argv[1])).read().split()}
+    al = [(n, one, cut(l, cells)) for n, one, l in lines(a)]
     al = [(n, one, l) for n, one, l in al if len(l) > 40]
     trimmed = []
     for n, one, l in al:                             # stop short of the road a street ends at or starts from
@@ -195,40 +253,104 @@ def main():
                         d = min(math.dist(l[-1], q) for q in o)
                     l = l[::-1]
         trimmed.append((n, one, l))
-    al = [t for t in trimmed if len(t[2]) > 40 and t[0] not in ("Stuyvesant Street", "Lafayette Street")]
+    al = [t for t in trimmed if len(t[2]) > 40 and t[0] not in SKIP]
     z = lambda x, y: a.ground.at(x, y) - a.z0
-    out, worst = [], 0.0
+    lanes = []
     for n, one, l in al:
         kd = kind(l)
         for off in ([0.0] if one and kd == "street" else [-1.75, 1.75] if one else [1.9]):
             pts = []
             for i, p in enumerate(l):
                 q0, q1 = l[max(0, i - 1)], l[min(len(l) - 1, i + 1)]
-                w = math.dist(q0, q1)
+                w = math.dist(q0, q1) or 1
                 pts.append((p[0] - (q1[1] - q0[1]) / w * off, p[1] + (q1[0] - q0[0]) / w * off))
-            cum = [0.0]
-            for p, q in zip(pts, pts[1:]):
-                cum.append(cum[-1] + math.dist(p, q))
-            stops = []
-            for m, _, o in al:
-                if m == n or kind(o) == kd:
-                    continue
-                for i, p in enumerate(pts[:-1]):
-                    if meet(p, pts[i + 1], o):
-                        s = cum[i] - WIDE[kind(o)] - 3.5
-                        if s > 6 and all(abs(s - q) > 15 for q in stops):
-                            stops.append(s)
-                        break
-            stops.sort()
-            flow = 3 if kd == "street" else 6 if one else 4
-            cars, drift = simulate(cum[-1], stops, GREEN[kd], flow, 8.5 if kd == "street" else 11.0)
-            worst = max(worst, drift)
-            keep = thin([(x, y, z(x, y)) for x, y in pts])
-            out.append(dict(name=n, kind=kd, length=round(cum[-1], 1), stops=[round(s, 1) for s in stops], points=[[round(v, 2) for v in q] for q in keep],
-                            cars=[dict(t0=round(q["t0"] % CYCLE, 2), log=q["log"], copies=math.ceil(len(q["log"]) * STEP / CYCLE)) for q in cars]))
-            print("%-18s %-6s %4.0f m, %d signals, %d cars, drift %.2f m, crossing takes %.0f s" % (n, kd, cum[-1], len(stops), sum(q["copies"] for q in out[-1]["cars"]), drift, len(cars[0]["log"]) * STEP))
+            lanes.append(dict(n=n, one=one, kind=kd, off=off, p=pts, cum=measure(pts), joins=[], who=[]))
+    for l in lanes:
+        l["stops"], l["meet"] = [], []
+        for m, _, o in al:
+            if m == l["n"] or kind(o) == l["kind"]:
+                continue
+            for i, p in enumerate(l["p"][:-1]):
+                if meet(p, l["p"][i + 1], o):
+                    s = l["cum"][i] - WIDE[kind(o)] - 8.0        # clear of the crosswalk
+                    if s > 6 and all(abs(s - q) > 15 for q in l["stops"]):
+                        l["stops"].append(s)
+                    break
+        l["stops"].sort()
+    out, worst, turned = [], 0.0, 0
+
+    def emit(name, kd, pts, cars):
+        keep = thin([(x, y, z(x, y)) for x, y in pts])
+        out.append(dict(name=name, kind=kd, length=round(measure(pts)[-1], 1), points=[[round(v, 2) for v in q] for q in keep], cars=cars))
+    # avenues first: their turning cars then join the streets
+    for li, l in enumerate(lanes):
+        if l["kind"] != "avenue":
+            continue
+        flow, turns, dest = 6 if l["one"] else 4, {}, {}
+        opts = []
+        for si, s in enumerate(lanes):
+            if s["kind"] != "street" or not s["one"] or not l["cum"][-1] > 150:
+                continue
+            i = next((i for i in range(len(l["p"]) - 1) if meet(l["p"][i], l["p"][i + 1], s["p"])), None)
+            if i is None:
+                continue
+            j = next(j for j in range(len(s["p"]) - 1) if meet(s["p"][j], s["p"][j + 1], [l["p"][i], l["p"][i + 1]]))
+            t, u = [(q[1][k] - q[0][k]) for q in (l["p"][i:i + 2],) for k in (0, 1)], [(q[1][k] - q[0][k]) for q in (s["p"][j:j + 2],) for k in (0, 1)]
+            right = -t[1] * u[0] + t[0] * u[1] > 0
+            if right != (l["off"] > 0):              # only from the lane beside that corner
+                continue
+            leave, join = l["cum"][i] + 2 - BEFORE, s["cum"][j] + 2 + BEFORE
+            stop = max((q for q in l["stops"] if q < leave + 2), default=None)
+            if stop is None or leave - stop > 14 or s["cum"][-1] - join < 60:
+                continue
+            opts.append((stop, leave, si, join))
+        opts.sort()
+        for k, o in zip((1, flow - 2), opts[li % 2::2] if len(opts) > 2 else opts):
+            turns[k], dest[k] = (o[0], o[1]), o
+        runs, drift, _ = simulate(l["cum"][-1], l["stops"], GREEN["avenue"], flow, 11.0, turns)
+        worst = max(worst, drift)
+        l["runs"] = runs
+        emit(l["n"], "avenue", l["p"], [pack(*runs[k]) for k in sorted(runs) if k not in turns])
+        for k, (stop, leave, si, join) in dest.items():
+            if k not in runs:
+                continue
+            t0, log = runs[k]
+            A, B = along(l["p"], l["cum"], leave), along(lanes[si]["p"], lanes[si]["cum"], join)
+            t, u = along(l["p"], l["cum"], leave + 3), along(lanes[si]["p"], lanes[si]["cum"], join - 3)
+            d1, d2 = (t[0] - A[0], t[1] - A[1]), (B[0] - u[0], B[1] - u[1])
+            den = d1[0] * d2[1] - d1[1] * d2[0]
+            f = ((B[0] - A[0]) * d2[1] - (B[1] - A[1]) * d2[0]) / den
+            C = (A[0] + d1[0] * f, A[1] + d1[1] * f)
+            arc = [tuple((1 - q) ** 2 * A[v] + 2 * q * (1 - q) * C[v] + q * q * B[v] for v in (0, 1)) for q in (i / 10 for i in range(11))]
+            took = measure(arc)[-1] / TURN_V
+            at = t0 + len(log) * DT
+            lanes[si]["joins"].append((round((at + took) % CYCLE, 1), join))
+            lanes[si]["who"].append((l, leave, arc, t0, log, at + took))
+        print("%-18s %-6s %4.0f m, %d signals, %d cars a cycle, %d turn, drift %.2f m" % (l["n"], "avenue", l["cum"][-1], len(l["stops"]), flow, len(turns), drift))
+    for l in lanes:
+        if l["kind"] != "street":
+            continue
+        flow = 3 if l["one"] else 2
+        while True:
+            runs, drift, bad = simulate(l["cum"][-1], l["stops"], GREEN["street"], flow, 8.5, (), l["joins"])
+            if not bad:
+                break
+            print("  %s: %d turning cars would not fit, left out" % (l["n"], len(bad)))
+            l["joins"] = [q for i, q in enumerate(l["joins"]) if i not in bad]
+            l["who"] = [q for i, q in enumerate(l["who"]) if i not in bad]
+        worst = max(worst, drift)
+        emit(l["n"], "street", l["p"], [pack(*runs[k]) for k in sorted(runs) if k < flow])
+        for i, (av, leave, arc, t0, log, at) in enumerate(l["who"]):
+            _, tail = runs[flow + i]
+            join, turn = l["joins"][i][1], measure(arc)[-1]
+            n = max(1, round((at - t0) / DT) - len(log))
+            full = log + [leave + turn * q / n for q in range(n)] + [leave + turn + s - join for s in tail]
+            pts = [p for p, c in zip(av["p"], av["cum"]) if c < leave - .5] + arc + [p for p, c in zip(l["p"], l["cum"]) if c > join + .5]
+            emit("%s to %s" % (av["n"], l["n"]), "avenue", pts, [pack(t0, full)])
+            turned += 1
+        print("%-18s %-6s %4.0f m, %d signals, %d cars a cycle, %d turned in, drift %.2f m, crossing takes %.0f s" % (l["n"], "street", l["cum"][-1], len(l["stops"]), flow, len(l["who"]), drift, len(runs[0][1]) * DT))
     json.dump(dict(cycle=CYCLE, step=STEP, green=GREEN, lanes=out), open(os.path.join(a.src, "traffic.json"), "w"), separators=(",", ":"))
-    print("lanes %d, cars %d, largest drift between cycles %.2f m" % (len(out), sum(q["copies"] for l in out for q in l["cars"]), worst))
+    print("paths %d, cars %d, turning routes %d, largest drift between cycles %.2f m" % (len(out), sum(q["copies"] for l in out for q in l["cars"]), turned, worst))
 
 
 if __name__ == "__main__":

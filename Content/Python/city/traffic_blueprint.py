@@ -1,12 +1,15 @@
-"""Build BP_TrafficCar: drives along Points, looking up how far it is at each second in Dist (see Tools/city/traffic.py)."""
+"""Build BP_TrafficCar and BP_Crosser: they move along Points, looking up how far they are at each half second in Dist.
+
+The tables come from Tools/city/traffic.py and plan_people.py. Far from the camera both only
+think about once a second, each at its own moment. Cars have four wheels that turn with the road; a crosser swaps
+between a walking body and a waiting body.
+"""
 import unreal
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
-P = "/Game/City/BP_TrafficCar"
-if EAL.does_asset_exist(P):
-    EAL.delete_asset(P)
-bp = BT.create("/Game/City", "BP_TrafficCar", unreal.Actor)
 sds, BFL = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
+bp = g = None
+made = {}
 
 
 def add(cls, name, parent):
@@ -19,26 +22,9 @@ def add(cls, name, parent):
     return h, BFL.get_object(BFL.get_data(h))
 
 
-top = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
-rh, root = add(unreal.SceneComponent, "Base", top)
-sh, spline = add(unreal.SplineComponent, "Route", rh)
-mh, mover = add(unreal.SceneComponent, "Mover", rh)
-ch, car = add(unreal.StaticMeshComponent, "Car", mh)
-for c in (root, spline, mover, car):
-    c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-car.set_collision_profile_name("BlockAllDynamic")
-car.set_editor_property("ld_max_draw_distance", 22000.0)
-for v, k in {"Points": "Array of Vector Structure", "Dist": "Array of Float", "Period": "Float", "Offset": "Float", "Moving": "Float", "Mesh": "StaticMesh Object Reference", "Place": "Transform"}.items():
-    BT.add_variable(bp, v, k)
-    unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
-BT.compile_blueprint(bp)
-g = BT.get_graph(bp, "EventGraph")
-made = {}
-
-
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
          "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
@@ -65,56 +51,173 @@ def var(key, name, x, y):
     node(key, name, "get self." + name, x, y)
 
 
-made["tick"] = BT.add_event(bp, "ReceiveTick", unreal.IntPoint(0, 0))
-M = [("time", "GetGameTimeInSeconds"), ("add", "Add_DoubleDouble"), ("mod", "Percent_FloatFloat"), ("half", "Multiply_DoubleDouble"), ("floor", "FFloor"), ("frac", "Fraction"),
-     ("next", "Add_IntInt"), ("g0", "Array_Get"), ("g1", "Array_Get"), ("lerp", "Lerp"), ("less", "Less_DoubleDouble"), ("at", "GetTransformAtDistanceAlongSpline"), ("set", "K2_SetWorldTransform"), ("vis", "SetVisibility")]
-for i, (k, fn) in enumerate(M):
-    node(k, fn, fn, 200 * i, 250 if k not in ("set", "vis") else 0)
-for i, v in enumerate(("Offset", "Period", "Dist", "Moving", "Route", "Mover", "Car")):
-    var("v" + v, v, 200 * i, 600)
-wire("time", "ReturnValue", "add", "A")
-wire("vOffset", "Offset", "add", "B")
-wire("add", "ReturnValue", "mod", "A")
-wire("vPeriod", "Period", "mod", "B")
-wire("mod", "ReturnValue", "half", "A")
-BT.set_pin_value(pin("half", "B", False), "2.0")          # two samples a second
-wire("half", "ReturnValue", "floor", "A")
-wire("half", "ReturnValue", "frac", "A")
-wire("floor", "ReturnValue", "next", "A")
-BT.set_pin_value(pin("next", "B", False), "1")
-for k, i in (("g0", "floor"), ("g1", "next")):
-    wire("vDist", "Dist", k, "TargetArray")
-    wire(i, "ReturnValue", k, "Index")
-wire("g0", "Item", "lerp", "A")
-wire("g1", "Item", "lerp", "B")
-wire("frac", "ReturnValue", "lerp", "Alpha")
-wire("vRoute", "Route", "at", "self")
-wire("lerp", "ReturnValue", "at", "Distance")
-BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
-wire("vMover", "Mover", "set", "self")
-wire("at", "ReturnValue", "set", "NewTransform")
-wire("mod", "ReturnValue", "less", "A")
-wire("vMoving", "Moving", "less", "B")
-wire("vCar", "Car", "vis", "self")
-wire("less", "ReturnValue", "vis", "NewVisibility")
-wire("tick", "then", "set", "execute")
-wire("set", "then", "vis", "execute")
-made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 900))
-last, x = "begin", 300
-for i, (fn, comp, pins) in enumerate((("SetSplinePoints", "Route", {"Points": "Points", "CoordinateSpace": "=World"}), ("SetStaticMesh", "Car", {"NewMesh": "Mesh"}),
-                                      ("K2_SetRelativeTransform", "Car", {"NewTransform": "Place"}))):
-    k = "b%d" % i
-    node(k, fn, fn, x, 900)
-    var(k + "c", comp, x - 200, 1100)
-    wire(k + "c", comp, k, "self")
-    for j, (pn, val) in enumerate(pins.items()):
-        if val.startswith("="):
-            BT.set_pin_value(pin(k, pn, False), val[1:])
-        else:
-            var(k + pn, val, x - 200, 1180 + 80 * j)
-            wire(k + pn, val, k, pn)
-    wire(last, "then", k, "execute")
-    last, x = k, x + 420
-msgs = BT.compile_blueprint(bp)
-EAL.save_loaded_asset(bp)
-"built %s, compiler said: %s" % (P, list(msgs) or "clean")
+def build(name, car):
+    global bp, g
+    P = "/Game/City/" + name
+    if EAL.does_asset_exist(P):
+        EAL.delete_asset(P)
+    made.clear()
+    bp = BT.create("/Game/City", name, unreal.Actor)
+    top = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
+    rh, root = add(unreal.SceneComponent, "Base", top)
+    sh, spline = add(unreal.SplineComponent, "Route", rh)
+    mh, mover = add(unreal.SceneComponent, "Mover", rh)
+    move = [root, spline, mover]
+    if car:
+        ch, c = add(unreal.StaticMeshComponent, "Car", mh)
+        c.set_collision_profile_name("BlockAllDynamic")
+        c.set_editor_property("ld_max_draw_distance", 22000.0)
+        move.append(c)
+        for i in range(4):
+            h, c = add(unreal.StaticMeshComponent, "Wheel%d" % i, ch)
+            c.set_collision_profile_name("NoCollision")
+            c.set_editor_property("ld_max_draw_distance", 22000.0)
+            move.append(c)
+    else:
+        for n in ("Walker", "Waiter"):
+            h, c = add(unreal.SkeletalMeshComponent, n, mh)
+            c.set_collision_profile_name("NoCollision")
+            c.set_editor_property("enable_update_rate_optimizations", True)
+            c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
+            c.set_editor_property("ld_max_draw_distance", 9000.0)
+            c.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))
+    for c in move:
+        c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+    V = {"Points": "Array of Vector Structure", "Dist": "Array of Float", "Period": "Float", "Offset": "Float", "Moving": "Float"}
+    V.update({"Mesh": "StaticMesh Object Reference", "Place": "Transform", "Spin": "Float"} if car else
+             {"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "IdleClip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float"})
+    if car:
+        for i in range(4):
+            V["WheelMesh%d" % i], V["WheelAt%d" % i] = "StaticMesh Object Reference", "Transform"
+    for v, k in V.items():
+        BT.add_variable(bp, v, k)
+        unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
+    BT.compile_blueprint(bp)
+    g = BT.get_graph(bp, "EventGraph")
+    made["tick"] = BT.add_event(bp, "ReceiveTick", unreal.IntPoint(0, 0))
+    M = [("time", "GetGameTimeInSeconds"), ("add", "Add_DoubleDouble"), ("mod", "Percent_FloatFloat"), ("half", "Multiply_DoubleDouble"), ("floor", "FFloor"), ("frac", "Fraction"),
+         ("next", "Add_IntInt"), ("g0", "Array_Get"), ("g1", "Array_Get"), ("lerp", "Lerp"), ("at", "GetTransformAtDistanceAlongSpline"), ("set", "K2_SetWorldTransform"),
+         ("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "Vector_Distance"), ("isfar", "Greater_DoubleDouble"), ("rest", "SelectFloat"), ("slow", "SetActorTickInterval")]
+    for i, (k, fn) in enumerate(M):
+        node(k, fn, fn, 200 * i, 250 if k not in ("set", "slow") else 0)
+    for i, v in enumerate(("Offset", "Period", "Dist", "Route", "Mover")):
+        var("v" + v, v, 200 * i, 600)
+    wire("time", "ReturnValue", "add", "A")
+    wire("vOffset", "Offset", "add", "B")
+    wire("add", "ReturnValue", "mod", "A")
+    wire("vPeriod", "Period", "mod", "B")
+    wire("mod", "ReturnValue", "half", "A")
+    BT.set_pin_value(pin("half", "B", False), "2.0")          # two samples a second
+    wire("half", "ReturnValue", "floor", "A")
+    wire("half", "ReturnValue", "frac", "A")
+    wire("floor", "ReturnValue", "next", "A")
+    BT.set_pin_value(pin("next", "B", False), "1")
+    for k, i in (("g0", "floor"), ("g1", "next")):
+        wire("vDist", "Dist", k, "TargetArray")
+        wire(i, "ReturnValue", k, "Index")
+    wire("g0", "Item", "lerp", "A")
+    wire("g1", "Item", "lerp", "B")
+    wire("frac", "ReturnValue", "lerp", "Alpha")
+    wire("vRoute", "Route", "at", "self")
+    wire("lerp", "ReturnValue", "at", "Distance")
+    BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
+    wire("vMover", "Mover", "set", "self")
+    wire("at", "ReturnValue", "set", "NewTransform")
+    wire("cam", "ReturnValue", "eye", "self")
+    wire("at", "ReturnValue", "loc", "InTransform")
+    wire("loc", "Location", "far", "V1")
+    wire("eye", "ReturnValue", "far", "V2")
+    wire("far", "ReturnValue", "isfar", "A")
+    BT.set_pin_value(pin("isfar", "B", False), "25000.0" if car else "11000.0")
+    node("some", "RandomFloatInRange", "RandomFloatInRange", 3300, 450)        # so they never all wake in the same frame
+    BT.set_pin_value(pin("some", "Min", False), "0.6")
+    BT.set_pin_value(pin("some", "Max", False), "1.4")
+    wire("some", "ReturnValue", "rest", "A")
+    BT.set_pin_value(pin("rest", "B", False), "0.0")
+    wire("isfar", "ReturnValue", "rest", "bPickA")
+    wire("rest", "ReturnValue", "slow", "TickInterval")
+    wire("tick", "then", "set", "execute")
+    wire("set", "then", "slow", "execute")
+    last = "slow"
+    if car:
+        node("less", "Less_DoubleDouble", "Less_DoubleDouble", 3900, 250)
+        var("vMoving", "Moving", 3700, 600)
+        wire("mod", "ReturnValue", "less", "A")
+        wire("vMoving", "Moving", "less", "B")
+        node("roll", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 3900, 420)
+        var("vSpin", "Spin", 3700, 700)
+        wire("lerp", "ReturnValue", "roll", "A")
+        wire("vSpin", "Spin", "roll", "B")
+        node("rot", "MakeRotator", "MakeRotator", 4100, 420)
+        wire("roll", "ReturnValue", "rot", "Roll")
+        for i, n in enumerate(["Car"] + ["Wheel%d" % i for i in range(4)]):
+            k = "vis%d" % i
+            node(k, "SetVisibility", "SetVisibility", 4300 + 300 * i, 0)
+            var(k + "c", n, 4300 + 300 * i, 600)
+            wire(k + "c", n, k, "self")
+            wire("less", "ReturnValue", k, "NewVisibility")
+            wire(last, "then", k, "execute")
+            last = k
+        for i in range(4):
+            k = "turn%d" % i
+            node(k, "K2_SetRelativeRotation", "K2_SetRelativeRotation", 5900 + 300 * i, 0)
+            wire("vis%dc" % (i + 1), "Wheel%d" % i, k, "self")
+            wire("rot", "ReturnValue", k, "NewRotation")
+            wire(last, "then", k, "execute")
+            last = k
+    else:
+        node("step", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 3700, 250)
+        node("go", "Greater_DoubleDouble", "Greater_DoubleDouble", 3900, 250)
+        node("stop", "Not_PreBool", "Not_PreBool", 4100, 250)
+        wire("g1", "Item", "step", "A")
+        wire("g0", "Item", "step", "B")
+        wire("step", "ReturnValue", "go", "A")
+        BT.set_pin_value(pin("go", "B", False), "3.0")
+        wire("go", "ReturnValue", "stop", "A")
+        node("near", "Not_PreBool", "Not_PreBool", 4100, 420)
+        wire("isfar", "ReturnValue", "near", "A")
+        for i, n in enumerate(("Walker", "Waiter")):
+            k = "calm%d" % i
+            node(k, "SetComponentTickEnabled", "SetComponentTickEnabled", 5000 + 300 * i, 0)
+            var(k + "c", n, 5000 + 300 * i, 600)
+            wire(k + "c", n, k, "self")
+            wire("near", "ReturnValue", k, "bEnabled")
+            wire(last, "then", k, "execute")
+            last = k
+        for i, (n, src) in enumerate((("Walker", "go"), ("Waiter", "stop"))):
+            k = "vis%d" % i
+            node(k, "SetVisibility", "SetVisibility", 4300 + 300 * i, 0)
+            var(k + "c", n, 4300 + 300 * i, 600)
+            wire(k + "c", n, k, "self")
+            wire(src, "ReturnValue", k, "NewVisibility")
+            wire(last, "then", k, "execute")
+            last = k
+    made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 1100))
+    S = [("SetSplinePoints", "Route", {"Points": "Points", "CoordinateSpace": "=World"})]
+    if car:
+        S += [("SetStaticMesh", "Car", {"NewMesh": "Mesh"}), ("K2_SetRelativeTransform", "Car", {"NewTransform": "Place"})]
+        for i in range(4):
+            S += [("SetStaticMesh", "Wheel%d" % i, {"NewMesh": "WheelMesh%d" % i}), ("K2_SetRelativeTransform", "Wheel%d" % i, {"NewTransform": "WheelAt%d" % i})]
+    else:
+        for n, clip, rate in (("Walker", "Clip", "ClipRate"), ("Waiter", "IdleClip", "=1.0")):
+            S += [("SetSkinnedAssetAndUpdate", n, {"NewMesh": "Body"}), ("OverrideAnimationData", n, {"InAnimToPlay": clip, "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": rate})]
+    last, x = "begin", 300
+    for i, (fn, comp, pins) in enumerate(S):
+        k = "b%d" % i
+        node(k, fn, fn, x, 1100)
+        var(k + "c", comp, x - 200, 1300)
+        wire(k + "c", comp, k, "self")
+        for j, (pn, val) in enumerate(pins.items()):
+            if val.startswith("="):
+                BT.set_pin_value(pin(k, pn, False), val[1:])
+            else:
+                var(k + pn, val, x - 200, 1380 + 80 * j)
+                wire(k + pn, val, k, pn)
+        wire(last, "then", k, "execute")
+        last, x = k, x + 420
+    msgs = BT.compile_blueprint(bp)
+    EAL.save_loaded_asset(bp)
+    return "built %s, compiler said: %s" % (P, list(msgs) or "clean")
+
+
+build("BP_TrafficCar", True) + "\n" + build("BP_Crosser", False)
