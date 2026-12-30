@@ -158,7 +158,20 @@ def main():
     cells = {f[5:-5]: json.load(open(os.path.join(plan, f))) for f in os.listdir(plan) if f.startswith("cell_")}
     for c in cells.values():
         c["props"] = [q for q in c.get("props", []) if not q[0].startswith(MINE)]
-    curbs, n = P.Grid(8.0), collections.Counter()
+    curbs, n, walls = P.Grid(8.0), collections.Counter(), P.Grid(8.0)
+    for c in list(cells.values()) + list(P.around(a, cells).values()):
+        for s in c["shells"]:
+            for p, q in zip(s["ring"], s["ring"][1:] + s["ring"][:1]):
+                walls.add_seg(tuple(p), tuple(q), 0)
+
+    def touches(q):
+        """A parked car, 4.8 x 1.9 m, that reaches into a building."""
+        t = math.radians(q[4])
+        return any(walls.ray((q[1], q[2]), (math.cos(t + d), math.sin(t + d)), r) is not None for d, r in ((0, 2.6), (math.pi, 2.6), (math.pi / 2, 1.2), (-math.pi / 2, 1.2), (.38, 2.7), (-.38, 2.7), (math.pi - .38, 2.7), (math.pi + .38, 2.7)))
+    for c in cells.values():
+        was = len(c["props"])
+        c["props"] = [q for q in c["props"] if not q[0].startswith("car_") or not touches(q)]
+        n["cars taken out of walls"] += was - len(c["props"])
     for l in a.curb_lines:
         for p, q in zip(l, l[1:]):
             curbs.add_seg(p, q, 0)
@@ -167,7 +180,13 @@ def main():
     def put(name, x, y, up, yaw, sx=1.0, sy=1.0):
         k = "%d_%d" % (math.floor(x / P.CELL), math.floor(y / P.CELL))
         if k in cells:
-            cells[k]["props"].append([name] + [round(v, 3) for v in (x, y, z(x, y) + up, math.degrees(yaw) % 360, sx, sy, 1.0, 1.0)])
+            q = [name] + [round(v, 3) for v in (x, y, z(x, y) + up, math.degrees(yaw) % 360, sx, sy, 1.0, 1.0)]
+            if name in ("zebra", "line_yellow"):     # paint follows the slope along its length
+                ex, ey = math.cos(yaw) * sx / 2, math.sin(yaw) * sx / 2
+                a, b = z(x - ex, y - ey), z(x + ex, y + ey)
+                q[3] = round((a + b) / 2 + up, 3)
+                q.append(round(math.degrees(math.atan2(b - a, sx)), 2))
+            cells[k]["props"].append(q)
             n[name] += 1
     roads = [(m, one, l, kind(l)) for m, one, l in lines(a) if len(l) > 1 and sum(math.dist(p, q) for p, q in zip(l, l[1:])) > 40]
     lights = [a.loc(e["lon"], e["lat"]) for e in a.osm if e["type"] == "node" and e.get("tags", {}).get("highway") == "traffic_signals"]

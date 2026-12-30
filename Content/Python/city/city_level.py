@@ -121,7 +121,7 @@ for i, j in job["cells"]:
             if name in CULL:
                 c.set_cull_distances(0, CULL[name])
             k, sc, up = e["unit"], e.get("scale", [1, 1, 1]), e.get("drop", 0)
-            c.add_instances([unreal.Transform(unreal.Vector(q[1] * 100, q[2] * 100, (q[3] + up) * 100), unreal.Rotator(roll=0, pitch=0, yaw=q[4] + e["turn"]),
+            c.add_instances([unreal.Transform(unreal.Vector(q[1] * 100, q[2] * 100, (q[3] + up) * 100), unreal.Rotator(roll=0, pitch=q[9] if len(q) > 9 else 0, yaw=q[4] + e["turn"]),
                                               unreal.Vector(q[5] * k * sc[0], q[6] * k * sc[1], q[7] * k * sc[2])) for q in qs], False, True)
             count += len(qs)
             comps += 1
