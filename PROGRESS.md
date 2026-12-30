@@ -43,13 +43,17 @@ List the newest neighbour first in `fill_area.ps1 -Refill`, and list areas oldes
 
 `shore.py` holds the real shoreline (`fetch_shore.py`); `make_ground.py` cuts the ground there and adds a seawall and piers. `make_water.py` + `water_place.py` make the rivers, `fetch_banks.py` + `make_banks.py` + `banks_place.py` the backdrop of New Jersey, Brooklyn and Queens (14,686 real footprints, no access). Packaged Village drive with all of it: 59.8 fps, slowest 1% 47 fps, no pauses, 2.9 GB memory.
 
-People are placed in parts of about 80 cells, each in a fresh editor: all at once filled the page file on C:.
+People are placed in parts of about 50 cells, each in a fresh editor: all at once filled the page file on C:.
 
 ## Chelsea (joined on, same map)
 
-192 blocks: 174 new, 18 redone. About 2,100 people (210 dogs); 2,572 cars over all four areas. Not measured yet.
+192 blocks: 174 new, 18 redone. About 2,100 people (210 dogs); 2,572 cars over all four areas. Packaged drive: 60.9 fps average, slowest 1% 48 fps, no pause over 50 ms, 3.2 GB memory.
 
-Next: Gramercy and Kips Bay. Still missing: bridges, shop signs, park benches and fences, driving. Continue only above about 45 fps.
+## Gramercy and Kips Bay (joined on, same map)
+
+153 blocks: 137 new, 16 redone. About 1,680 people (156 dogs); 3,002 cars over all five areas. Packaged drive: 59.2 fps average, slowest 1% 45 fps, no pause over 50 ms, 3.4 GB memory, 2.32 GB on disk.
+
+Next: western Midtown (planned, not built). Still missing: bridges, shop signs, park benches and fences, driving. Continue only above about 45 fps.
 
 ## Street life (asked for on 2026-12-29)
 
@@ -72,7 +76,7 @@ Python is Unreal's own, run with `-I`.
 4. `Tools/city/make_kit.py` and `Tools/city/make_ground.py <name>` write the meshes.
 5. Write `Saved/city.json` with the area, map and cells, open the editor, then run `Tools/city/ue.ps1 -Scripts "city\city_materials.py,city\city_props.py,city\city_import.py,city\city_level.py,city\city_light.py"`.
 
-Street life, after step 3: `plan_people.py <name>`, `traffic.py <name> <i0> <i1> <j0> <j1>`, `traffic_check.py <name>`. Once per PC: `fetch_people.py` and `car_textures.py`, then in the editor `people_import.py`, `people_props.py`, `people_anim.py`, `dog_walk.py`, `car_import.py`, `mover_blueprint.py`, `traffic_blueprint.py`. For each area: `people_place.py`, `traffic_place.py`.
+Street life, after step 3: `plan_people.py <name>`, `traffic.py <name>`, `traffic_check.py <name>`. Once per PC: `fetch_people.py` and `car_textures.py`, then in the editor `people_import.py`, `people_props.py`, `people_anim.py`, `dog_walk.py`, `car_import.py`, `mover_blueprint.py`, `traffic_blueprint.py`. For each area: `people_place.py`, `traffic_place.py`.
 
 Steps 2 to 4 take under a minute for the East Village.
 

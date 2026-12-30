@@ -1,7 +1,7 @@
 # Credits and licences
 
 ## Map data
-- Streets, props: (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright (credit must appear in the game)
+- Streets, props, lawns, shoreline, piers and the buildings across the rivers: (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright (credit must appear in the game)
 - Building footprints and roof heights: NYC Open Data, dataset 5zhs-2jue (Office of Technology and Innovation)
 - Lots, floors, year built: NYC Open Data, PLUTO, dataset 64uk-42ks (Department of City Planning)
 - Street trees: NYC Open Data, 2015 Street Tree Census, dataset uvpi-gqnh

@@ -4,48 +4,99 @@ An open-world survival game for PC. New York City has been sealed off as a priso
 
 ## What is here so far
 
-One city block at true scale: St Marks Place between 2nd and 1st Avenue in Manhattan. Buildings, trees and lamps are placed from open map data. Shop names are made up. There are no cars, people, quests or buildings to enter yet.
+Lower Manhattan at true scale, from the Manhattan Bridge up to about 30th Street: the East Village, Lower East Side, Greenwich Village, SoHo, Chelsea, Gramercy and Kips Bay. That is 871 squares of 128 m in one joined map.
+
+- Building footprints, heights, street trees, curbs and ground levels come from open city data. Fronts are built from shared parts by rules, so they are not copies of the real fronts.
+- People walk, stand, cross with the lights and walk dogs. Some live on the street.
+- About 3,000 moving cars follow the real street directions and stop at the traffic lights.
+- The Hudson and East River have a seawall and piers. New Jersey, Brooklyn and Queens are a backdrop.
+
+There are no quests, driving, bridges, shop names or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
+
+**The big city map is not stored here.** The scripts below rebuild it from open data. What opens straight away is the first version of one block, `/Game/Maps/StMarksPlace`.
 
 ## Opening it
 
 1. Install Unreal Engine **5.9**. The project uses Blueprints and Python only, so Visual Studio is not needed.
 2. Put this folder at `D:\EscapeNewYork`. The scripts and the cache setting in `Config/DefaultEngine.ini` (`[Zen.AutoLaunch]`, `DataPath`) use that path. To use another place, change those paths first.
-3. Open `EscapeNewYork.uproject`. The first start is slow because Unreal rebuilds its cache.
-4. The map is `/Game/Maps/StMarksPlace`.
+3. Install [Git LFS](https://git-lfs.com/) before cloning, or run `git lfs pull` afterwards.
+4. Open `EscapeNewYork.uproject`. The first start is slow because Unreal rebuilds its cache.
 
-It was built on an RTX 2060 SUPER (8 GB) with 16 GB of memory.
+It was built on an RTX 2060 SUPER (8 GB) with 16 GB of memory. The packaged city runs at about 60 frames per second there.
 
 ## Folders
 
 | Folder | Contents |
 | --- | --- |
 | `Config` | Unreal project settings |
-| `Content` | The map, meshes, materials and textures |
+| `Content` | The first map, meshes, materials and textures |
 | `Content/Python` | Scripts that run inside the Unreal editor |
-| `SourceData` | Open map data, and `block.json` made from it |
+| `Content/Python/city` | The same, for the big city map |
+| `SourceData` | Open map data for the first block, and `block.json` made from it |
 | `Tools` | Scripts that run outside Unreal |
+| `Tools/city` | Scripts that plan and build the big city |
 | `Screenshots` | Progress pictures |
 
-`SourceAssets` is left out except for `dimensions.json`. You only need the rest of it to import the models, surfaces or meshes again.
+## Rebuilding the city
 
-## Getting the source assets back
+This is a developer workflow, not an installer. It takes many hours, about 3 GB of downloads for people and cars, and plenty of free disk space. Nobody has yet run it from an empty copy, so expect to fix small things.
 
-In PowerShell, from the project folder:
+Python here means the one that comes with Unreal, always run with `-I`:
 
 ```powershell
-.\Tools\download_assets.ps1 -Kind texture -Names "asphalt_02,brown_brick_02,concrete_floor_02,concrete_pavement,grey_plaster_02,painted_brick,red_brick_03,red_bricks_04,red_sandstone_wall,rusty_metal_shutter,rusty_painted_metal,yellow_brick"
+$py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.13\Win64\python.exe"
+```
+
+### 1. Once per PC
+
+1. Get the Poly Haven models and surfaces with `Tools\download_assets.ps1`. The two commands are under "Source assets" below.
+2. Outside Unreal, run `fetch_people.py`, `car_textures.py`, `split_cars.py` and `make_kit.py` from `Tools/city`.
+3. Open the editor and run these from `Content/Python/city`, in this order. `Tools\city\ue.ps1 -Scripts "city\first.py,city\second.py"` runs them for you.
+   - Surfaces and props: `city_materials.py`, `city_props.py`, `grass_material.py`, `street_kit.py`
+   - People and dogs: `people_import.py`, `people_props.py`, `people_anim.py`, `dog_walk.py`, `people_lods.py`
+   - Cars: `car_import.py`, `car_split_import.py`, `car_tint.py`, `taxi_join.py`
+   - Movement: `mover_blueprint.py`, `traffic_blueprint.py`
+
+### 2. For each neighborhood
+
+[Tools/city/areas.json](Tools/city/areas.json) lists the boxes, oldest first. The `seam_` entries are strips across shared borders. They only need step 1, and must be there before the areas that use them.
+
+1. `fetch_area.py <name> <south> <west> <north> <east>` downloads the map data. For an area with a `with` list, copy that list into `SourceData/areas/<name>/area.json`.
+2. Once, `fetch_shore.py` downloads the shoreline.
+3. Run in this order, each with `<name>`: `plan_area.py`, `plan_props.py`, `plan_streets.py`, `plan_people.py`, `make_ground.py`.
+4. `build_batches.ps1 -Area <name> -Map EastVillage` puts the buildings into the map.
+5. `traffic.py <name>`, then `traffic_check.py <name> --drop`, then `traffic_check.py <name>`. The last one must say "no cars touch".
+6. `plan_drive.py` sets up a test drive. Then run `fill_area.ps1 -Area <name> -Refill <neighbours, newest first> -Only refill,people,traffic,drive`.
+
+### 3. The rivers
+
+1. `make_water.py <name>`, `fetch_banks.py` and `make_banks.py <name>`, with any finished area as the name.
+2. `fill_area.ps1 -Area <name> -Only water,banks`
+
+### 4. A game you can run
+
+`Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. Judge speed on that build: the raw project pauses while it loads blocks.
+
+## Source assets
+
+`SourceAssets` is left out except for `dimensions.json`. In PowerShell, from the project folder:
+
+```powershell
+.\Tools\download_assets.ps1 -Kind texture -Names "asphalt_02,brown_brick_02,concrete_floor_02,concrete_pavement,grey_plaster_02,leafy_grass,painted_brick,red_brick_03,red_bricks_04,red_sandstone_wall,rusty_metal_shutter,rusty_painted_metal,yellow_brick"
 ```
 
 ```powershell
-.\Tools\download_assets.ps1 -Kind model -Names "cardboard_box_01,fire_hydrant,metal_trash_can,modular_fire_escape,rollershutter_door,street_lamp_01,trashbag,tree_small_02,utility_box_01"
+.\Tools\download_assets.ps1 -Kind model -Names "cardboard_box_01,covered_car,fire_hydrant,island_tree_02,jacaranda_tree,metal_trash_can,modular_fire_escape,rollershutter_door,street_lamp_01,trashbag,tree_small_02,utility_box_01"
 ```
 
-`Tools/prepare_block.py` turns the map data into `block.json`, and `Tools/generate_meshes.py` turns that into the building and street meshes.
+For the first block only, `Tools/prepare_block.py` turns the map data into `block.json`, and `Tools/generate_meshes.py` turns that into meshes.
 
 ## Credits
 
 - Map data © OpenStreetMap contributors, available under the [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). This credit must also appear in the game. `SourceData/osm_stmarks.json` is an extract of that data, and `SourceData/block.json` is partly derived from it.
-- Building footprints and heights, PLUTO lots and the 2015 Street Tree Census: [NYC Open Data](https://opendata.cityofnewyork.us/).
-- The models and surfaces listed above: [Poly Haven](https://polyhaven.com/), [CC0](https://polyhaven.com/license).
+- Building footprints and heights, PLUTO lots, curbs, ground levels and the 2015 Street Tree Census: [NYC Open Data](https://opendata.cityofnewyork.us/).
+- People, dogs and movement clips: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), copyright (c) 2020 Microsoft, MIT licence. The full licence text is in [CREDITS.md](CREDITS.md).
+- Cars: [Mint free 3D models](https://mint.gg/free-3d-models), CC0.
+- Models and surfaces listed above: [Poly Haven](https://polyhaven.com/), [CC0](https://polyhaven.com/license).
 
-Dataset numbers and a link to each Poly Haven item are in [CREDITS.md](CREDITS.md).
+People, dogs and cars are downloaded by the scripts and are not stored here. Dataset numbers and a link to each Poly Haven item are in [CREDITS.md](CREDITS.md).

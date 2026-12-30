@@ -1,0 +1,11 @@
+[
+  {"name": "seam_houston", "south": 40.716, "west": -74.001, "north": 40.726, "east": -73.97},
+  {"name": "seam_bowery", "south": 40.712, "west": -74.006, "north": 40.74, "east": -73.985},
+  {"name": "seam_14th", "south": 40.7325, "west": -74.0125, "north": 40.7405, "east": -73.97},
+  {"name": "seam_chelsea", "south": 40.7365, "west": -73.9935, "north": 40.7525, "east": -73.9865},
+  {"name": "east_village", "south": 40.7205, "west": -73.994, "north": 40.735, "east": -73.971},
+  {"name": "lower_east_side", "south": 40.7095, "west": -74.001, "north": 40.7215, "east": -73.9745, "with": ["east_village", "seam_houston"]},
+  {"name": "village_soho", "south": 40.7185, "west": -74.0125, "north": 40.7385, "east": -73.99, "with": ["east_village", "lower_east_side", "seam_houston", "seam_bowery"]},
+  {"name": "chelsea", "south": 40.7365, "west": -74.0125, "north": 40.7525, "east": -73.989, "with": ["east_village", "lower_east_side", "village_soho", "seam_houston", "seam_bowery", "seam_14th"]},
+  {"name": "gramercy", "south": 40.7335, "west": -73.9915, "north": 40.748, "east": -73.969, "with": ["east_village", "lower_east_side", "village_soho", "chelsea", "seam_houston", "seam_bowery", "seam_14th", "seam_chelsea"]}
+]

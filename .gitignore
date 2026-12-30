@@ -51,3 +51,8 @@ Content/Materials/MI_covered_car.uasset
 Content/People/
 Content/Props/cars/
 /Screenshots/test_*.png
+SourceData/shore.json
+SourceData/banks.json
+Content/Surfaces/leafy_grass/
+Content/Materials/M_Water.uasset
+Content/Materials/M_FarBank.uasset
