@@ -4,6 +4,7 @@ import bisect
 import json
 import math
 import random
+import re
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -11,6 +12,19 @@ EAL = unreal.EditorAssetLibrary
 job = json.load(open(ROOT + "Saved/city.json"))
 AREA = job["area"]
 cells = {tuple(c) for c in job["cells"]}
+PART, PARTS = job.get("part", [0, 1])                # a big area is done in shares by plan number, each in a fresh editor
+
+
+def mine(i):
+    return i % PARTS == PART
+
+
+def ours(label):
+    """Is this one of the actors that the current share replaces?"""
+    k = re.search(r"\d+", label)
+    return label.startswith("People ") and (not k or mine(int(k.group())))
+
+
 plan = json.load(open(ROOT + "SourceData/areas/%s/people.json" % AREA))
 clips = json.load(open(ROOT + "Saved/people_clips.json"))
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -18,11 +32,11 @@ wp = unreal.WorldPartitionBlueprintLibrary
 descs = wp.get_actor_descs()
 descs = descs[-1] if isinstance(descs, tuple) else descs
 folder = lambda d: str(getattr(d, "folder_path", "")) if hasattr(d, "folder_path") else None      # only this area's people, to save memory
-wp.load_actors([d.guid for d in descs if str(d.label).startswith("People ") and folder(d) in (None, "City/%s/People" % AREA)])
+wp.load_actors([d.guid for d in descs if ours(str(d.label)) and folder(d) in (None, "City/%s/People" % AREA)])
 for a in actors.get_all_level_actors():
-    if str(a.get_actor_label()).startswith("People ") and str(a.get_folder_path()) == "City/%s/People" % AREA:
+    if ours(str(a.get_actor_label())) and str(a.get_folder_path()) == "City/%s/People" % AREA:
         actors.destroy_actor(a)
-rnd, n = random.Random(8), dict(walk=0, dogs=0, cross=0, stand=0, sit=0, sleep=0)
+rnd, n = random.Random(8 + PART), dict(walk=0, dogs=0, cross=0, stand=0, sit=0, sleep=0)
 folk = {"m": [], "f": []}
 for p in sorted(EAL.list_assets("/Game/People", True)):
     q = p.split(".")[0].split("/")
@@ -86,7 +100,7 @@ for ri, r in enumerate(plan["routes"]):
         last = n["walk"]
         rest()
         await asyncio.sleep(0)
-    if not all(here(x, y) for x, y, _ in r["points"]):     # the whole loop must be on finished blocks
+    if not mine(ri) or not all(here(x, y) for x, y, _ in r["points"]):     # the whole loop must be on finished blocks
         continue
     v = rnd.uniform(1.05, 1.35)                      # one pace per lane, so nobody walks through the person ahead
     k = max(2, int(r["length"] / 62))
@@ -153,7 +167,7 @@ rest()
 await asyncio.sleep(0)
 crosser, st = EAL.load_blueprint_class("/Game/City/BP_Crosser"), .5
 for ci, r in enumerate(plan["crossers"]):
-    if not all(here(x, y) for x, y, _ in r["points"]):
+    if not mine(ci) or not all(here(x, y) for x, y, _ in r["points"]):
         continue
     g, body = someone()
     a = actors.spawn_actor_from_class(crosser, unreal.Vector(r["at"][0] * 100, r["at"][1] * 100, r["points"][0][2] * 100))
@@ -202,14 +216,14 @@ def prop(mesh, x, y, z, yaw, s, label, mat=None):
 
 idle = [k for k in ("idle_neutral_01", "idle_neutral_02", "idle_neutral_05", "idle_neutral_08", "idle_waiting_01", "idle_look_around_01", "cell_phone_textmessage", "cell_phone_talk_01")]
 for i, (x, y, z, yaw) in enumerate(plan["standing"]):
-    if here(x, y):
+    if mine(i) and here(x, y):
         g, body = someone()
         k = "%s_%s" % (g, rnd.choice(idle))
         still(x, y, z, unreal.Rotator(roll=0, pitch=0, yaw=yaw), g, body, "/Game/People/Anim/%s/%s_max" % (k, k), "standing %d" % i)
         n["stand"] += 1
 warm = {"m": [b for b in folk["m"] if b.endswith(("Adult_05", "Adult_06", "Adult_18", "Wood_Male_01", "Adult_12"))], "f": [b for b in folk["f"] if b.endswith(("Adult_07", "Adult_09", "Adult_13", "Adult_08"))]}
 for i, (x, y, z, yaw, how) in enumerate(plan["living"]):
-    if not here(x, y):
+    if not mine(i) or not here(x, y):
         continue
     g = rnd.choice("mmf")
     body = rnd.choice(warm[g] or folk[g])

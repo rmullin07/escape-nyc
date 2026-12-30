@@ -6,10 +6,10 @@ $ue = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries"
 $py = "$ue\ThirdParty\Python3\3.13\Win64\python.exe"
 $enc = New-Object Text.UTF8Encoding $false
 
-function Invoke-Step([string]$Name, [string]$For, [string[]]$Cells, [string]$Script) {
+function Invoke-Step([string]$Name, [string]$For, [string[]]$Cells, [string]$Script, [string]$Part = '0,1') {
     if (Get-Process Wow, WowClassic, UnrealEditor -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
     $list = ($Cells | ForEach-Object { '[' + ($_ -replace '_', ',') + ']' }) -join ','
-    [IO.File]::WriteAllText("$r\Saved\city.json", "{`"area`":`"$For`",`"map`":`"/Game/Maps/$Map`",`"only`":`"props`",`"cells`":[$list]}", $enc)
+    [IO.File]::WriteAllText("$r\Saved\city.json", "{`"area`":`"$For`",`"map`":`"/Game/Maps/$Map`",`"only`":`"props`",`"part`":[$Part],`"cells`":[$list]}", $enc)
     $p = Start-Process "$ue\Win64\UnrealEditor.exe" -ArgumentList "$r\EscapeNewYork.uproject", "/Game/Maps/$Map", "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen", '-nosplash' -WindowStyle Minimized -PassThru
     "== $Name ($For, $($Cells.Count) cells)"
     $o = powershell -NoProfile -File "$PSScriptRoot\ue.ps1" -Scripts $Script | Out-String
@@ -19,6 +19,10 @@ function Invoke-Step([string]$Name, [string]$For, [string[]]$Cells, [string]$Scr
     if ($o -notmatch 'saved True|drive \d+|imported \d+ of') { "STOP: $Name failed"; exit 8 }
     Start-Sleep 6
 }
+function Invoke-People([string]$Name, [string]$For, [string[]]$Cells) {      # about 80 cells at a time: thousands of loaded people fill C: and the memory
+    $n = [Math]::Max(1, [Math]::Ceiling($Cells.Count / 80))
+    for ($k = 0; $k -lt $n; $k++) { Invoke-Step "$Name, part $($k + 1) of $n" $For $Cells 'city\people_place.py' "$k,$n" }
+}
 # -Only props,...: replace trees, cars, signals and paint in finished cells without touching the buildings
 $own = @(Get-Content "$r\Saved\placed_$Area.txt")
 $taken = $own                                       # list the newest neighbour first: each cell belongs to the newest area that built it
@@ -27,11 +31,12 @@ foreach ($a in $Refill) {
     $taken += $left
     if ($Only -contains 'ground') { Invoke-Step 'ground of the neighbour' $a $left 'city\city_import.py' }
     if ($Only -contains 'props') { Invoke-Step 'street props of the neighbour' $a $left 'city\city_level.py' }
-    if ($Only -contains 'refill') { Invoke-Step 'people of the neighbour' $a $left 'city\people_place.py' }
+    if ($Only -contains 'refill') { Invoke-People 'people of the neighbour' $a $left }
 }
 if ($Only -contains 'ground') { Invoke-Step 'ground' $Area $own 'city\city_import.py' }      # changed ground meshes only
 if ($Only -contains 'props') { Invoke-Step 'street props' $Area $own 'city\city_level.py' }
-if ($Only -contains 'people') { Invoke-Step 'people' $Area $own 'city\people_place.py' }
+if ($Only -contains 'people') { Invoke-People 'people' $Area $own }
 if ($Only -contains 'traffic') { Invoke-Step 'traffic' $Area $own 'city\traffic_place.py' }
+if ($Only -contains 'water') { Invoke-Step 'rivers' $Area $own 'city\water_place.py' }
 if ($Only -contains 'drive') { Invoke-Step 'test drive' $Area $own 'city\perf_drive.py' }
 'filled'

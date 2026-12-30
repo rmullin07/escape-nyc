@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import plan_area as P
 from green import Green
+from shore import Shore
 from meshlib import Mesh, UP, Wall
 
 STEP, KERB = 8.0, 0.15
@@ -64,6 +65,9 @@ def clip(ring, x0, y0, x1, y1):
         if len(ring) < 3:
             return []
     return [p for i, p in enumerate(ring) if math.dist(p, ring[i - 1]) > 1e-6]
+
+
+SEA = -10.35                                         # the rivers, in map heights (the origin is 10.7 m above sea level)
 
 
 def chain(lines, tol=0.35):
@@ -120,8 +124,12 @@ def main():
     plan = os.path.join(a.src, "plan")
     keys = [tuple(map(int, f[5:-5].split("_"))) for f in sorted(os.listdir(plan)) if f.startswith("cell_")]
     walk = 0.0
+    sh, edge = Shore(a), []
     for k in keys:
         if not want(k):
+            continue
+        if sh.touches(k[0], k[1], P.CELL) == "edge":
+            edge.append(k)
             continue
         for i in range(int(P.CELL / STEP)):
             for j in range(int(P.CELL / STEP)):
@@ -139,6 +147,45 @@ def main():
             tri_z[(gx, gy)] = [z((gx + i) * STEP, (gy + j) * STEP) for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]
         c, u, v = tri_z[(gx, gy)], x / STEP - gx, y / STEP - gy
         return c[0] + u * (c[1] - c[0]) + v * (c[2] - c[1]) if u >= v else c[0] + v * (c[3] - c[0]) + u * (c[2] - c[3])
+    for k in edge:                                   # riverside: the ground stops at the shoreline, with a stone seawall
+        clampx, clampy = (lambda v: min(max(v, k[0] * P.CELL), (k[0] + 1) * P.CELL - 1e-7)), (lambda v: min(max(v, k[1] * P.CELL), (k[1] + 1) * P.CELL - 1e-7))
+        for i in range(int(P.CELL / 4)):
+            for j in range(int(P.CELL / 4)):
+                for q in sh.tile(k[0] * P.CELL + i * 4, k[1] * P.CELL + j * 4, 4.0):
+                    q = [(x, y, surf(clampx(x), clampy(y))) for x, y in q]
+                    for n in range(1, len(q) - 1):
+                        G[k].poly("asphalt", [q[0], q[n], q[n + 1]], UP)
+        for u, v in sh.near(k[0], k[1], P.CELL):
+            w = math.dist(u, v)
+            o = ((v[1] - u[1]) / w, -(v[0] - u[0]) / w)
+            if sh.land((u[0] + v[0]) / 2 + o[0] * .5, (u[1] + v[1]) / 2 + o[1] * .5):
+                o = (-o[0], -o[1])
+            iu, iv = (u[0] - o[0] * .45, u[1] - o[1] * .45), (v[0] - o[0] * .45, v[1] - o[1] * .45)
+            zu, zv = surf(clampx(u[0]), clampy(u[1])), surf(clampx(v[0]), clampy(v[1]))
+            low = SEA - 2.5
+            G[k].poly("stone", [(*u, low), (*v, low), (*v, zv + .4), (*u, zu + .4)], (*o, 0))
+            G[k].poly("stone", [(*u, zu + .4), (*v, zv + .4), (*iv, zv + .4), (*iu, zu + .4)], UP)
+            G[k].poly("stone", [(*iu, zu - .2), (*iv, zv - .2), (*iv, zv + .4), (*iu, zu + .4)], (-o[0], -o[1], 0))
+    piers = 0
+    for r in sh.piers:
+        root = max(r, key=lambda p: sh.value(*p))    # the end that meets the land decides which cell carries it
+        k = cellof(*root)
+        if k not in keys or not want(k) or sh.value(*root) < -13.9:
+            continue
+        r = P.simplify(r, .1)
+        r = r if P.area(r) > 0 else r[::-1]
+        ts = triangulate(r) if len(r) > 2 else None
+        if ts is None:
+            continue
+        piers += 1
+        top = min(surf(*root), SEA + 3.2) - .06
+        for t in ts:
+            G[k].poly("sidewalk", [(p[0], p[1], top) for p in t], UP)
+        for i in range(len(r)):
+            p, q = r[i - 1], r[i]
+            w = math.dist(p, q)
+            G[k].poly("stone", [(*p, SEA - 2.5), (*q, SEA - 2.5), (*q, top), (*p, top)], ((q[1] - p[1]) / w, -(q[0] - p[0]) / w, 0))
+    print("riverside cells %d, piers %d" % (len(edge), piers))
     for r in rings:
         xs, ys = [p[0] for p in r], [p[1] for p in r]
         for gx in range(math.floor(min(xs) / STEP), math.floor(max(xs) / STEP) + 1):

@@ -24,8 +24,8 @@ class Segs:
         for c in {(math.floor((p[0] + (q[0] - p[0]) * i / n) / BIN), math.floor((p[1] + (q[1] - p[1]) * i / n) / BIN)) for i in range(n + 1)}:
             self.g[c].append((p, q, r))
 
-    def dist(self, x, y):
-        best, i, j = FAR, math.floor(x / BIN), math.floor(y / BIN)
+    def dist(self, x, y, far=FAR):
+        best, i, j = far, math.floor(x / BIN), math.floor(y / BIN)
         for a in (i - 1, i, i + 1):
             for b in (j - 1, j, j + 1):
                 for (px, py), (qx, qy), r in self.g.get((a, b), ()):
@@ -81,7 +81,10 @@ class Green:
                     self.hard.append((r, box))
                     for p, q in zip(r, r[1:]):
                         self.cut.add(p, q, .3)
-        self.memo = {}
+        self.memo, self.shore = {}, None
+        if os.path.exists(os.path.join(top, "..", "shore.json")):
+            from shore import Shore                  # no grass on the seawall or in the river
+            self.shore = Shore(a)
 
     def value(self, x, y):
         k = (round(x, 2), round(y, 2))
@@ -94,6 +97,8 @@ class Green:
             else:
                 # lines between two touching lawns also count as an edge: a narrow gap reads as a path
                 v = min(self.edge.dist(x, y) - .4, self.cut.dist(x, y))
+                if self.shore:
+                    v = min(v, self.shore.value(x, y) - 2.0)
             self.memo[k] = v if abs(v) > 1e-3 else 1e-3
         return self.memo[k]
 

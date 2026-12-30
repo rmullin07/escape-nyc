@@ -448,6 +448,9 @@ def main():
         for k in list(cells):
             if k in old and k not in redo or k not in old and not mine(k):
                 del cells[k]
+        from shore import Shore, extra_cells     # riverside parks have neither buildings nor kerbs
+        for k in extra_cells(A, Shore(A), set(old) | set(cells)):
+            cells[k]
         print("new cells %d, border cells to redo %d of %d finished: %s" % (len(set(cells) - redo), len(redo), len(old), sorted(redo)))
     od = os.path.join(src, "plan")
     os.makedirs(od, exist_ok=True)
