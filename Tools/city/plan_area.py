@@ -420,10 +420,10 @@ def main():
         old = around(A, ())
         spot = lambda c: (sorted([s["bin"] or "", round(s["ring"][0][0]), round(s["ring"][0][1])] for s in c["shells"]), sorted([q[0], round(q[2], 1), round(q[3], 1)] for q in c["parts"]))
         was = set()
-        used = {s for s in A.others if placed(s)}
-        for s in list(used):                 # also the seam strips those areas were built with
-            used |= set(json.load(open(os.path.join(src, "..", s, "area.json"))).get("with", []))
-        for s in used:
+        known = {s for s in A.others if placed(s)}
+        for s in list(known):                # also the seam strips those areas were built with
+            known |= set(json.load(open(os.path.join(src, "..", s, "area.json"))).get("with", []))
+        for s in known:
             for f in json.load(open(os.path.join(src, "..", s, "curbs.json"), encoding="utf-8")):
                 was.add(json.dumps(f["geometry"], sort_keys=True))
         fresh = set()
@@ -435,7 +435,8 @@ def main():
                             u = i / (int(math.dist(p, q) / 8) + 1)
                             fresh.add("%d_%d" % (math.floor((p[0] + (q[0] - p[0]) * u) / CELL), math.floor((p[1] + (q[1] - p[1]) * u) / CELL)))
         redo = {k for k in old if k in cells and (k in fresh or spot(old[k]) != spot(cells[k]))}
-        mine_now = set()
+        why = dict(kerbs=sorted(redo & fresh), buildings=sorted(redo - fresh))
+        mine_now, before, moved = set(), set(redo), set()
         for s in [s for s in A.others[::-1] if placed(s)]:       # ground that moved because more survey points are known now
             b = Area(s)
             todo = placed(s) & set(cells) - redo - mine_now
@@ -443,11 +444,19 @@ def main():
             for k in todo:
                 x, y = [int(v) * CELL for v in k.split("_")]
                 if any(abs(b.ground.at(x + i * 8, y + j * 8) - b.z0 - ground.at(x + i * 8, y + j * 8) + z0) > .02 for i in range(17) for j in range(17)):
-                    redo.add(k)
+                    moved.add(k)
+        edge = redo | {k for k in cells if k not in old and mine(k)}
+        while edge:                              # moved ground only matters next to ground that is built again
+            near = {"%d_%d" % (i + u, j + v) for i, j in (map(int, k.split("_")) for k in edge) for u in (-1, 0, 1) for v in (-1, 0, 1)}
+            edge = moved & near - redo
+            redo |= edge
+        why["ground"] = sorted(redo - before)
+        print("redo because of", why)
         redo |= placed(name) & set(old) & set(cells)               # border cells this area took over earlier stay with it
         for k in list(cells):
             if k in old and k not in redo or k not in old and not mine(k):
                 del cells[k]
+        sys.path.insert(0, HERE)
         from shore import Shore, extra_cells     # riverside parks have neither buildings nor kerbs
         for k in extra_cells(A, Shore(A), set(old) | set(cells)):
             cells[k]

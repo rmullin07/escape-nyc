@@ -38,5 +38,6 @@ if ($Only -contains 'props') { Invoke-Step 'street props' $Area $own 'city\city_
 if ($Only -contains 'people') { Invoke-People 'people' $Area $own }
 if ($Only -contains 'traffic') { Invoke-Step 'traffic' $Area $own 'city\traffic_place.py' }
 if ($Only -contains 'water') { Invoke-Step 'rivers' $Area $own 'city\water_place.py' }
+if ($Only -contains 'banks') { Invoke-Step 'far banks' $Area $own 'city\banks_place.py' }
 if ($Only -contains 'drive') { Invoke-Step 'test drive' $Area $own 'city\perf_drive.py' }
 'filled'

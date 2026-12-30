@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import plan_area as P
-from green import Green
+from green import Green, Segs
 from shore import Shore
 from meshlib import Mesh, UP, Wall
 
@@ -81,6 +81,44 @@ def chain(lines, tol=0.35):
     return rings, loose
 
 
+ROADS = {"motorway": 13, "trunk": 13, "primary": 15, "secondary": 15, "tertiary": 13, "residential": 11, "unclassified": 11, "living_street": 9,
+         "motorway_link": 8, "trunk_link": 8, "primary_link": 8, "secondary_link": 8, "service": 4.5}
+
+
+class Bare:
+    """Open ground without a surveyed kerb: asphalt near a road, paving elsewhere (yards between towers, plazas, riverside)."""
+    def __init__(self, a):
+        self.s, self.memo = Segs(), {}
+        for e in a.osm:
+            t = e.get("tags", {})
+            if e["type"] == "way" and t.get("highway") in ROADS and t.get("tunnel", "no") == "no" and t.get("bridge", "no") == "no":
+                g = [a.loc(p["lon"], p["lat"]) for p in e["geometry"]]
+                for p, q in zip(g, g[1:]):
+                    self.s.add(p, q, ROADS[t["highway"]])
+
+    def value(self, x, y):
+        k = (round(x, 2), round(y, 2))
+        if k not in self.memo:
+            v = self.s.dist(x, y, 6.0)
+            self.memo[k] = v if abs(v) > 1e-3 else 1e-3
+        return self.memo[k]
+
+    def put(self, m, q):
+        """Add one flat piece of ground, cut along the edge between asphalt and paving."""
+        f = [self.value(p[0], p[1]) for p in q]
+        for mat, d in (("sidewalk", 1), ("asphalt", -1)):
+            out = []
+            for i in range(len(q)):
+                p, s, fp, fs = q[i - 1], q[i], f[i - 1] * d, f[i] * d
+                if (fp > 0) != (fs > 0):
+                    w = fp / (fp - fs)
+                    out.append(tuple(u + (v - u) * w for u, v in zip(p, s)))
+                if fs > 0:
+                    out.append(s)
+            for i in range(1, len(out) - 1):
+                m.poly(mat, [out[0], out[i], out[i + 1]], UP)
+
+
 def link(lines, tol):
     """Join kerb pieces end to end into closed rings. Returns rings and leftovers."""
     left, rings, loose = [list(l) for l in lines if len(l) > 1], [], []
@@ -124,7 +162,7 @@ def main():
     plan = os.path.join(a.src, "plan")
     keys = [tuple(map(int, f[5:-5].split("_"))) for f in sorted(os.listdir(plan)) if f.startswith("cell_")]
     walk = 0.0
-    sh, edge = Shore(a), []
+    sh, edge, bare = Shore(a), [], Bare(a)
     for k in keys:
         if not want(k):
             continue
@@ -136,8 +174,8 @@ def main():
                 x, y = k[0] * P.CELL + i * STEP, k[1] * P.CELL + j * STEP
                 q = [(x, y), (x + STEP, y), (x + STEP, y + STEP), (x, y + STEP)]
                 q = [(*p, z(*p)) for p in q]
-                G[k].poly("asphalt", [q[0], q[1], q[2]], UP)
-                G[k].poly("asphalt", [q[0], q[2], q[3]], UP)
+                bare.put(G[k], [q[0], q[1], q[2]])
+                bare.put(G[k], [q[0], q[2], q[3]])
     tri_z = {}
 
     def surf(x, y):
@@ -153,8 +191,7 @@ def main():
             for j in range(int(P.CELL / 4)):
                 for q in sh.tile(k[0] * P.CELL + i * 4, k[1] * P.CELL + j * 4, 4.0):
                     q = [(x, y, surf(clampx(x), clampy(y))) for x, y in q]
-                    for n in range(1, len(q) - 1):
-                        G[k].poly("asphalt", [q[0], q[n], q[n + 1]], UP)
+                    bare.put(G[k], q)
         for u, v in sh.near(k[0], k[1], P.CELL):
             w = math.dist(u, v)
             o = ((v[1] - u[1]) / w, -(v[0] - u[0]) / w)

@@ -91,9 +91,9 @@ class Green:
         if k not in self.memo:
             on = lambda ps: any(b[0] <= x <= b[2] and b[1] <= y <= b[3] and inside(x, y, r) for r, b in ps)
             if not on(self.polys):
-                v = -self.edge.dist(x, y)
+                v = -self.edge.dist(x, y) - .4
             elif on(self.hard):
-                v = -.5
+                v = -max(.05, self.cut.dist(x, y))   # a true distance on both sides keeps the edge straight
             else:
                 # lines between two touching lawns also count as an edge: a narrow gap reads as a path
                 v = min(self.edge.dist(x, y) - .4, self.cut.dist(x, y))
