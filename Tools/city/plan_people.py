@@ -24,7 +24,7 @@ SIZE = {"tree_a": .45, "tree_b": .45, "tree_c": .5, "lamp": .3, "hydrant": .35, 
 CYCLE, GO = 90.0, {"avenue": 51.0, "street": 0.0}     # when people may start to cross that kind of road (see traffic.py)
 
 
-def cross(a, z, loops, out, rnd):
+def cross(a, z, loops, out, rnd, own):
     """People who walk round one block, wait for the light, cross, walk round the next and come back."""
     grid = collections.defaultdict(list)
     for n, l in enumerate(loops):
@@ -35,7 +35,7 @@ def cross(a, z, loops, out, rnd):
         c = [(math.dist(p, q), n, i) for x in (-1, 0, 1) for y in (-1, 0, 1) for n, i, q in grid[(math.floor(p[0] / 16) + x, math.floor(p[1] / 16) + y)]]
         return min(c) if c and min(c)[0] < 9 else None
     for c in json.load(open(os.path.join(a.src, "crossings.json"))):
-        if not c["lit"] or rnd.random() > .7:
+        if not c["lit"] or not own(*c["c"]) or rnd.random() > .7:
             continue
         side, u = rnd.uniform(-1.0, 1.0), c["u"]
         k = [(c["c"][0] + u[0] * s * (r + .7) - u[1] * side, c["c"][1] + u[1] * s * (r + .7) + u[0] * side) for s, r in ((-1, c["r"][0]), (1, c["r"][1]))]
@@ -70,7 +70,8 @@ def main():
     z = lambda x, y: round(a.ground.at(x, y) - a.z0 + 0.15, 3)
     solid, walls, homes = collections.defaultdict(list), P.Grid(8.0), []
     key = lambda x, y: (math.floor(x / 4), math.floor(y / 4))
-    for c in cells.values():
+    own = lambda x, y: "%d_%d" % (math.floor(x / P.CELL), math.floor(y / P.CELL)) in cells
+    for c in list(cells.values()) + list(P.around(a, cells).values()):
         for q in c.get("props", []):
             if q[0] in SIZE:
                 solid[key(q[1], q[2])].append((q[1], q[2], SIZE[q[0]]))
@@ -143,6 +144,8 @@ def main():
                 continue
             m = sum(math.dist(p, q) for p, q in zip(pts, pts[1:] + pts[:1]))
             c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+            if not own(*c):                          # that block belongs to a neighbour area
+                continue
             out["routes"].append(dict(dogs=lane > 2, centre=[round(v, 2) for v in c], length=round(m, 1), points=[[round(x, 2), round(y, 2), z(x, y)] for x, y in pts]))
     for k, c in cells.items():
         for q in c["parts"]:
@@ -158,7 +161,7 @@ def main():
                 x, y = q[2] + o[0] * .75, q[3] + o[1] * .75
                 if gap(x, y) > .35:
                     out["standing"].append([round(x, 2), round(y, 2), z(x, y), round(q[5] + rnd.uniform(-60, 60), 1)])
-    cross(a, z, outer, out, rnd)
+    cross(a, z, outer, out, rnd, own)
     json.dump(out, open(os.path.join(a.src, "people.json"), "w"), separators=(",", ":"))
     print("routes %d, %.1f km, spline points %d | too tight at %.1f%% of steps | standing %d | living outside %d | crossing %d" % (
         len(out["routes"]), sum(r["length"] for r in out["routes"]) / 1000, sum(len(r["points"]) for r in out["routes"]), 100 * tight / max(1, total), len(out["standing"]), len(out["living"]), len(out["crossers"])))

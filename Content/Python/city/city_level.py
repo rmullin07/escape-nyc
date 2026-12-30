@@ -23,7 +23,6 @@ if ues.get_editor_world().get_path_name().split(".")[0] != MAP:
         raise RuntimeError("could not open " + MAP)
 sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
 BFL = unreal.SubobjectDataBlueprintFunctionLibrary
-tags = {"%s_%d_%d" % (AREA, i, j) for i, j in job["cells"]}
 # only loaded actors can be replaced, so load every earlier one first or the map ends up with two of each
 KINDS = ("Props ",) if ONLY_PROPS else ("Props ", "Facades ", "Ground ", "Shells ")
 descs = wp.get_actor_descs()
@@ -33,7 +32,7 @@ wp.load_actors([d.guid for d in descs if str(d.label) in mine or str(d.label).st
 gone = 0
 for a in actors.get_all_level_actors():
     lab = str(a.get_actor_label())
-    if lab.startswith("CarTest ") or lab.startswith(KINDS) and any(str(t) in tags for t in a.tags):
+    if lab.startswith("CarTest ") or lab in mine:      # also a neighbour area's version of a border cell
         gone += 1
         actors.destroy_actor(a)
 kit, mats, count, comps = {}, {}, 0, 0

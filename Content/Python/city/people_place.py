@@ -19,7 +19,7 @@ descs = wp.get_actor_descs()
 descs = descs[-1] if isinstance(descs, tuple) else descs
 wp.load_actors([d.guid for d in descs if str(d.label).startswith("People ")])
 for a in actors.get_all_level_actors():
-    if str(a.get_actor_label()).startswith(("People ", "PeopleTest")):
+    if str(a.get_actor_label()).startswith("People ") and str(a.get_folder_path()) == "City/%s/People" % AREA:
         actors.destroy_actor(a)
 rnd, n = random.Random(8), dict(walk=0, dogs=0, cross=0, stand=0, sit=0, sleep=0)
 folk = {"m": [], "f": []}

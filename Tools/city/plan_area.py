@@ -189,10 +189,28 @@ def facade(b, a, c, out, kind, st, rnd, put, gz):
     return n * cols
 
 
+def lines_of(f, loc):
+    g = f["geometry"]
+    for l in g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]:
+        yield [loc(x, y) for x, y in l]
+
+
 class Area:
     def __init__(self, name):
         src = os.path.join(HERE, "..", "..", "SourceData", "areas", name)
-        load = lambda n: json.load(open(os.path.join(src, n + ".json"), encoding="utf-8"))
+        # area.json may list neighbours in "with": their data is read first, so all areas share one frame and join up
+        top = os.path.join(src, "..")
+        self.name, self.others = name, json.load(open(os.path.join(src, "area.json"))).get("with", [])
+
+        def load(n):
+            seen, rows = set(), []
+            for s in self.others + [name]:
+                for r in json.load(open(os.path.join(top, s, n + ".json"), encoding="utf-8")):
+                    k = (r["type"], r["id"]) if "id" in r and r.get("type") in ("node", "way") else r.get("bbl") or r.get("tree_id") or json.dumps(r.get("geometry") or r, sort_keys=True)
+                    if str(k) not in seen:
+                        seen.add(str(k))
+                        rows.append(r)
+            return rows
         osm = load("osm")
 
         def way(nm):
@@ -231,6 +249,23 @@ class Area:
                 yield [loc(x, y) for x, y in l]
         self.curb_lines = [l for f in load("curbs") for l in lines(f)]
         self.src, self.load, self.loc, self.osm, self.ln, self.pts, self.good, self.ground, self.z0, self.lots = src, load, loc, osm, ln, pts, good, ground, z0, lots
+
+
+def placed(name):
+    """Cells of an area that are in the map now."""
+    p = os.path.join(HERE, "..", "..", "Saved", "placed_%s.txt" % name)
+    return set(open(p).read().split()) if os.path.exists(p) else set()
+
+
+def around(a, own):
+    """Finished cells of the neighbour areas, for what lies just outside this one. Read only."""
+    out = {}
+    for s in a.others:
+        d = os.path.join(a.src, "..", s, "plan")
+        for k in placed(s) - set(own) - set(out):
+            if os.path.exists(os.path.join(d, "cell_%s.json" % k)):
+                out[k] = json.load(open(os.path.join(d, "cell_%s.json" % k)))
+    return out
 
 
 def main():
@@ -330,6 +365,44 @@ def main():
                 stats["windows and doors"] += facade(b, a, c, out, kind, st, rnd, put, ground)
         cell["shells"].append(dict(bin=b["bin"], ring=r, holes=b["holes"], z=b["z"], h=b["h"], brick=st["brick"], plain=plain,
                                    foot=round(min(ground.at(*p) for p in r) - z0 - 0.6, 2)))
+    if A.others:                             # keep what the neighbours finished, redo only cells they had in part
+        ar = json.load(open(os.path.join(src, "area.json")))
+        box = [loc(x, y) for x, y in ((ar["west"], ar["south"]), (ar["east"], ar["south"]), (ar["east"], ar["north"]), (ar["west"], ar["north"]))]
+
+        def mine(k):
+            x, y = [(int(v) + .5) * CELL for v in k.split("_")]
+            s = [(q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in zip(box, box[1:] + box[:1])]
+            return min(s) > 0 or max(s) < 0
+        for l in curb_lines:                 # roads and squares without buildings need ground too
+            for x, y in l:
+                k = "%d_%d" % (math.floor(x / CELL), math.floor(y / CELL))
+                if mine(k):
+                    cells[k]
+        old = around(A, ())
+        spot = lambda c: (sorted([s["bin"] or "", round(s["ring"][0][0]), round(s["ring"][0][1])] for s in c["shells"]), sorted([q[0], round(q[2], 1), round(q[3], 1)] for q in c["parts"]))
+        was = set()
+        for s in A.others:
+            for f in json.load(open(os.path.join(src, "..", s, "curbs.json"), encoding="utf-8")) if placed(s) else []:
+                was.add(json.dumps(f["geometry"], sort_keys=True))
+        fresh = set()
+        for f in load("curbs"):
+            if json.dumps(f["geometry"], sort_keys=True) not in was:
+                for l in lines_of(f, loc):
+                    for p, q in zip(l, l[1:]):
+                        for i in range(int(math.dist(p, q) / 8) + 2):
+                            u = i / (int(math.dist(p, q) / 8) + 1)
+                            fresh.add("%d_%d" % (math.floor((p[0] + (q[0] - p[0]) * u) / CELL), math.floor((p[1] + (q[1] - p[1]) * u) / CELL)))
+        redo = {k for k in old if k in cells and (k in fresh or spot(old[k]) != spot(cells[k]))}
+        for s in [s for s in A.others if placed(s)]:             # ground that moved because more survey points are known now
+            b = Area(s)
+            for k in placed(s) & set(cells) - redo:
+                x, y = [int(v) * CELL for v in k.split("_")]
+                if any(abs(b.ground.at(x + i * 8, y + j * 8) - b.z0 - ground.at(x + i * 8, y + j * 8) + z0) > .02 for i in range(17) for j in range(17)):
+                    redo.add(k)
+        for k in list(cells):
+            if k in old and k not in redo or k not in old and not mine(k):
+                del cells[k]
+        print("new cells %d, border cells to redo %d of %d finished: %s" % (len(set(cells) - redo), len(redo), len(old), sorted(redo)))
     od = os.path.join(src, "plan")
     os.makedirs(od, exist_ok=True)
     for f in os.listdir(od):                 # only this script writes here

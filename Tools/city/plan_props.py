@@ -37,8 +37,8 @@ def main():
     for l in a.curb_lines:
         for p, q in zip(l, l[1:]):
             curbs.add_seg(p, q, 0)
-    walls = P.Grid(8.0)
-    for c in cells.values():
+    walls, near_by = P.Grid(8.0), P.around(a, cells)
+    for c in list(cells.values()) + list(near_by.values()):
         for s in c["shells"]:
             r = [tuple(p) for p in s["ring"]]
             for i in range(len(r)):
@@ -69,6 +69,11 @@ def main():
 
     def mark(x, y):
         solid[(math.floor(x / 4), math.floor(y / 4))].append((x, y))
+    for c in near_by.values():                       # what already stands across the border
+        for q in c.get("props", []):
+            mark(q[1], q[2])
+            if q[0].startswith("car_"):
+                taken[(math.floor(q[1] / 8), math.floor(q[2] / 8))].append((q[1], q[2]))
     for t in a.load("trees"):
         if t.get("status") != "Alive":
             continue

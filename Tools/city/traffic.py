@@ -57,7 +57,7 @@ def ways(a):
     out = collections.defaultdict(list)
     for e in a.osm:
         t = e.get("tags", {})
-        if e["type"] != "way" or t.get("highway") not in ROADS or not t.get("name"):
+        if e["type"] != "way" or t.get("highway") not in ROADS or not t.get("name") or t.get("bridge", "no") != "no" or t.get("tunnel", "no") != "no" or "Bridge" in t["name"]:
             continue
         g = [a.loc(p["lon"], p["lat"]) for p in e["geometry"]] if e.get("geometry") else [node[n] for n in e.get("nodes", []) if n in node]
         if len(g) < 2:
@@ -157,6 +157,11 @@ def cut(l, cells):
 DT, SETTLE = 0.1, 14                                 # simulation step, cycles before the pattern is read
 
 
+def steady(r):
+    a, b, c = (r[k][1] for k in sorted(r)[-3:])
+    return len(a) == len(b) == len(c) and max(map(abs, map(float.__sub__, a, c))) < .01 and max(map(abs, map(float.__sub__, b, c))) < .01
+
+
 def simulate(length, stops, green, flow, vmax, turns=(), joins=()):
     """Car-following with signals, run until every cycle is the same.
 
@@ -170,6 +175,8 @@ def simulate(length, stops, green, flow, vmax, turns=(), joins=()):
     for step in range(int(CYCLE * (SETTLE + 14) / DT)):
         t = step * DT
         ph, n = t % CYCLE, int(t // CYCLE + 1e-6)
+        if step % round(CYCLE / DT) == 0 and n > 7 and len(runs) == len(src) and not wait and all(len(r) > 4 and steady(r) for r in runs.values()):
+            break                                    # every cycle looks the same now
         wait += [(k, n) for k in order if abs(ph - round(src[k][0] / DT) * DT) < DT / 2]
         for w in wait[:]:
             k, m = w
@@ -239,7 +246,11 @@ def along(p, cum, s):
 
 def main():
     a = P.Area(sys.argv[1])
-    cells = {tuple(int(v) for v in l.split("_")) for l in open(os.path.join(HERE, "..", "..", "Saved", "placed_%s.txt" % sys.argv[1])).read().split()}
+    # traffic runs through all joined areas, so this plan replaces the neighbours' traffic
+    names = P.placed(a.name) | {f[5:-5] for f in os.listdir(os.path.join(a.src, "plan")) if a.others and f.startswith("cell_")}
+    for s in a.others:
+        names |= P.placed(s)
+    cells = {tuple(int(v) for v in l.split("_")) for l in names}
     al = [(n, one, cut(l, cells)) for n, one, l in lines(a)]
     al = [(n, one, l) for n, one, l in al if len(l) > 40]
     trimmed = []
@@ -255,16 +266,34 @@ def main():
         trimmed.append((n, one, l))
     al = [t for t in trimmed if len(t[2]) > 40 and t[0] not in SKIP]
     z = lambda x, y: a.ground.at(x, y) - a.z0
+    curbs = P.Grid(8.0)
+    for l in a.curb_lines:
+        for p, q in zip(l, l[1:]):
+            curbs.add_seg(p, q, 0)
+
+    def width(l):
+        w = []
+        for p, q in list(zip(l, l[1:]))[::4]:
+            d = math.dist(p, q) or 1
+            o = (-(q[1] - p[1]) / d, (q[0] - p[0]) / d)
+            r = [curbs.ray(p, (o[0] * s, o[1] * s), 20) for s in (-1, 1)]
+            if None not in r:
+                w.append(sum(r))
+        return sorted(w)[len(w) // 2] if w else 0
     lanes = []
     for n, one, l in al:
-        kd = kind(l)
-        for off in ([0.0] if one and kd == "street" else [-1.75, 1.75] if one else [1.9]):
+        kd, wd = kind(l), width(l)
+        if not one and 0 < wd < 8:                   # too narrow for two directions beside parked cars
+            print("  left out, %.1f m wide and two-way: %s" % (wd, n))
+            continue
+        thin_road = one and (kd == "street" or wd < 11.5)
+        for off in ([0.0] if thin_road else [-1.75, 1.75] if one else [1.9]):
             pts = []
             for i, p in enumerate(l):
                 q0, q1 = l[max(0, i - 1)], l[min(len(l) - 1, i + 1)]
                 w = math.dist(q0, q1) or 1
                 pts.append((p[0] - (q1[1] - q0[1]) / w * off, p[1] + (q1[0] - q0[0]) / w * off))
-            lanes.append(dict(n=n, one=one, kind=kd, off=off, p=pts, cum=measure(pts), joins=[], who=[]))
+            lanes.append(dict(n=n, one=one, kind=kd, off=off, p=pts, cum=measure(pts), joins=[], who=[], slow=thin_road or wd < 13))
     for l in lanes:
         l["stops"], l["meet"] = [], []
         for m, _, o in al:
@@ -286,7 +315,7 @@ def main():
     for li, l in enumerate(lanes):
         if l["kind"] != "avenue":
             continue
-        flow, turns, dest = 6 if l["one"] else 4, {}, {}
+        flow, turns, dest = 4 if l["slow"] else 6 if l["one"] else 4, {}, {}
         opts = []
         for si, s in enumerate(lanes):
             if s["kind"] != "street" or not s["one"] or not l["cum"][-1] > 150:
@@ -297,7 +326,7 @@ def main():
             j = next(j for j in range(len(s["p"]) - 1) if meet(s["p"][j], s["p"][j + 1], [l["p"][i], l["p"][i + 1]]))
             t, u = [(q[1][k] - q[0][k]) for q in (l["p"][i:i + 2],) for k in (0, 1)], [(q[1][k] - q[0][k]) for q in (s["p"][j:j + 2],) for k in (0, 1)]
             right = -t[1] * u[0] + t[0] * u[1] > 0
-            if right != (l["off"] > 0):              # only from the lane beside that corner
+            if l["off"] and right != (l["off"] > 0):              # only from the lane beside that corner
                 continue
             leave, join = l["cum"][i] + 2 - BEFORE, s["cum"][j] + 2 + BEFORE
             stop = max((q for q in l["stops"] if q < leave + 2), default=None)
@@ -307,7 +336,7 @@ def main():
         opts.sort()
         for k, o in zip((1, flow - 2), opts[li % 2::2] if len(opts) > 2 else opts):
             turns[k], dest[k] = (o[0], o[1]), o
-        runs, drift, _ = simulate(l["cum"][-1], l["stops"], GREEN["avenue"], flow, 11.0, turns)
+        runs, drift, _ = simulate(l["cum"][-1], l["stops"], GREEN["avenue"], flow, 8.5 if l["slow"] else 11.0, turns)
         worst = max(worst, drift)
         l["runs"] = runs
         emit(l["n"], "avenue", l["p"], [pack(*runs[k]) for k in sorted(runs) if k not in turns])
