@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Escape New York</title>
+<meta name="claude:search" content="A 3D open-world survival game for a computer, set in a full-scale Manhattan built from real map data. The player drives, walks into buildings, scavenges gear, helps survivors and fights gangs after the island is sealed off as a prison, then tries to escape across the Hudson. Realistic first and third person city game, similar in genre to open-world crime and survival games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <section id="obj"><b id="oT"></b><p id="oX"></p></section>
+  <div id="count"><span>Lockdown in</span><b id="cnt"></b></div>
+  <section id="where"><b id="street"></b><span id="hood"></span><span id="turf"></span></section>
+  <section id="left"><canvas id="mini" width="220" height="220" aria-label="Minimap"></canvas>
+    <div class="bars"><i class="hp"><u id="hp"></u></i><i class="ar"><u id="ar"></u></i><i class="st"><u id="st"></u></i></div></section>
+  <section id="right"><div><span id="day"></span> <b id="clock"></b></div><div><span id="rank"></span> <b id="cash"></b></div><div class="w"><span id="wep"></span> <b id="ammo"></b></div></section>
+  <div id="carbox" hidden><b id="mph"></b><span>mph</span><i class="hp"><u id="chp"></u></i><i class="fu"><u id="cfu"></u></i></div>
+  <div id="cross" hidden></div><div id="prompt" hidden><kbd id="pk"></kbd><span id="pt"></span></div>
+  <div id="sub" hidden role="status"><b id="subW"></b><span id="subT"></span></div><div id="toasts" role="status"></div><div id="hurt"></div>
+</div>
+<div id="mapbox" hidden><canvas id="map" aria-label="Map of Manhattan"></canvas><p>Drag to move, scroll to zoom, click to set a waypoint. M closes the map.</p></div>
+<div id="bagbox" class="panel" hidden><h2>What you carry</h2><p id="stats"></p><div id="items"></div><p class="dim">Click to use or equip. Tab closes.</p></div>
+<div id="lift" class="panel" hidden><h2>Stairs</h2><div id="floors"></div></div>
+<div id="card" hidden><h2 id="cT"></h2><p id="cX"></p></div>
+<div id="end" class="scr" hidden><div><h1>You got out</h1><p id="eX"></p><button id="again" class="go">Go back in for the others</button></div></div>
+<main id="load" class="scr"><div><h1>Escape<br>New York</h1><p id="lt">Loading Manhattan</p><div class="track"><i id="bar"></i></div></div></main>
+<main id="menu" class="scr" hidden><div>
+  <h1>Escape<br>New York</h1><p class="lead">At midnight the government seals Manhattan. Nobody in, nobody out. You have a few hours, no car, no gear, and one way to find out if you’re fast enough.</p>
+  <button id="cont" class="go" hidden>Continue</button> <button id="new" class="go">New game</button>
+  <dl><dt>W A S D</dt><dd>Move, drive</dd><dt>Mouse</dt><dd>Look. Left attacks, right aims</dd><dt>Shift, Space</dt><dd>Run, jump. Space is the handbrake</dd><dt>F</dt><dd>Get in or out of any car</dd><dt>E</dt><dd>Search, talk, stairs</dd><dt>M, Tab</dt><dd>Map, bag</dd><dt>H, R, L</dt><dd>Heal, reload, flashlight</dd><dt>V</dt><dd>First or third person</dd></dl>
+  <p class="set">Graphics <button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></p>
+  <p class="dim">Needs a computer with a mouse and keyboard. Contains violence. Map data © OpenStreetMap contributors and Overture Maps Foundation (ODbL). Shops, people and events are fictional.</p></div></main>
+<div id="pause" class="scr" hidden><div><h2>Paused</h2><button id="resume" class="go">Resume</button> <button id="quit">Save and quit</button>
+  <p class="set">Graphics <button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></p>
+  <label>Mouse speed <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".05"></label><p class="dim">Changing graphics saves and reloads. The game also saves here and after each mission.</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
