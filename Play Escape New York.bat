@@ -1,7 +1,10 @@
 @echo off
-rem Opens the newest packaged city at street level on St Marks Place.
+rem Opens the newest packaged city that passed its tests (Tools\city\promote.ps1 puts it there), at street level on St Marks Place.
 rem The build holds a camera drive for speed tests; the start commands remove it so you can look around yourself.
-set W=%~dp0Saved\StagedBuilds\Windows
+set W=%~dp0Saved\StagedBuilds_good\Windows
+if not exist "%W%\Engine\Binaries\Win64\UnrealGame.exe" set W=%~dp0Saved\StagedBuilds\Windows
+rem For tests of a new build: set ENY_BUILD to its folder.
+if not "%ENY_BUILD%"=="" set W=%ENY_BUILD%
 if not exist "%W%\Engine\Binaries\Win64\UnrealGame.exe" (
   echo There is no packaged build yet. Run Tools\city\package.ps1 first.
   pause

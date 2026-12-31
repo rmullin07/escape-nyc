@@ -1,6 +1,6 @@
 # Photograph the packaged game from the spots in Saved\spots.txt at the size of this screen, and time it standing at each one.
 # spots.ps1 -Name before [-Extra "r.Something 1"]    Pictures go to Saved\Compare\<Name>_<spot>.png
-param([string]$Name = 'test', [string]$Extra = '', [int]$Wait = 330, [string]$Size = '2560x1080', [switch]$Quick, [int]$Eye = 80, [string]$Only = '', [switch]$Dusk, [string]$List = 'spots')
+param([string]$Name = 'test', [string]$Extra = '', [int]$Wait = 330, [string]$Size = '2560x1080', [switch]$Quick, [int]$Eye = 80, [string]$Only = '', [switch]$Dusk, [string]$List = 'spots', [string]$Flags = '')      # -Flags "-stage=80": extra words for the game's command line
 # -Quick runs the unpackaged game: for looks only, never for speed. -Eye: how far the eyes sit above the middle of the player (0 for builds before the walker).
 $r = Split-Path (Split-Path $PSScriptRoot); $w = "$r\Saved\StagedBuilds\Windows"
 if (Get-Process Wow, WowClassic, UnrealEditor, UnrealGame -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
@@ -11,7 +11,7 @@ $spots = @(Get-Content "$r\Saved\$List.txt" | Where-Object { $_ -and ($_ -match 
 foreach ($s in $spots) { $p = $s -split '\|'; $v = $p[1] -split ' '; $v[2] = [int]$v[2] - $Eye; $c += "${at}:BugItGo $($v -join ' ')"; $at += $Wait; $c += "$($at - 20):HighResShot $Size" }
 $x = $Size -split 'x'; $start = Get-Date
 $cmds = (@('r.VSync 0', 't.MaxFPS 0', 'DisableAllScreenMessages', 'DestroyAll LevelSequenceActor', 'ViewSelf') + @($Extra -split ',' | Where-Object { $_ })) -join ','
-$p = Start-Process $exe -PassThru -ArgumentList $proj, '/Game/Maps/EastVillage', '-windowed', "-ResX=$($x[0])", "-ResY=$($x[1])", '-NoSplash', $(if ($Dusk) { '-dusk' } else { '-day' }), $(if ($Quick) { '-game' } else { '-unattended' }), "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen", "-csvCaptureFrames=$($at + 40)", "-ExecCmds=`"$cmds`"", "-csvExecCmds=`"$($c -join ',')`""
+$p = Start-Process $exe -PassThru -ArgumentList $proj, '/Game/Maps/EastVillage', '-windowed', "-ResX=$($x[0])", "-ResY=$($x[1])", '-NoSplash', $(if ($Dusk) { '-dusk' } else { '-day' }), $(if ($Flags) { $Flags } else { '-plain' }), $(if ($Quick) { '-game' } else { '-unattended' }), "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen", "-csvCaptureFrames=$($at + 40)", "-ExecCmds=`"$cmds`"", "-csvExecCmds=`"$($c -join ',')`""
 $shots = @()
 for ($i = 0; $i -lt 240 -and -not $p.HasExited; $i++) {
     Start-Sleep 1

@@ -119,11 +119,13 @@ if (t == ty) {
   if (abs(q.x) < hx * .22 && q.y < 205) col = float3(.16, .1, .07);
   else if (abs(q.x - hx * .6) < hx * .2 && abs(q.y - 165) < 28) col = float3(.18, .24, .28) * (.6 + h.x);
 }
-bool on = frac(R * 91.7) > .58; float day = lerp(lerp(1.0, 0.16, sqrt(depth)), on ? .55 : .015, N); if (on && N > .5) cloth *= 1.5;
-float lamp = h.y > .72 ? 1.5 * exp(-dot(H - float3(0, -D * .55, zt), H - float3(0, -D * .55, zt)) / 60000.0) : 0;
+bool on = frac(R * 91.7) > lerp(.93, .58, Pw);          // in the blackout a few rooms have candles
+ float day = lerp(lerp(1.0, 0.16, sqrt(depth)), on ? .55 : .015, N); if (on && N > .5) cloth *= 1.5;
+float lamp = h.y > .72 && Pw > .5 ? 1.5 * exp(-dot(H - float3(0, -D * .55, zt), H - float3(0, -D * .55, zt)) / 60000.0) : 0;
 float3 lit = col * (day + lamp * float3(1.0, .74, .45));
 lit *= lerp(float3(1, 1, 1), lerp(float3(1.0, .66, .36), float3(.86, .92, 1.0), step(.8, frac(R * 53.3))) * lerp(.25, 1.1, frac(R * 37.9)), N);
-float3 glow = lerp(lit * (1 - cover), on ? lerp(lit, cloth * float3(.55, .36, .18), cover) : lit * (1 - cover), N) * lerp(1, .055, N);
+float3 glow = lerp(lit * (1 - cover), on ? lerp(lit, cloth * float3(.55, .36, .18), cover) : lit * (1 - cover), N) * lerp(1, .055 * lerp(.30 * (.8 + .2 * sin(T * (5 + 4 * h.x) + R * 90) * sin(T * 3.1 + R * 40)), 1, Pw), N);
+if (Pw < .5 && N > .5) glow *= float3(1.1, .72, .40);
 return float4(E > .5 ? glow : lerp(lit, cloth, cover), cover);"""
 r = fresh("M_Room")
 g = G(r)
@@ -136,7 +138,7 @@ g.link(g.n("CameraVectorWS"), vec)
 box = g.n("VectorParameter", parameter_name="RoomBox", default_value=unreal.LinearColor(150, 420, 300, 0))
 pane = g.n("VectorParameter", parameter_name="Pane", default_value=unreal.LinearColor(62, 247, 52, 0))
 dusk = night(g)
-pins = {"P": (pos, ""), "V": (vec, ""), "R": (g.n("PerInstanceRandom"), ""), "Box": (box, ""), "Pane": (pane, ""), "N": (dusk, "")}
+pins = {"P": (pos, ""), "V": (vec, ""), "R": (g.n("PerInstanceRandom"), ""), "Box": (box, ""), "Pane": (pane, ""), "N": (dusk, ""), "Pw": (g.n("CollectionParameter", collection=unreal.load_asset("/Game/City/Player/MPC_City"), parameter_name="Power"), ""), "T": (g.n("Time"), "")}
 room = custom(g, ROOM, EMP.CMOT_FLOAT4, dict(pins, E=(g.n("Constant", r=0.0), "")))
 glow = custom(g, ROOM, EMP.CMOT_FLOAT4, dict(pins, E=(g.n("Constant", r=1.0), "")))
 rgb, cov = g.n("ComponentMask", r=True, g=True, b=True, a=False), g.n("ComponentMask", r=False, g=False, b=False, a=True)

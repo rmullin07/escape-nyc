@@ -1,0 +1,123 @@
+"""Import the made sounds (Tools/city/make_sounds.py) and build BP_CitySound, BP_Heli and BP_CityHUD.
+
+BP_CitySound: the wash of traffic while there is traffic, sirens while someone still comes, wind when nobody does.
+BP_Heli: a police helicopter with a searchlight that circles the neighbourhood from the announcement to the first fires.
+BP_CityHUD: the name of the stage for a moment after a test key, and the keys in the first seconds.
+Run before collapse_blueprint.py and drive_car.py, which use the fire and engine loops.
+"""
+import importlib
+import unreal
+from city import bpkit
+importlib.reload(bpkit)
+from city.bpkit import BT, KM, KS, GS, Kit, EAL
+
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+P, S = "/Game/City/Collapse", "/Game/City/Sound"
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+for n in ("street", "siren", "heli", "fire", "wind", "engine"):
+    t = unreal.AssetImportTask()
+    for k, v in dict(filename=ROOT + "SourceAssets/Sounds/%s.wav" % n, destination_path=S, automated=True, replace_existing=True, save=True).items():
+        t.set_editor_property(k, v)
+    tools.import_asset_tasks([t])
+    w = unreal.load_asset(S + "/" + n)
+    w.set_editor_property("looping", True)
+    EAL.save_loaded_asset(w)
+for n, near, far in (("ATT_fire", 150.0, 2200.0), ("ATT_heli", 4000.0, 60000.0), ("ATT_engine", 300.0, 3500.0)):
+    a = unreal.load_asset(S + "/" + n) if EAL.does_asset_exist(S + "/" + n) else tools.create_asset(n, S, unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
+    q = a.get_editor_property("attenuation")
+    q.set_editor_property("attenuation_shape_extents", unreal.Vector(near, 0, 0))
+    q.set_editor_property("falloff_distance", far)
+    q.set_editor_property("distance_algorithm", unreal.AttenuationDistanceModel.NATURAL_SOUND)
+    a.set_editor_property("attenuation", q)
+    EAL.save_loaded_asset(a)
+
+
+def ramp(k, key, src, *pts):
+    """A value that follows straight lines through (x, y) points."""
+    prev = None
+    for i, ((x0, y0), (x1, y1)) in enumerate(zip(pts, pts[1:])):
+        q = k.fn("%s_m%d" % (key, i), KM + "MapRangeClamped", Value=src, InRangeA=float(x0), InRangeB=float(x1), OutRangeA=0.0, OutRangeB=float(y1 - y0))
+        prev = k.math("%s_s%d" % (key, i), "Add", q, float(y0) if prev is None else prev)
+    return prev
+
+
+k = Kit(P, "BP_CitySound", unreal.Actor)
+k.part("Base", unreal.SceneComponent)
+for n in ("street", "siren", "wind"):
+    k.part(n.capitalize(), unreal.AudioComponent, "Base", sound=unreal.load_asset(S + "/" + n), allow_spatialization=False, auto_activate=True, volume_multiplier=0.01)
+k.begin()
+k.event()
+k.shared("fall", "Collapse")
+k.shared("cars", "Traffic")
+for n, src, pts in (("Street", "cars", ((0, .06), (1, .55))), ("Siren", "fall", ((.06, .001), (.16, .20), (.5, .16), (.75, .22), (.95, .001))), ("Wind", "fall", ((.5, .001), (.75, .25), (1, .5)))):
+    v = ramp(k, "v" + n, src, *pts)
+    k.do("loud" + n, "AudioComponent.SetVolumeMultiplier", self=k.get(n), NewVolumeMultiplier=v)
+cls = k.done()
+cdo = unreal.get_default_object(cls)
+t = cdo.get_editor_property("primary_actor_tick")
+t.set_editor_property("tick_interval", .25)
+cdo.set_editor_property("primary_actor_tick", t)
+BT.compile_blueprint(k.bp)
+EAL.save_loaded_asset(k.bp)
+
+k = Kit(P, "BP_Heli", unreal.Actor)
+k.part("Base", unreal.SceneComponent, mobility=unreal.ComponentMobility.MOVABLE)
+for n, m, z in (("Hull", "SM_Fall_heli", 0), ("Rotor", "SM_Fall_rotor", 280)):
+    c = k.part(n, unreal.StaticMeshComponent, "Base", static_mesh=unreal.load_asset(P + "/" + m), relative_location=unreal.Vector(0, 0, z), mobility=unreal.ComponentMobility.MOVABLE)
+    c.set_collision_profile_name("NoCollision")
+k.part("Search", unreal.SpotLightComponent, "Base", relative_location=unreal.Vector(220, 0, 20), relative_rotation=unreal.Rotator(roll=0, pitch=-62, yaw=55), mobility=unreal.ComponentMobility.MOVABLE, intensity_units=unreal.LightUnits.CANDELAS, intensity=900000.0,
+       attenuation_radius=22000.0, inner_cone_angle=2.6, outer_cone_angle=3.8, cast_shadows=False, use_temperature=True, temperature=6300.0)
+k.part("Blink", unreal.PointLightComponent, "Base", relative_location=unreal.Vector(-300, 0, 60), mobility=unreal.ComponentMobility.MOVABLE, light_color=unreal.Color(r=255, g=20, b=12, a=255), intensity=60000.0, attenuation_radius=1500.0, cast_shadows=False)
+k.part("Noise", unreal.AudioComponent, "Base", sound=unreal.load_asset(S + "/heli"), attenuation_settings=unreal.load_asset(S + "/ATT_heli"), volume_multiplier=0.8, auto_activate=True)
+k.begin()
+k.event()
+k.shared("fall", "Collapse")
+k.fn("since", KM + "InRange_FloatFloat", Value="fall", Min=.08, Max=.74)
+k.fn("gone", KM + "Not_PreBool", A="since")
+k.do("hide", "Actor.SetActorHiddenInGame", bNewHidden="gone")
+k.do("quiet", "AudioComponent.SetPaused", self=k.get("Noise"), bPause="gone")
+k.fn("t", KS + "GetGameTimeInSeconds")
+k.math("deg", "Multiply", "t", 7.5)                  # one round in 48 s
+k.fn("c", KM + "DegCos", A="deg")
+k.fn("s", KM + "DegSin", A="deg")
+k.math("x", "Multiply", "c", 17000.0)
+k.math("y", "Multiply", "s", 13500.0)
+k.math("bob", "Multiply", "s", 900.0)
+k.math("z", "Add", "bob", 9500.0)
+k.fn("at", KM + "MakeVector", X="x", Y="y", Z="z")
+k.math("yaw", "Add", "deg", 90.0)
+k.fn("rot", KM + "MakeRotator", Roll=14.0, Pitch=-5.0, Yaw="yaw")
+k.do("fly", "Actor.K2_SetActorLocationAndRotation", NewLocation="at", NewRotation="rot")
+k.math("spin0", "Multiply", "t", 2150.0)
+k.fn("spin1", KM + "Percent_FloatFloat", A="spin0", B=360.0)
+k.fn("spin", KM + "MakeRotator", Yaw="spin1")
+k.do("turn", "SceneComponent.K2_SetRelativeRotation", self=k.get("Rotor"), NewRotation="spin")
+k.fn("sec", KM + "Percent_FloatFloat", A="t", B=1.1)
+k.fn("on", KM + "Less_DoubleDouble", A="sec", B=.12)
+k.do("blink", "SceneComponent.SetVisibility", self=k.get("Blink"), bNewVisibility="on")
+k.done()
+
+k = Kit("/Game/City/Player", "BP_CityHUD", unreal.HUD)
+k.begin()
+k.event("ReceiveDrawHUD", "draw")
+k.shared("fall", "Collapse")
+k.shared("jump", "Jump")
+k.math("five", "Multiply", "fall", 5.0)
+k.math("near", "Add", "five", .5)
+k.fn("i", KM + "FFloor", A="near")
+names = ("1  A normal day", "2  The announcement", "3  Shortages", "4  Blackout", "5  Looting and fire", "6  The gangs hold the blocks")
+prev = None
+for i, n in enumerate(names):
+    k.fn("is%d" % i, KM + "EqualEqual_IntInt", A="i", B=i)
+    prev = k.fn("name%d" % i, KM + "SelectString", A="=" + n, B=prev if prev else "=", bPickA="is%d" % i)
+k.fn("busy", KM + "Greater_DoubleDouble", A="jump", B=.5)
+k.branch("ifbusy", "busy")
+k.do("say", "HUD.DrawText", Text=prev, TextColor="=(R=1,G=0.95,B=0.85,A=0.9)", ScreenX=60.0, ScreenY=("draw", "SizeY") if False else 70.0, Scale=2.2)
+k.last = ("ifbusy", "else")
+k.fn("t", KS + "GetGameTimeInSeconds")
+k.fn("early", KM + "InRange_FloatFloat", Value="t", Min=1.5, Max=16.0)
+k.branch("ifearly", "early")
+for i, q in enumerate(("WASD walk    Shift jog    Space jump    F fly    T day or dusk", "G next to a car: drive it, G again: get out", "C next stage of the collapse    1 to 6 pick a stage    V let the city fall slowly by itself")):
+    k.do("help%d" % i, "HUD.DrawText", Text="=" + q, TextColor="=(R=1,G=1,B=1,A=0.75)", ScreenX=60.0, ScreenY=70.0 + 34 * i, Scale=1.4)
+k.done()
+"sounds, helicopter and stage names built | saved %s" % unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

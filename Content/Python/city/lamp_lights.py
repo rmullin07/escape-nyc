@@ -45,12 +45,18 @@ if True:
     whole = N("KismetMathLibrary.FTrunc", 400, 200)
     BT.set_pin_value(pin(get, "Collection", False), P + "/MPC_City.MPC_City")
     BT.set_pin_value(pin(get, "ParameterName", False), "Night")
-    BT.connect_pins(pin(get, "ReturnValue", True), pin(whole, "A", False))
+    grid, both = N("KismetMaterialLibrary.GetScalarParameterValue", 300, 0), N("KismetMathLibrary.Multiply_DoubleDouble", 350, 300)      # Night times Power
+    BT.set_pin_value(pin(grid, "Collection", False), P + "/MPC_City.MPC_City")
+    BT.set_pin_value(pin(grid, "ParameterName", False), "Power")
+    BT.connect_pins(pin(get, "ReturnValue", True), pin(both, "A", False))
+    BT.connect_pins(pin(grid, "ReturnValue", True), pin(both, "B", False))
+    BT.connect_pins(pin(both, "ReturnValue", True), pin(whole, "A", False))
     BT.connect_pins(pin(whole, "ReturnValue", True), pin(more, "InInt", False))
     BT.connect_pins(pin(more, "ReturnValue", True), pin(show, "NewVisibility", False))
     BT.connect_pins(pin(lamp, "Lamp", True), pin(show, "self", False))
     BT.connect_pins(pin(tick, "then", True), pin(get, "execute", False))
-    BT.connect_pins(pin(get, "then", True), pin(show, "execute", False))
+    BT.connect_pins(pin(get, "then", True), pin(grid, "execute", False))
+    BT.connect_pins(pin(grid, "then", True), pin(show, "execute", False))
     said = [str(q) for q in BT.compile_blueprint(bp)]
     if said:
         raise RuntimeError("lamp blueprint: %s" % said)

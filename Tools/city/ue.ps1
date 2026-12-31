@@ -10,7 +10,7 @@ for ($i = 0; $i -lt 60 -and -not (Test-Port); $i++) { Start-Sleep 5 }
 if (-not (Test-Port)) { 'STOP: editor is not listening'; exit 4 }
 foreach ($s in $Scripts -split ',') {
     $free = (Get-PSDrive C).Free / 1GB
-    if ($free -lt 13.5) { "STOP: C: has {0:N1} GB free" -f $free; exit 5 }
+    if ($free -lt 12.2) { "STOP: C: has {0:N1} GB free" -f $free; exit 5 }
     $t = Get-Date
     for ($i = 0; $i -lt 40; $i++) { $o = & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\$s" | Out-String; if ($o -notmatch '^Not run|Closest registered toolsets') { break }; Start-Sleep 10 }
     "[$s] $($o.Trim())"

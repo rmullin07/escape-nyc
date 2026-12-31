@@ -12,6 +12,7 @@ EAL = unreal.EditorAssetLibrary
 job = json.load(open(ROOT + "Saved/city.json"))
 AREA = job["area"]
 cells = {tuple(c) for c in job["cells"]}
+VISITS = job.get("only") == "visits"                 # only the people who go in and out of shops (plan_visits.py)
 PART, PARTS = job.get("part", [0, 1])                # a big area is done in shares by plan number, each in a fresh editor
 
 
@@ -22,10 +23,10 @@ def mine(i):
 def ours(label):
     """Is this one of the actors that the current share replaces?"""
     k = re.search(r"\d+", label)
-    return label.startswith("Crowd ") and (not k or mine(int(k.group())))
+    return label.startswith("Crowd ") and ("visitor" in label) == VISITS and (not k or mine(int(k.group())))
 
 
-plan = json.load(open(ROOT + "SourceData/areas/%s/busy.json" % AREA))
+plan = json.load(open(ROOT + "SourceData/areas/%s/busy.json" % AREA)) if not VISITS else dict(walkers=[], routes=[], standing=[], crossers=json.load(open(ROOT + "SourceData/areas/%s/visits.json" % AREA))["visits"])
 clips = json.load(open(ROOT + "Saved/people_clips.json"))
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 wp = unreal.WorldPartitionBlueprintLibrary
@@ -149,7 +150,7 @@ for ci, r in enumerate(plan["crossers"]):
         continue
     g, body = someone()
     a = actors.spawn_actor_from_class(crosser, unreal.Vector((r["at"][0] + rnd.uniform(-9, 9)) * 100, (r["at"][1] + rnd.uniform(-9, 9)) * 100, r["points"][0][2] * 100))
-    tidy(a, "crosser %d" % ci)
+    tidy(a, ("visitor %d" if VISITS else "crosser %d") % ci)
     log, legs, k = [], r["legs"] + [[r["period"] + 9, r["legs"][-1][1]]], 0
     for i in range(int(r["period"] / st) + 3):
         while legs[k + 1][0] < i * st:

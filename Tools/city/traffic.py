@@ -29,6 +29,7 @@ SKIP = ("Stuyvesant Street", "Lafayette Street", "14th Street Loop", "Wooster St
 BUSY = {"2nd Avenue": 10, "Saint Marks Place": 5}       # cars per lane and light cycle where the city should feel full
 BUS = {"2nd Avenue": 3}                                 # which car of the right-hand lane is a bus, once in every light cycle
 BUS_LENGTH, BUS_EVERY, BUS_WAIT = 12.2, 330.0, 11.0    # metres; metres between stops at least; seconds at a stop
+BIKES, BIKE_OFF, MOVE_OVER = {"2nd Avenue": 4}, -5.97, .35      # cyclists per light cycle between the left lane and the parked cars; that lane keeps this much away from them
 WIDE = {"avenue": 10.0, "street": 5.0}                      # half road width
 
 
@@ -352,13 +353,14 @@ def main():
             continue
         thin_road = one and (kd == "street" or wd < 11.5)
         offs = [0.0] if thin_road else [-4.95, -1.65, 1.65, 4.95] if one and n in BUSY and wd >= 17 else [-1.75, 1.75] if one else [1.9]
-        for off in offs:
-            pts = []
+        for off in offs + ([BIKE_OFF] if n in BIKES and len(offs) == 4 else []):
+            pts, bike = [], off == BIKE_OFF
+            at = off + (MOVE_OVER if n in BIKES and off == offs[0] else 0)
             for i, p in enumerate(l):
                 q0, q1 = l[max(0, i - 1)], l[min(len(l) - 1, i + 1)]
                 w = math.dist(q0, q1) or 1
-                pts.append((p[0] - (q1[1] - q0[1]) / w * off, p[1] + (q1[0] - q0[0]) / w * off))
-            lanes.append(dict(n=n, one=one, kind=kd, off=off, edge=abs(off) == max(map(abs, offs)), p=pts, cum=measure(pts), joins=[], who=[], slow=thin_road or wd < 13))
+                pts.append((p[0] - (q1[1] - q0[1]) / w * at, p[1] + (q1[0] - q0[0]) / w * at))
+            lanes.append(dict(bike=bike, n=n, one=one, kind=kd, off=off, edge=abs(off) == max(map(abs, offs)), p=pts, cum=measure(pts), joins=[], who=[], slow=thin_road or wd < 13))
     for l in lanes:
         l["box"] = box(l["p"])
     kinds, boxes = [kind(o) for _, _, o in al], [box(o) for _, _, o in al]
@@ -382,7 +384,7 @@ def main():
     # avenues first: their turning cars then join the streets
     pool, plans = multiprocessing.Pool(max(1, min(6, (os.cpu_count() or 2) - 2))), []
     for li, l in enumerate(lanes):
-        if l["kind"] != "avenue":
+        if l["kind"] != "avenue" or l["bike"]:
             continue
         flow, turns, dest = BUSY[l["n"]] if l["n"] in BUSY else 4 if l["slow"] else 6 if l["one"] else 4, {}, {}
         opts = []
@@ -454,6 +456,12 @@ def main():
             emit("%s to %s" % (av["n"], l["n"]), "avenue", pts, [pack(t0, full)])
             turned += 1
         print("%-18s %-6s %4.0f m, %d signals, %d cars a cycle, %d turned in, drift %.2f m, crossing takes %.0f s" % (l["n"], "street", l["cum"][-1], len(l["stops"]), flow, len(l["who"]), drift, len(runs[0][1]) * DT))
+    for l in lanes:                                  # last, so the numbers of all other lanes stay as they are
+        if l["bike"]:
+            runs, drift, _ = known(l["cum"][-1], l["stops"], GREEN["avenue"], BIKES[l["n"]], 5.4)
+            worst = max(worst, drift)
+            emit(l["n"], "bike", l["p"], [pack(*runs[k]) for k in sorted(runs)])
+            print("%-18s bikes  %4.0f m, %d a cycle, ride takes %.0f s, drift %.2f m" % (l["n"], l["cum"][-1], len(runs), len(runs[0][1]) * DT, drift))
     json.dump(dict(cycle=CYCLE, step=STEP, green=GREEN, lanes=out), open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(a.src, "traffic.json"), "w"), separators=(",", ":"))
     print("paths %d, cars %d, turning routes %d, largest drift between cycles %.2f m" % (len(out), sum(q["copies"] for l in out for q in l["cars"]), turned, worst))
 

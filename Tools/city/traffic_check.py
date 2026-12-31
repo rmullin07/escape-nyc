@@ -33,19 +33,22 @@ for k in range(int(C / st)):
                 if i < len(q["log"]) - 1:
                     s = q["log"][int(i)] + (q["log"][int(i) + 1] - q["log"][int(i)]) * (i % 1)
                     x, y, tx, ty = spot(l, s)
-                    at.append((n, x, y, tx, ty, qi, "bus" in q))
-    for i, a in enumerate(at):
-        for b in at[:i]:
+                    at.append((n, x, y, tx, ty, qi, "bus" in q, l["kind"] == "bike"))
+    near = collections.defaultdict(list)             # only neighbours are compared
+    for a in at:
+        gx, gy = int(a[1] // 16), int(a[2] // 16)
+        for b in [b for u in (-1, 0, 1) for v in (-1, 0, 1) for b in near.get((gx + u, gy + v), ())]:
             if math.hypot(a[1] - b[1], a[2] - b[2]) > 5 + 4 * (a[6] + b[6]):
                 continue
             ca = [(a[1] + a[3] * o, a[2] + a[4] * o) for o in (LONG if a[6] else SHORT)]
             cb = [(b[1] + b[3] * o, b[2] + b[4] * o) for o in (LONG if b[6] else SHORT)]
-            if min(math.dist(p, q) for p in ca for q in cb) < 1.75:
+            if min(math.dist(p, q) for p in ca for q in cb) < (.7 if a[7] and b[7] else 1.2 if a[7] or b[7] else 1.75):
                 key = tuple(sorted((d["lanes"][a[0]]["name"], d["lanes"][b[0]]["name"])))
                 hits[key] += 1
-                v = b if a[6] and not b[6] else a    # a bus stays, the car goes
+                v = b if (a[6] or a[7]) and not (b[6] or b[7]) else a    # buses and cyclists stay, the car goes
                 drop.add((v[0], v[5]))
                 where[key] = (round(a[1]), round(a[2]))
+        near[gx, gy].append(a)
 print({" / ".join(k): (v, where[k]) for k, v in hits.items()} or "no cars touch")
 if drop and "--drop" in sys.argv:
     for n, l in enumerate(d["lanes"]):

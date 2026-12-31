@@ -1,4 +1,4 @@
-"""Build BP_TrafficCar and BP_Crosser: they move along Points, looking up how far they are at each half second in Dist.
+"""Build BP_TrafficCar, BP_Cyclist and BP_Crosser: they move along Points, looking up how far they are at each half second in Dist.
 
 The tables come from Tools/city/traffic.py and plan_people.py. Far from the camera both only
 think about once a second, each at its own moment. Cars have four wheels that turn with the road; a crosser swaps
@@ -32,8 +32,8 @@ def add(cls, name, parent):
 
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
-         "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "SetStaticMesh": "StaticMeshComponent", "SetPosition": "SkeletalMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "SetCustomPrimitiveDataFloat": "PrimitiveComponent", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
@@ -60,7 +60,7 @@ def var(key, name, x, y):
     node(key, name, "get self." + name, x, y)
 
 
-def build(name, car):
+def build(name, car, bike=False):
     global bp, g
     P = "/Game/City/" + name
     old = EAL.does_asset_exist(P)
@@ -74,15 +74,15 @@ def build(name, car):
     if car:
         ch, c = add(unreal.StaticMeshComponent, "Car", mh)
         c.set_collision_profile_name("BlockAllDynamic")
-        c.set_editor_property("ld_max_draw_distance", 22000.0)
+        c.set_editor_property("ld_max_draw_distance", 9000.0 if bike else 22000.0)
         move.append(c)
         for i in range(4):
             h, c = add(unreal.StaticMeshComponent, "Wheel%d" % i, ch)
             c.set_collision_profile_name("NoCollision")
-            c.set_editor_property("ld_max_draw_distance", 22000.0)
+            c.set_editor_property("ld_max_draw_distance", 9000.0 if bike else 22000.0)
             move.append(c)
-    else:
-        for n in ("Walker", "Waiter"):
+    if bike or not car:
+        for n in ("Rider",) if bike else ("Walker", "Waiter"):
             h, c = add(unreal.SkeletalMeshComponent, n, mh)
             c.set_collision_profile_name("NoCollision")
             c.set_editor_property("enable_update_rate_optimizations", True)
@@ -92,8 +92,10 @@ def build(name, car):
     for c in move:
         c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     V = {"Rank": "Float", "Points": "Array of Vector Structure", "Dist": "Array of Float", "Period": "Float", "Offset": "Float", "Moving": "Float"}
-    V.update({"Mesh": "StaticMesh Object Reference", "Place": "Transform", "Spin": "Float"} if car else
+    V.update({"Mesh": "StaticMesh Object Reference", "Place": "Transform", "Spin": "Float", "SpinPitch": "Float", "Paint": "Float"} if car else
              {"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "IdleClip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float"})
+    if bike:                                         # Turns: turns of the crank per centimetre
+        V.update({"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "Turns": "Float"})
     if car:
         for i in range(4):
             V["WheelMesh%d" % i], V["WheelAt%d" % i] = "StaticMesh Object Reference", "Transform"
@@ -148,14 +150,14 @@ def build(name, car):
     wire("loc", "Location", "far", "V1")
     wire("eye", "ReturnValue", "far", "V2")
     wire("far", "ReturnValue", "isfar", "A")
-    BT.set_pin_value(pin("isfar", "B", False), "25000.0" if car else "11000.0")
+    BT.set_pin_value(pin("isfar", "B", False), "25000.0" if car and not bike else "11000.0")
     node("some", "RandomFloatInRange", "RandomFloatInRange", 3300, 450)        # so they never all wake in the same frame
     BT.set_pin_value(pin("some", "Min", False), "0.6")
     BT.set_pin_value(pin("some", "Max", False), "1.4")
     # the farther away, the longer it sleeps: thousands of cars across the city woke up every second for nothing
     node("depth", "MapRangeClamped", "MapRangeClamped", 1400, 900)
     wire("far", "ReturnValue", "depth", "Value")
-    for q, v in ((("InRangeA", "30000.0"), ("InRangeB", "70000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "8.0")) if car else (("InRangeA", "15000.0"), ("InRangeB", "30000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "4.0"))):
+    for q, v in ((("InRangeA", "30000.0"), ("InRangeB", "70000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "8.0")) if car and not bike else (("InRangeA", "15000.0"), ("InRangeB", "30000.0"), ("OutRangeA", "1.0"), ("OutRangeB", "4.0"))):
         BT.set_pin_value(pin("depth", q, False), v)
     node("sleep", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 1700, 900)
     wire("some", "ReturnValue", "sleep", "A")
@@ -164,7 +166,7 @@ def build(name, car):
     # farther away a new position every few frames is enough: nobody can see a 5 cm step at 80 m
     node("ease", "MapRangeClamped", "MapRangeClamped", 1400, 700)
     wire("far", "ReturnValue", "ease", "Value")
-    for q, v in ((("InRangeA", "3000.0"), ("InRangeB", "22000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.09")) if car else (("InRangeA", "1500.0"), ("InRangeB", "9000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1"))):
+    for q, v in ((("InRangeA", "3000.0"), ("InRangeB", "22000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.09")) if car and not bike else (("InRangeA", "1500.0"), ("InRangeB", "9000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1"))):
         BT.set_pin_value(pin("ease", q, False), v)
     wire("ease", "ReturnValue", "rest", "B")
     # there only while this one's rank is below the shared number: that is how the city fills up and empties
@@ -199,7 +201,19 @@ def build(name, car):
         wire("lerp", "ReturnValue", "roll", "A")
         wire("vSpin", "Spin", "roll", "B")
         node("rot", "MakeRotator", "MakeRotator", 4100, 420)
-        wire("roll", "ReturnValue", "rot", "Roll")
+        # SpinPitch 0: the car model looks along Y and its wheels roll; 1: it looks along X and they pitch
+        var("vAxis", "SpinPitch", 3700, 900)
+        for k, fn, a, b in (("noaxis", "Subtract_DoubleDouble", None, ("vAxis", "SpinPitch")), ("rollpart", "Multiply_DoubleDouble", ("roll", "ReturnValue"), ("noaxis", "ReturnValue")),
+                            ("pitchpos", "Multiply_DoubleDouble", ("roll", "ReturnValue"), ("vAxis", "SpinPitch")), ("pitchneg", "Multiply_DoubleDouble", ("pitchpos", "ReturnValue"), None)):
+            node(k, fn, fn, 3900, 900)
+            if a:
+                wire(a[0], a[1], k, "A")
+            if b:
+                wire(b[0], b[1], k, "B")
+        BT.set_pin_value(pin("noaxis", "A", False), "1.0")
+        BT.set_pin_value(pin("pitchneg", "B", False), "-1.0")
+        wire("rollpart", "ReturnValue", "rot", "Roll")
+        wire("pitchneg", "ReturnValue", "rot", "Pitch")
         for i, n in enumerate(["Car"] + ["Wheel%d" % i for i in range(4)]):
             k = "vis%d" % i
             node(k, "SetVisibility", "SetVisibility", 4300 + 300 * i, 0)
@@ -212,9 +226,30 @@ def build(name, car):
             k = "turn%d" % i
             node(k, "K2_SetRelativeRotation", "K2_SetRelativeRotation", 5900 + 300 * i, 0)
             wire("vis%dc" % (i + 1), "Wheel%d" % i, k, "self")
-            wire("rot", "ReturnValue", k, "NewRotation")
+            if not (bike and i == 2):                # the third wheel of a bike is the crank
+                wire("rot", "ReturnValue", k, "NewRotation")
             wire(last, "then", k, "execute")
             last = k
+        if bike:                                     # crank and legs follow the road together
+            var("vTurns", "Turns", 3700, 1800)
+            for i, (k, fn) in enumerate((("pushed", "Multiply_DoubleDouble"), ("part", "Fraction"), ("deg", "Multiply_DoubleDouble"), ("crot", "MakeRotator"))):
+                node(k, fn, fn, 3900 + 200 * i, 1800)
+            wire("lerp", "ReturnValue", "pushed", "A")
+            wire("vTurns", "Turns", "pushed", "B")
+            wire("pushed", "ReturnValue", "part", "A")
+            wire("part", "ReturnValue", "deg", "A")
+            BT.set_pin_value(pin("deg", "B", False), "360.0")
+            wire("deg", "ReturnValue", "crot", "Roll")
+            wire("crot", "ReturnValue", "turn2", "NewRotation")
+            var("vRider", "Rider", 5900, 1800)
+            node("near", "Not_PreBool", "Not_PreBool", 5700, 1800)
+            wire("away", "ReturnValue", "near", "A")
+            for i, (k, fn, a, b, c) in enumerate((("rvis", "SetVisibility", "less", "ReturnValue", "NewVisibility"), ("rtick", "SetComponentTickEnabled", "near", "ReturnValue", "bEnabled"), ("rpos", "SetPosition", "part", "ReturnValue", "InPos"))):
+                node(k, fn, fn, 7200 + 300 * i, 0)
+                wire("vRider", "Rider", k, "self")
+                wire(a, b, k, c)
+                wire(last, "then", k, "execute")
+                last = k
     else:
         node("step", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 3700, 250)
         node("go", "Greater_DoubleDouble", "Greater_DoubleDouble", 3900, 250)
@@ -245,9 +280,11 @@ def build(name, car):
     made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 1100))
     S = [("SetSplinePoints", "Route", {"Points": "Points", "CoordinateSpace": "=World"})]
     if car:
-        S += [("SetStaticMesh", "Car", {"NewMesh": "Mesh"}), ("K2_SetRelativeTransform", "Car", {"NewTransform": "Place"})]
+        S += [("SetStaticMesh", "Car", {"NewMesh": "Mesh"}), ("K2_SetRelativeTransform", "Car", {"NewTransform": "Place"}), ("SetCustomPrimitiveDataFloat", "Car", {"DataIndex": "=0", "Value": "Paint"})]
         for i in range(4):
             S += [("SetStaticMesh", "Wheel%d" % i, {"NewMesh": "WheelMesh%d" % i}), ("K2_SetRelativeTransform", "Wheel%d" % i, {"NewTransform": "WheelAt%d" % i})]
+        if bike:
+            S += [("SetSkinnedAssetAndUpdate", "Rider", {"NewMesh": "Body"}), ("OverrideAnimationData", "Rider", {"InAnimToPlay": "Clip", "IsLooping": "=true", "IsPlaying": "=false", "Position": "=0.0", "PlayRate": "=1.0"})]
     else:
         for n, clip, rate in (("Walker", "Clip", "ClipRate"), ("Waiter", "IdleClip", "=1.0")):
             S += [("SetSkinnedAssetAndUpdate", n, {"NewMesh": "Body"}), ("OverrideAnimationData", n, {"InAnimToPlay": clip, "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": rate})]
@@ -272,4 +309,4 @@ def build(name, car):
     return "built %s, compiler said: %s" % (P, list(msgs) or "clean")
 
 
-build("BP_TrafficCar", True) + "\n" + build("BP_Crosser", False)
+"\n".join((build("BP_TrafficCar", True), build("BP_Cyclist", True, True), build("BP_Crosser", False)))

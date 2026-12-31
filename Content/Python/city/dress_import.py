@@ -88,7 +88,7 @@ q = clamp(q, .004, .996); return (float2(fmod(i, %d), floor(i / %d)) + q) / floa
     g.out(c, MP.MP_BASE_COLOR)
     g.out(g.n("Constant", r=rough), MP.MP_ROUGHNESS)
     if glow:
-        g.out(g.op("Multiply", s, g.scalar("Glow", glow), "RGB"), MP.MP_EMISSIVE_COLOR)
+        g.out(g.op("Multiply", g.op("Multiply", s, g.scalar("Glow", glow), "RGB"), g.n("CollectionParameter", collection=unreal.load_asset("/Game/City/Player/MPC_City"), parameter_name="Power")), MP.MP_EMISSIVE_COLOR)
     if masked:
         g.out(s, MP.MP_OPACITY_MASK, "A")
     return finish(m, masked)
@@ -143,7 +143,7 @@ for name, col in (("neon_red", (1, .06, .03)), ("neon_blue", (.08, .22, 1))):
     m = fresh("MC_" + name)
     g = G(m)
     g.out(g.n("Constant3Vector", constant=CR(.02, .02, .02, 1)), MP.MP_BASE_COLOR)
-    g.out(g.op("Multiply", g.n("Constant3Vector", constant=CR(*col, 1)), g.scalar("Glow", 7000.0)), MP.MP_EMISSIVE_COLOR)
+    g.out(g.op("Multiply", g.op("Multiply", g.n("Constant3Vector", constant=CR(*col, 1)), g.scalar("Glow", 7000.0)), g.n("CollectionParameter", collection=unreal.load_asset("/Game/City/Player/MPC_City"), parameter_name="Power")), MP.MP_EMISSIVE_COLOR)
     finish(m)
 
 NOISE = """struct NF {
@@ -220,6 +220,10 @@ rebase("asphalt", ground("M_Road", "asphalt_02", ROAD, (.31, .31, .315), .3))
 rebase("sidewalk", ground("M_Walk", "concrete_pavement", WALK, (.43, .42, .40), .4))
 await asyncio.sleep(0)
 
+def shared(g, name):
+    return g.n("CollectionParameter", collection=unreal.load_asset("/Game/City/Player/MPC_City"), parameter_name=name)
+
+
 def night(g):
     """0 by day, 1 at dusk: a number the walker sets for every material at once."""
     p = "/Game/City/Player/MPC_City"
@@ -252,12 +256,13 @@ else {
     float row = floor(H.z / 36), v = frac(H.z / 36); float col = floor(u / 11 + row * .37 + id), w = frac(u / 11 + row * .37 + id);
     float h = F.h(float2(floor(col / 3), row + id)), h2 = F.h(float2(col, row * 7 + 2)); float3 q = saturate(abs(frac(h + float3(0, .667, .333)) * 6 - 3) - 1);
     c = float3(.05, .05, .05); if (v < .07) c = float3(.45, .45, .43);
-    else if (v < .45 + .45 * h && w > .08 && w < .94 && h2 > .06) { c = lerp(float3(.42, .37, .30), q * float3(.62, .45, .34), .42) * (.22 + .55 * h2); if (v > .25 && v < .42) c = lerp(c, float3(.55, .53, .48), .45); }
+    else if (v < .45 + .45 * h && w > .08 && w < .94 && h2 > lerp(.06, 1.02, saturate(Co * 2.6 - .5)))      // the shelves empty as the city falls
+    { c = lerp(float3(.42, .37, .30), q * float3(.62, .45, .34), .42) * (.22 + .55 * h2); if (v > .25 && v < .42) c = lerp(c, float3(.55, .53, .48), .45); }
   } else if (!goods) { float2 g = float2(frac(u / 130), H.z); if (g.x > .25 && g.x < .7 && g.y > 140 && g.y < 200) c = lerp(float3(.10, .09, .08), float3(.32, .24, .17), F.h(float2(floor(u / 130), id))) * (.7 + .5 * F.n(H.xz / 14)); if (face == 0 && H.z < 110 && b > .4) c = float3(.16, .09, .05); }
 }
 float bulb = 0; { float3 L = float3(H.x, H.y, zt); float sp = frac(H.y / 190); if (face == 2 && sp > .4 && sp < .52 && frac(H.x / 260 + .2) < .62) bulb = 1; }
 float fall = .55 + .45 * saturate(H.z / 300); float3 warm = b > .55 ? float3(1, .78, .5) : float3(.93, 1, .98);
-float lit = e < .12 ? .12 : 1; float day = 1.1 * exp(H.y / 170) * (1 - N);
+float lit = (e < .12 ? .12 : 1) * lerp(.02, 1, Pw); float day = 1.1 * exp(H.y / 170) * (1 - N);
 return (c * (warm * fall * lit + day * float3(.8, .9, 1)) + bulb * lit * warm * 9) * lerp(1, .075, N);"""
 m = fresh("M_Shop")
 g = G(m)
@@ -266,7 +271,7 @@ g.link(g.n("WorldPosition"), pos)
 vec = g.n("Transform", transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_INSTANCE)
 g.link(g.n("CameraVectorWS"), vec)
 four = custom(g, "return float4(A, B, C, E);", CO.CMOT_FLOAT4, {"A": data(g, 1, -1.0), "B": data(g, 2, 4.4), "C": data(g, 3), "E": data(g, 4, 1.0)})
-room = custom(g, SHOP, CO.CMOT_FLOAT3, {"P": pos, "V": vec, "R": g.n("PerInstanceRandom"), "I": four, "N": night(g)})
+room = custom(g, SHOP, CO.CMOT_FLOAT3, {"P": pos, "V": vec, "R": g.n("PerInstanceRandom"), "I": four, "N": night(g), "Pw": shared(g, "Power"), "Co": shared(g, "Collapse")})
 g.out(g.n("Constant3Vector", constant=CR(.012, .013, .014, 1)), MP.MP_BASE_COLOR)
 g.out(g.op("Multiply", room, g.scalar("RoomLuminance", 230.0)), MP.MP_EMISSIVE_COLOR)
 g.out(g.scalar("Roughness", 0.05), MP.MP_ROUGHNESS)

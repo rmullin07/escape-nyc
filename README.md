@@ -13,13 +13,18 @@ Lower Manhattan at true scale, from the Manhattan Bridge up to about 55th Street
 
 - St Marks Place, 2nd Avenue and the blocks around them are being made more realistic first: made-up shop names, shop interiors, awnings, posters, graffiti, worn streets, new street trees, a dusk version, about 4,100 extra people, nearly full kerbs, cafe tables, and city buses that stop on 2nd Avenue. The other neighborhoods follow.
 
-There are no quests, driving, bridges or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
+- The East Village can fall apart in six stages, from a normal day to gangs holding the blocks. One number drives lights, people, traffic, shops, fires and barricades.
+- A few parked cars can be driven.
+
+There are no quests, bridges or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
 
 **The big city map is not stored here.** The scripts below rebuild it from open data. What opens straight away is the first version of one block, `/Game/Maps/StMarksPlace`.
 
 ## Playing the packaged build
 
-Double-click `Play Escape New York.bat` after step 6 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, Alt+F4 to quit.
+Double-click `Play Escape New York.bat` after step 8 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, Alt+F4 to quit.
+
+G next to one of the four drivable cars gets in and out: W A S D to drive, Space for the handbrake. C goes to the next stage of the collapse, 1 to 6 pick a stage, and V lets the city fall slowly by itself. For tests, start the game with `-stage=80` (percent) or `-fall`.
 
 ## Opening it
 
@@ -96,12 +101,27 @@ The streets named in `BUSY` in `plan_busy.py` and `traffic.py` get many more peo
 
 5. Cafe tables: `plan_tables.py <name>` outside Unreal, then `edit.ps1 -Area <name> -List tables_<name> -Only dress -Scripts "city\dress_import.py,city\city_level.py,city\sit_place.py"`. Run it again after `dress.py`.
 6. Buses: `make_bus.py` outside Unreal, then `bus_import.py` with `edit.ps1`, before `traffic_place.py`. `BUS` in `traffic.py` names the avenues that have them.
+7. Cyclists: `make_bike.py` outside Unreal, then `bike_import.py` and `traffic_blueprint.py` with `edit.ps1`, after `bus_import.py` and before `traffic_place.py`. `BIKES` in `traffic.py` names the avenues that have them.
+
+8. Shop visitors: `plan_visits.py <name>` outside Unreal, then `crowd_place.py` with `-Only visits`. The same plan chooses where the drivable cars stand.
 
 To test a smaller crowd, start the packaged game with `-crowd=50` (percent).
 
-### 6. A game you can run
+### 6. Detailed cars
 
-`Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. Judge speed on that build: the raw project pauses while it loads blocks.
+The better cars are light copies of Epic's free "City Sample Vehicles". They are not in this repository, and Epic's licence does not allow them to be. Add that item to the project yourself from [Fab](https://www.fab.com/) first.
+
+1. `sample_cars.py` builds the light copies, one vehicle at a time. It needs about 6 GB of free memory.
+2. `use_cars.py` outside Unreal makes the parked cars use them (`--back` undoes it). Then run `city_level.py` with `-Only props`, `traffic_place.py` in twelve shares, and `drive_car.py`.
+
+### 7. The fall of the city
+
+1. Outside Unreal: `make_collapse.py`, `make_sounds.py`, `draw_notes.ps1`, `plan_collapse.py <name>`.
+2. In Unreal, in this order: `shared_values.py`, `collapse_import.py`, `city_sound.py`, `collapse_blueprint.py`, `power.py`, `city_materials.py`, `dress_import.py`, `drive_car.py`, `walker_blueprint.py`, `collapse_place.py`.
+
+### 8. A game you can run
+
+`Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. `promote.ps1` then makes it the one the shortcut opens. Judge speed on that build: the raw project pauses while it loads blocks.
 
 ## Source assets
 
@@ -122,7 +142,8 @@ For the first block only, `Tools/prepare_block.py` turns the map data into `bloc
 - Map data © OpenStreetMap contributors, available under the [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright). This credit must also appear in the game. `SourceData/osm_stmarks.json` is an extract of that data, and `SourceData/block.json` is partly derived from it.
 - Building footprints and heights, PLUTO lots, curbs, ground levels and the 2015 Street Tree Census: [NYC Open Data](https://opendata.cityofnewyork.us/).
 - People, dogs and movement clips: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), copyright (c) 2020 Microsoft, MIT licence. The full licence text is in [CREDITS.md](CREDITS.md).
-- Cars: [Mint free 3D models](https://mint.gg/free-3d-models), CC0.
+- Cars: [Mint free 3D models](https://mint.gg/free-3d-models), CC0, and Epic's "City Sample Vehicles" in the packaged game only.
+- Sounds, tents, barricades and hand-lettered signs are made by scripts in `Tools/city`.
 - Models and surfaces listed above: [Poly Haven](https://polyhaven.com/), [CC0](https://polyhaven.com/license).
 
 People, dogs and cars are downloaded by the scripts and are not stored here. Dataset numbers and a link to each Poly Haven item are in [CREDITS.md](CREDITS.md).

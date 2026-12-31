@@ -7,9 +7,8 @@ MEL, EAL, MP = unreal.MaterialEditingLibrary, unreal.EditorAssetLibrary, unreal.
 tools, D = unreal.AssetToolsHelpers.get_asset_tools(), "/Game/City/Signals"
 CYCLE = 90.0
 mp = D + "/M_Signal"
-if EAL.does_asset_exist(mp):
-    EAL.delete_asset(mp)
-m = tools.create_asset("M_Signal", D, unreal.Material, unreal.MaterialFactoryNew())
+m = unreal.load_asset(mp) if EAL.does_asset_exist(mp) else tools.create_asset("M_Signal", D, unreal.Material, unreal.MaterialFactoryNew())
+MEL.delete_all_material_expressions(m)
 E = lambda c, y, **k: [e for e in [MEL.create_material_expression(m, getattr(unreal, "MaterialExpression" + c), -900, y)] if [e.set_editor_property(a, b) for a, b in k.items()] or True][0]
 t, col = E("Time", 0), E("VectorParameter", 200, parameter_name="Color", default_value=unreal.LinearColor(1, 0, 0, 1))
 span = {n: E("ScalarParameter", 350 + 90 * i, parameter_name=n, default_value=-1.0) for i, n in enumerate(("On", "Off", "BlinkOn", "BlinkOff"))}
@@ -25,7 +24,8 @@ MEL.connect_material_expressions(t, "", c, "T")
 for n, k in zip("ABCD", ("On", "Off", "BlinkOn", "BlinkOff")):
     MEL.connect_material_expressions(span[k], "", c, n)
 mul = lambda a, b: [e for e in [E("Multiply", 500)] if [MEL.connect_material_expressions(a, "", e, "A"), MEL.connect_material_expressions(b, "", e, "B")]][0]
-MEL.connect_material_property(mul(mul(col, c), glow), "", MP.MP_EMISSIVE_COLOR)
+grid = E("CollectionParameter", 850, collection=unreal.load_asset("/Game/City/Player/MPC_City"), parameter_name="Power")      # dark without power
+MEL.connect_material_property(mul(mul(mul(col, c), glow), grid), "", MP.MP_EMISSIVE_COLOR)
 MEL.connect_material_property(mul(col, E("Constant", 900, r=.06)), "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(E("Constant", 950, r=.25), "", MP.MP_ROUGHNESS)
 for f in ("used_with_nanite", "used_with_instanced_static_meshes"):
