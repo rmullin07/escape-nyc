@@ -159,7 +159,7 @@ for i, j in [] if ONLY == "dress" else job["cells"]:
             c = BFL.get_object(BFL.get_data(sds.add_new_subobject(par)[0]))
             c.set_mobility(unreal.ComponentMobility.STATIC)
             c.set_static_mesh(asset(mesh))
-            c.set_collision_profile_name("BlockAll" if name.startswith("car_") or name.startswith("sig_") or name in ("lamp", "hydrant") else "NoCollision")
+            c.set_collision_profile_name("BlockAll" if name.startswith("car_") or name.startswith(("sig_", "tree_")) or name in ("lamp", "hydrant") else "NoCollision")
             if name in CULL:
                 c.set_cull_distances(0, CULL[name])
             k, sc, up = e["unit"], e.get("scale", [1, 1, 1]), e.get("drop", 0)

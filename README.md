@@ -63,7 +63,7 @@ $py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.1
 1. Get the Poly Haven models and surfaces with `Tools\download_assets.ps1`. The two commands are under "Source assets" below.
 2. Outside Unreal, run `fetch_people.py`, `car_textures.py`, `split_cars.py` and `make_kit.py` from `Tools/city`.
 3. Open the editor and run these from `Content/Python/city`, in this order. `Tools\city\ue.ps1 -Scripts "city\first.py,city\second.py"` runs them for you.
-   - Surfaces and props: `city_materials.py`, `city_props.py`, `grass_material.py`, `street_kit.py`
+   - Surfaces and props: `city_materials.py`, `quiet_stone.py`, `city_props.py`, `grass_material.py`, `street_kit.py`
    - People and dogs: `people_import.py`, `people_props.py`, `people_anim.py`, `dog_walk.py`, `people_lods.py`
    - Cars: `car_import.py`, `car_split_import.py`, `car_tint.py`, `taxi_join.py`
    - Movement: `mover_blueprint.py`, `traffic_blueprint.py`
@@ -74,7 +74,7 @@ $py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.1
 
 1. `fetch_area.py <name> <south> <west> <north> <east>` downloads the map data. For an area with a `with` list, copy that list into `SourceData/areas/<name>/area.json`.
 2. Once, `fetch_shore.py` downloads the shoreline.
-3. Run in this order, each with `<name>`: `plan_area.py`, `plan_props.py`, `plan_streets.py`, `plan_people.py`, `make_ground.py`.
+3. Run in this order, each with `<name>`: `plan_area.py`, `plan_props.py`, `clear_walls.py` (once, for all areas), `plan_streets.py`, `plan_people.py`, `make_ground.py`.
 4. `build_batches.ps1 -Area <name> -Map EastVillage` puts the buildings into the map.
 5. `traffic.py <name>`, then `traffic_check.py <name> --drop`, then `traffic_check.py <name>`. The last one must say "no cars touch".
 6. `plan_drive.py` sets up a test drive. Then run `fill_area.ps1 -Area <name> -Refill <neighbours, newest first> -Only refill,people,traffic,drive`.
@@ -87,7 +87,7 @@ $py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.1
 ### 4. Making the streets look used
 
 1. Outside Unreal: `draw_signs.ps1`, `draw_plates.ps1`, `make_dress.py`, `make_trees.py`, `plan_parks.py <name>`, then `dress.py <name> pilot` or `dress.py <name> all`. The fonts named in [CREDITS.md](CREDITS.md) must be in `SourceAssets/fonts`.
-2. `edit.ps1 -Area <name> -List dress_<name> -Only dress` runs editor scripts on those squares. Give it `city_materials.py`, `dress_import.py`, `tree_import.py`, `people_look.py`, `walker_blueprint.py`, `city_look.py`, `lamp_lights.py` and `city_level.py` with `-Scripts`. Run `city_level.py` again with `-Only props` for the trees.
+2. `edit.ps1 -Area <name> -List dress_<name> -Only dress` runs editor scripts on those squares. Give it `city_materials.py`, `quiet_stone.py`, `dress_import.py`, `tree_import.py`, `tree_boxes.py`, `people_look.py`, `walker_blueprint.py`, `city_look.py`, `lamp_lights.py` and `city_level.py` with `-Scripts`. Run `city_level.py` again with `-Only props` for the trees.
 3. `spots.ps1 -Name <label>` photographs the packaged game from fixed places, for before and after pictures. `motion.ps1` takes several in a row, to check how people and cars move.
 
 ### 5. Busy streets
@@ -118,7 +118,7 @@ The better cars are light copies of Epic's free "City Sample Vehicles". They are
 ### 7. The fall of the city
 
 1. Outside Unreal: `make_collapse.py`, `make_sounds.py`, `draw_notes.ps1`, `plan_collapse.py <name>`.
-2. In Unreal, in this order: `shared_values.py`, `collapse_import.py`, `city_sound.py`, `collapse_blueprint.py`, `power.py`, `city_materials.py`, `dress_import.py`, `drive_car.py`, `walker_blueprint.py`, `collapse_place.py`.
+2. In Unreal, in this order: `shared_values.py`, `collapse_import.py`, `city_sound.py`, `collapse_blueprint.py`, `power.py`, `city_materials.py`, `quiet_stone.py`, `dress_import.py`, `drive_car.py`, `walker_blueprint.py`, `collapse_place.py`.
 
 ### 8. A game you can run
 

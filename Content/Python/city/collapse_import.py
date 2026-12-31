@@ -124,11 +124,11 @@ float tongue = F.f(float2(x * 3.1 + S * 5, y * 3.4 - t * 2.2)); float f = body *
 """
 fx("fire", FLAME + "return lerp(float3(1, .10, .008), lerp(float3(1, .32, .035), float3(1, .72, .30), saturate(f * 1.6 - .7)), saturate(f * 1.8)) * lerp(9000, 2600, Night) * saturate(f * 1.6);", FLAME + "return saturate(f * 1.5);", None, additive=True)
 SMOKE = """float2 u = float2((UV.x - .5) * 2, UV.y); float t = T * .035 + S * 17; float y = u.y;
-float lean = y * y * .42 * (S > .5 ? 1 : .7); float x = (u.x + .55 - lean * 2.3 - .22 * 0) ; float wide = .12 + .58 * pow(y, .8);
+float lean = y * y * .42 * (S > .5 ? 1 : .7); float x = (u.x + .55 - lean * 2.3 - .22 * 0) ; float wide = .13 + .60 * pow(y, .6);
 float n = F.f(float2(x * 2.3 + S * 7, y * 5.2 - t * 5)) * .62 + F.f(float2(x * 6 - t, y * 13 - t * 9)) * .38; float d = 1 - smoothstep(.25, 1, abs(x + (n - .5) * .5) / wide);
-float a = d * smoothstep(.18, .62, n + .22 * (1 - y)) * smoothstep(0, .02, y) * (1 - smoothstep(.55, 1, y));
+float a = d * smoothstep(.10, .48, n + .26 * (1 - y)) * smoothstep(0, .02, y) * (1 - smoothstep(.66, 1, y));
 """
-fx("smoke", SMOKE + "float lit = .55 + .75 * F.f(float2(x * 3.7 + .4, y * 8 - t * 5)); float3 c = lerp(float3(.030, .028, .027), float3(.115, .108, .104), y) * lit; float3 glow = float3(1, .30, .06) * exp(-y * 9) * lerp(.25, 1, Night); return c * lerp(5200, 26, Night) + glow * lerp(500, 150, Night);", SMOKE + "return saturate(pow(saturate(a), .62) * 1.12);", None)
+fx("smoke", SMOKE + "float lit = .55 + .75 * F.f(float2(x * 3.7 + .4, y * 8 - t * 5)); float3 c = lerp(float3(.014, .013, .012), float3(.058, .055, .054), y) * lit; float3 glow = float3(1, .30, .06) * exp(-y * 9) * lerp(.25, 1, Night); return c * lerp(5200, 26, Night) + glow * lerp(500, 150, Night);", SMOKE + "return saturate(pow(saturate(a), .5) * 1.15);", None)
 fx("candle", "float2 q = UV - float2(.5, .22); q.x *= .8; float k = .78 + .22 * F.n(float2(T * 5.3 + S * 40, S * 9)); return float3(1, .46, .13) * exp(-dot(q, q) * 9) * k * 130 * Night;", "return 1;", None, facing=False, additive=True)
 fx("blaze", "float t = T * 1.4 + S * 23; float2 p = UV * float2(3, 2.4); float n = F.f(float2(p.x, p.y - t * 1.6)) * .65 + F.f(float2(p.x * 2.6 + 4, p.y * 2 - t * 3)) * .35; float f = smoothstep(.22 + UV.y * .34, .75, n); return lerp(float3(.9, .10, .01), float3(1, .55, .14), f) * f * lerp(8000, 1900, Night);", "return 1;", None, facing=False, additive=True)
 # soot licking up the wall above a burnt window
