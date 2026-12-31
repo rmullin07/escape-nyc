@@ -153,3 +153,16 @@ One number, `Collapse` in `MPC_City`, 0 (normal) to 1 (collapsed), changes the s
 - Smoke, fires and sky: placed switched off, turned on above their own threshold.
 
 Rule for new work: read the shared values, never bake in "normal".
+
+### Packaged versions of 2026-12-31 (2560 x 1080, drive along St Marks Place and 2nd Avenue, after the first 5 s)
+
+| Version | Day | Dusk | Fire stage | Last stage | What changed |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 54.8 / 40.6 | 53.7 / 39.8 | 56.4 / 45.2 | not measured | detailed cars, shop visitors, six stages |
+| 2 | not noted | 53.9 / 42.2 | 55.7 / 44.1 | 57.0 / 44.4 | pieces of the collapse wake up at different moments |
+| 3 | 55.8 / 47.7 | 55.6 / 46.0 | 56.6 / 47.8 | 56.8 / 49.0 | unseen routes no longer drawn; new cars and shop fronts in the other five neighborhoods |
+| 4 | 56.0 / 47.9 | 55.5 / 45.4 | 56.7 / 48.6 | 57.2 / 48.8 | car stops at walls, trees and cars; calmer stone; thicker smoke |
+
+Average fps / slowest 1%. No pause over 50 ms from version 2 on. Only the St Marks and 2nd Avenue drive was timed: the other neighborhoods were photographed, not measured.
+
+Known: people look average up close; window frames repeat; moving cars do not react to the player; the collapse exists on St Marks Place and 2nd Avenue only.
