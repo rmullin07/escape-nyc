@@ -112,7 +112,7 @@ Round 6 at half and quarter crowd still dipped to 22.9 and 24.3 fps: the dips ca
 
 Kerbs in the other neighborhoods are probably too empty as well: the simplified kerb lines make the road check reject good parking places. `plan_busy.py` measures from the middle of the road instead; use it for the rollout.
 
-People step around the player (`step_aside.py`, round 10: 57.6 fps average, 46.6 in the slowest 1% by day). Moving cars do not react to the player yet.
+People step around the player and each other (`avoid.py`, see "People" below; the first version only knew the player). Moving cars do not react to the player yet.
 
 Cafe tables (71, with 81 people sitting) and 8 city buses with 7 stops each are in. With them, after far people and cars were made to update less often: 57.4 fps average and 48.1 in the slowest 1% by day, 57.9 and 46.7 at dusk (dusk crowd 70%).
 
@@ -184,7 +184,7 @@ A pizza place, a pharmacy, a grocery and an apartment lobby with stairs to a sec
 
 ### Known in the rooms
 
-People inside have no collision: you can walk through them. Driving a car in front of traffic is not tested, and the horn was never listened to.
+Driving a car in front of traffic is not tested, and the horn was never listened to.
 
 ### Learned
 
@@ -192,3 +192,9 @@ People inside have no collision: you can walk through them. Driving a car in fro
 - The white light after a jump to a late stage is old daylight in Lumen's memory. It fades by itself after some seconds. Wait before taking pictures (`spots.ps1 -Wait 2600`).
 - `BugItGo` leaves the player a ghost: send `Walk` afterwards or every wall test is void.
 - Packaging: many new materials start many shader compilers, and Windows then grows its page file by over 1 GB. `package.ps1` allows two at a time.
+
+### Landmarks (31 December, modelled and checked in drawings only, not yet in the map)
+
+- Empire State, One World Trade Center, Chrysler, Flatiron, Woolworth, 30 Rockefeller Plaza, MetLife, One Vanderbilt, 432 Park Avenue, Central Park Tower, 10 and 30 Hudson Yards; Brooklyn, Manhattan and Williamsburg Bridges; Statue of Liberty. All own models, about 0.6 million triangles together. Skyline 85,000 triangles.
+- The city's data lists MetLife and 10 Hudson Yards only by their bases (48 and 45 m). Check a landmark's plot against OpenStreetMap before clearing it: 15 Hudson Yards was taken for its neighbour once.
+- The Empire State stood in a hole of the walkable map. New area `midtown_east` (77 new squares) closes it, up to Grand Central and the Chrysler Building. Planned, not built.

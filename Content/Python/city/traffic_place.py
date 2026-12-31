@@ -10,8 +10,10 @@ import unreal
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 job = json.load(open(ROOT + "Saved/city.json"))
 PART, PARTS = job.get("part", [0, 1])                # shares of the cars, each in a fresh editor: all at once fills the memory
-of = lambda label: int(label.split()[1].split("-")[0]) % PARTS == PART
 d = json.load(open(ROOT + "SourceData/areas/%s/traffic.json" % job["area"]))
+FROM = d.get("riders", 0) if job.get("only") == "riders" else 0      # only the cyclists of the side streets
+mine = lambda li: li % PARTS == PART and li >= FROM
+of = lambda label: mine(int(label.split()[1].split("-")[0]))
 props = json.load(open(ROOT + "Saved/city_props.json"))
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 wp = unreal.WorldPartitionBlueprintLibrary
@@ -63,7 +65,7 @@ for p in sorted(unreal.EditorAssetLibrary.list_assets("/Game/People", True)):
 rider = unreal.EditorAssetLibrary.load_blueprint_class("/Game/City/BP_Cyclist")
 C, st = d["cycle"], d["step"]
 for li, l in enumerate(d["lanes"]):
-    if li % PARTS != PART:
+    if not mine(li):
         continue
     pts = [unreal.Vector(x * 100, y * 100, z * 100) for x, y, z in l["points"]]
     bike = l["kind"] == "bike"

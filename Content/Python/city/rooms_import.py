@@ -22,15 +22,16 @@ REC = ROOT + "Saved/rooms_imported.json"
 seen = json.load(open(REC)) if os.path.exists(REC) else {}
 md5 = lambda f: hashlib.md5(open(f, "rb").read()).hexdigest()
 N_ = lambda g, n: g.n("CollectionParameter", collection=unreal.load_asset("/Game/City/Player/MPC_City"), parameter_name=n)
-if seen.get("T_Rooms") != md5(SRC + "Signs/T_Rooms.png"):
-    t = unreal.AssetImportTask()
-    for k, v in dict(filename=SRC + "Signs/T_Rooms.png", destination_path=DST, automated=True, replace_existing=True, save=True).items():
-        t.set_editor_property(k, v)
-    tools.import_asset_tasks([t])
-    seen["T_Rooms"] = md5(SRC + "Signs/T_Rooms.png")
+for sheet_ in ("T_Rooms", "T_Goods"):
+    if seen.get(sheet_) != md5(SRC + "Signs/%s.png" % sheet_):
+        t = unreal.AssetImportTask()
+        for k, v in dict(filename=SRC + "Signs/%s.png" % sheet_, destination_path=DST, automated=True, replace_existing=True, save=True).items():
+            t.set_editor_property(k, v)
+        tools.import_asset_tasks([t])
+        seen[sheet_] = md5(SRC + "Signs/%s.png" % sheet_)
 
 
-def mat(name, colour, rough, metal=0.0, glow=None, normal=None, wear=.35, spec=None):
+def mat(name, colour, rough, metal=0.0, glow=None, normal=None, wear=.12, spec=None):
     """A surface drawn by a few lines of shader. UV is in metres on plain faces."""
     m = fresh("MC_" + name)
     g = G(m)
@@ -66,13 +67,13 @@ mat("room_red", "return float3(.36, .025, .02);", .3)
 mat("room_white", "return float3(.62, .61, .57);", .36)
 mat("room_wax", "return float3(.72, .64, .47);", .4)
 mat("room_shelf", "return float3(.47, .45, .39);", .42)
-mat("room_tag", "float2 q = frac(UV * float2(9, 1)); float p = step(.12, q.x) * step(q.x, .62); return lerp(float3(.36, .34, .30), lerp(float3(.8, .79, .7), float3(.75, .56, .06), step(.8, F.h(floor(UV * float2(9, 1))))), p);", .5)
+mat("room_tag", "return float3(.66, .65, .61);", .3)              # the plastic strip the price tags sit in
 mat("room_wood", "float g = F.f(UV * float2(3, 26)); float r = F.f(UV * float2(9, 60)); return lerp(float3(.13, .055, .024), float3(.055, .022, .011), g) * (.8 + .5 * r);", .3)
 mat("room_counter", "float g = F.f(UV * float2(4, 34)); return lerp(float3(.30, .17, .085), float3(.17, .09, .045), g);", .3)
 mat("room_doorpaint", "return lerp(float3(.13, .035, .025), float3(.09, .026, .020), F.f(UV * 4));", .3, wear=.6)
 mat("steel", "return float3(.50, .50, .49) * (.88 + .2 * F.n(UV * float2(4, 420)));", .30, 1.0, wear=.05)
 mat("brass", "return float3(.52, .36, .13) * (.7 + .4 * F.f(UV * 14));", .34, 1.0, wear=.12)
-mat("room_ceiling", "float2 q = UV / .61; float2 e = abs(frac(q) - .5); float j = step(.478, max(e.x, e.y)); float h = F.h(floor(q)); float pit = step(.76, F.n(UV * 170)) * .45; float st = smoothstep(.62, .75, F.f(UV * .9 + 4)) * step(.8, h);"
+mat("room_ceiling", "float2 q = UV / .61; float2 e = abs(frac(q) - .5); float j = step(.478, max(e.x, e.y)); float h = F.h(floor(q)); float pit = step(.76, F.n(UV * 170)) * .45; float st = smoothstep(.66, .78, F.f(UV * .9 + 4)) * step(.96, h);"
     "return lerp(lerp(float3(.60, .59, .55) * (.93 + .1 * h) * (1 - pit * .5), float3(.33, .25, .15), st * .6), float3(.66, .65, .62), j);", .85, wear=.15)
 mat("room_panel", "return float3(1, .97, .90);", .4, glow=(2300.0, 190.0), wear=0)
 mat("room_cold", "return float3(.88, .96, 1);", .4, glow=(2600.0, 240.0), wear=0)
@@ -83,16 +84,27 @@ float3 cheese = lerp(float3(.62, .33, .075), float3(.70, .50, .20), n); cheese =
 if (frac(id * .5) < .1) { float2 g = p * 3.3; float2 c = floor(g) + .5 + (float2(F.h(floor(g) + id), F.h(floor(g) + 5 + id)) - .5) * .5; float d = length(g - c); if (d < .34 && r < .82) cheese = lerp(float3(.30, .035, .02), float3(.15, .015, .012), smoothstep(.2, .34, d)) * (.8 + .4 * f); }
 float crust = smoothstep(.84, .90, r + (n - .5) * .06); float3 bread = lerp(float3(.50, .27, .09), float3(.16, .07, .025), smoothstep(.45, .75, F.f(float2(a * 4, r * 5) + id))); float cut = smoothstep(.016, .006, abs(sin(a * 4)) * r * .25);
 return lerp(lerp(cheese, bread, crust), float3(.12, .045, .02), cut * .8);""", .38, wear=0)
-GOODS = """float id = floor(UV.x); float2 q = float2(frac(UV.x), saturate(UV.y)); float a = F.h(float2(id, 3.1)), b = F.h(float2(id, 9.7)), c = F.h(float2(id, 17.3)), d = F.h(float2(id, 29.9));
-float3 T[10] = { float3(.62, .60, .55), float3(.45, .025, .02), float3(.03, .10, .36), float3(.60, .36, .02), float3(.03, .22, .09), float3(.60, .59, .56), float3(.36, .10, .02), float3(.10, .30, .42), float3(.24, .04, .20), float3(.05, .05, .055) };
-float3 base = T[(int)(a * 9.99)], two = T[(int)(b * 9.99)]; if (abs(a - b) < .12) two = float3(.66, .64, .58); float3 col = base;
-float lo = .18 + .3 * c, hi = lo + .22 + .2 * d; float band = step(lo, q.y) * step(q.y, hi); if (d < .35) band = 1 - smoothstep(.27, .29, length((q - float2(.5, .55)) * float2(1, 1.2))); col = lerp(col, two, band);
-float2 t = float2(q.x * 7 + id, (q.y - lo) / .13); float word = step(.12, q.x) * step(q.x, .88) * step(.25, frac(t.y)) * step(frac(t.y), .75) * step(.35, F.n(float2(t.x * 2.3, floor(t.y) * 7 + id))) * step(lo + .04, q.y) * step(q.y, lo + .17);
-col = lerp(col, dot(two, 1) > .9 ? base * .5 : float3(.72, .71, .66), word); float fine = step(.8, q.y) * step(.5, F.n(float2(q.x * 26, floor(q.y * 34) * 3 + id))) * step(.1, q.x) * step(q.x, .8); col = lerp(col, dot(base, 1) > .9 ? float3(.1, .1, .1) : float3(.6, .6, .55), fine * .7);
-"""
-mat("goods", GOODS + "return col;", .36, wear=.12)
-# what lies on the floor after the looting: trodden on, dusty, half of it plain cardboard
-mat("goods_old", GOODS + "float n = F.f(UV * 5 + id); col = lerp(dot(col, float3(.3, .6, .1)), col, .5); col = lerp(col, float3(.27, .19, .115), step(.5, c)); return lerp(col, float3(.16, .145, .12), saturate(n * 1.1 - .1)) * .7;", .7, wear=.5)
+for name, rough, metal, spec in (("goods", ".52", 0.0, .4), ("goods_shiny", ".20", 0.0, .5), ("goods_metal", ".30", .75, .5), ("goods_glow", ".25", 0.0, .5), ("goods_old", ".8", 0.0, .3)):
+    m = fresh("MC_" + name)                           # printed packs (draw_goods.ps1); what lies on the floor after the looting is trodden on
+    g = G(m)
+    s = g.sample("Labels", unreal.load_asset(DST + "/T_Goods"), g.n("TextureCoordinate"), ST.SAMPLERTYPE_COLOR)
+    P = {"UV": g.n("TextureCoordinate"), "W": g.n("WorldPosition"), "C": (s, "RGB")}
+    old = "float n = F.f(W.xy * .05); C = lerp(dot(C, float3(.3, .6, .1)), C, .55); return lerp(C, float3(.16, .145, .12), saturate(n * 1.1 - .1)) * .7;"
+    g.out(custom(g, NOISE + (old if name == "goods_old" else "return C * .82;"), F3, P), MP.MP_BASE_COLOR)      # print is never as bright as the drawing
+    g.out(custom(g, NOISE + "return saturate(%s + (F.n(W.xy * .35 + W.z * .3) - .5) * .1);" % rough, F1, {"W": g.n("WorldPosition")}), MP.MP_ROUGHNESS)
+    g.out(g.n("Constant", r=metal), MP.MP_METALLIC)
+    g.out(g.n("Constant", r=spec), MP.MP_SPECULAR)
+    if name == "goods_glow":
+        g.out(custom(g, "return C * lerp(420, 34, saturate(Night)) * Power;", F3, {"C": (s, "RGB"), "Night": N_(g, "Night"), "Power": N_(g, "Power")}), MP.MP_EMISSIVE_COLOR)
+    finish(m)
+mat("plastic", "return float3(.028, .028, .030);", .34, wear=.05)
+mat("deli_bread", "float n = F.f(W.xy * .22 + W.z * .3); return lerp(float3(.44, .22, .075), float3(.22, .085, .025), smoothstep(.35, .7, n)) * lerp(.8, 1.15, F.n(W.xy * 2.4));", .55, wear=0)
+mat("deli_meat", "float n = F.f(UV * 38); return lerp(float3(.50, .17, .13), float3(.62, .42, .34), smoothstep(.55, .68, n));", .3, wear=0)
+mat("deli_rind", "return lerp(float3(.34, .10, .055), float3(.20, .05, .03), F.f(W.xy * .16 + W.z * .2));", .32, wear=0)
+mat("deli_cheese", "return float3(.66, .37, .055) * (.92 + .14 * F.f(W.xy * .2));", .38, wear=0)
+mat("deli_white", "return float3(.68, .62, .44) * (.94 + .1 * F.f(W.xy * .2));", .38, wear=0)
+mat("deli_green", "float n = F.n(W.xy * 1.3 + W.z); float k = F.h(floor(W.xy * .7)); return k > .82 ? float3(.42, .035, .02) : lerp(float3(.05, .13, .02), float3(.17, .27, .05), n);", .3, wear=0)
+mat("deli_slaw", "float n = F.n(W.xy * 1.5 + W.z); float k = F.h(floor(W.xy * .8)); return k > .8 ? float3(.52, .20, .03) : lerp(float3(.45, .42, .26), float3(.66, .63, .48), n);", .35, wear=0)
 
 m = fresh("MC_room_pics")
 g = G(m)
@@ -116,9 +128,10 @@ m.set_editor_property("used_with_instanced_static_meshes", True)
 MEL.recompile_material(m)
 EAL.save_loaded_asset(m)
 
+LOOK = 2                                              # raise it when a material gets a new name, so that every mesh finds it
 mgr, unknown, new = unreal.InterchangeManager.get_interchange_manager_scripted(), set(), 0
 for f in sorted(os.listdir(SRC + "Rooms")):
-    if not f.endswith(".obj") or seen.get(f) == md5(SRC + "Rooms/" + f) and not (f.endswith("_mess.obj") and "old" not in seen) and EAL.does_asset_exist(F + "/" + f[:-4]):
+    if not f.endswith(".obj") or seen.get(f) == md5(SRC + "Rooms/" + f) and seen.get("look") == LOOK and EAL.does_asset_exist(F + "/" + f[:-4]):
         continue
     see = f.endswith("_glass.obj") or "door_" in f    # see-through faces cannot be Nanite
     pipe = unreal.InterchangeGenericAssetsPipeline()
@@ -133,7 +146,7 @@ for f in sorted(os.listdir(SRC + "Rooms")):
     slots = list(s.static_materials)
     for q in slots:
         k = str(q.material_slot_name)
-        k = "goods_old" if k == "goods" and f.endswith("_mess.obj") else k
+        k = "goods_old" if k.startswith("goods") and f.endswith("_mess.obj") else k
         x = next((unreal.load_asset(D + p + k) for p in ("/MC_", "/MI_") if EAL.does_asset_exist(D + p + k)), None)
         q.set_editor_property("material_interface", x) if x else unknown.add(k)
     s.set_editor_property("static_materials", slots)
@@ -141,7 +154,7 @@ for f in sorted(os.listdir(SRC + "Rooms")):
     EAL.save_loaded_asset(s)
     seen[f] = md5(SRC + "Rooms/" + f)
     new += 1
-seen["old"] = 1
+seen["look"] = LOOK
 json.dump(seen, open(REC, "w"))
 
 # a lamp of the grid: bright by day, soft at dusk, dark when the power is gone
@@ -181,7 +194,7 @@ k.fn("turn", KM + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=k.get("Angle"))
 k.do("swing", "SceneComponent.K2_SetRelativeRotation", self=k.get("Leaf"), NewRotation="turn")
 k.done()
 bad = {}
-for n in ("goods", "pane", "room_pie", "room_hex", "room_vinyl", "room_ceiling", "room_panel", "room_pics", "room_tag", "steel"):
+for n in ("goods", "goods_shiny", "goods_metal", "goods_glow", "deli_meat", "deli_green", "plastic", "pane", "room_pie", "room_hex", "room_vinyl", "room_ceiling", "room_panel", "room_pics", "room_tag", "steel"):
     e = [str(v) for v in MEL.get_material_compile_errors(unreal.load_asset(D + "/MC_" + n))] if hasattr(MEL, "get_material_compile_errors") else []
     if e:
         bad[n] = e[:2]

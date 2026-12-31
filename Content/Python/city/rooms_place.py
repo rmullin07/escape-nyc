@@ -82,6 +82,16 @@ for x, y, z, yaw, kind in plan["doors"]:
     a.get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(unreal.load_asset("/Game/City/Rooms/SM_Room_door_" + kind))
     n["doors"] += 1
 exec(code[code.index("bodies = {"):code.index("for i, (what,")])    # the same people and poses as in the street
+met = set()
+
+
+def fresh_face(rnd, g):
+    """Nobody in the rooms looks like somebody else there."""
+    b = rnd.choice([q for q in bodies[g] if q not in met] or bodies[g])
+    met.add(b)
+    return b
+
+
 for i, (what, x, y, z, yaw, since, till) in enumerate(plan["folk"]):
     rnd = random.Random(i * 7919 + 71)
     g = rnd.choice("mf")
@@ -89,7 +99,7 @@ for i, (what, x, y, z, yaw, since, till) in enumerate(plan["folk"]):
     tidy(a, "person %d" % i)
     clip = "/Game/People/Street/%s_ground_sit_%s" % (g, rnd.choice("ab")) if what == "sit" else "/Game/People/Anim/{0}_{1}/{0}_{1}_max".format(g, rnd.choice(("idle_neutral_01", "idle_neutral_02", "idle_waiting_01")))
     s = unreal.load_asset(clip)
-    for k, v in dict(From=float(since), To=float(till), Body=unreal.load_asset(rnd.choice(bodies[g])), Clip=s, ClipAt=rnd.uniform(0, s.get_play_length() * .9)).items():
+    for k, v in dict(From=float(since), To=float(till), Body=unreal.load_asset(fresh_face(rnd, g)), Clip=s, ClipAt=rnd.uniform(0, s.get_play_length() * .9)).items():
         a.set_editor_property(k, v)
     n["people"] += 1
 "rooms in the map: %s, replaced %d | saved %s" % (n, gone, unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True))

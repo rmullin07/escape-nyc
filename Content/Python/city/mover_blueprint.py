@@ -10,7 +10,9 @@ import sys
 import unreal
 
 sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Python", "city"))
-import step_aside
+import importlib
+import avoid
+importlib.reload(avoid)
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
 P = "/Game/City/BP_StreetMover"
@@ -39,7 +41,7 @@ spline.set_editor_property("visible", False)          # an unseen path still cos
 mh, mover = add(unreal.SceneComponent, "Mover", rh)
 for c in (root, spline, mover):
     c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-for name in ("Person", "Dog"):
+for name in ("Person", "Mate", "Dog"):
     h, c = add(unreal.SkeletalMeshComponent, name, mh)
     c.set_collision_profile_name("NoCollision")
     c.set_editor_property("enable_update_rate_optimizations", True)
@@ -48,12 +50,14 @@ for name in ("Person", "Dog"):
 h, c = add(unreal.StaticMeshComponent, "Extra", mh)
 c.set_collision_profile_name("NoCollision")
 c.set_editor_property("ld_max_draw_distance", 4000.0)
-for n, k in (("Person", (0, 0, 0)), ("Dog", (55, 45, 0))):
+avoid.bodies(add, mh, ("Block", "Block2"))
+for n, k in (("Person", (0, 0, 0)), ("Mate", (0, 0, 0)), ("Dog", (55, 45, 0))):
     c = next(BFL.get_object(BFL.get_data(h)) for h in sds.k2_gather_subobject_data_for_blueprint(bp) if str(BFL.get_variable_name(BFL.get_data(h))) == n)
     c.set_editor_property("relative_location", unreal.Vector(*k))
     c.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))
 VARS = {"Rank": "Float", "Speed": "Float", "Start": "Float", "Points": "Array of Vector Structure", "Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float",
-        "DogBody": "SkeletalMesh Object Reference", "DogClip": "AnimSequence Object Reference", "DogRate": "Float", "ExtraMesh": "StaticMesh Object Reference", "ExtraPlace": "Transform"}
+        "DogBody": "SkeletalMesh Object Reference", "DogClip": "AnimSequence Object Reference", "DogRate": "Float", "ExtraMesh": "StaticMesh Object Reference", "ExtraPlace": "Transform",
+        "Blend": "BlendSpace Object Reference", "MateBody": "SkeletalMesh Object Reference", "MateBlend": "BlendSpace Object Reference", "MateAt": "Float", "MateRate": "Float", "DogBlend": "BlendSpace Object Reference"}
 
 
 def has(v):
@@ -68,7 +72,7 @@ for v, k in VARS.items():
     if not has(v):
         BT.add_variable(bp, v, k)
     unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
-step_aside.prepare(bp, has)
+avoid.prepare(bp, has)
 BT.compile_blueprint(bp)
 g = BT.get_graph(bp, "EventGraph")
 for q in BT.find_nodes(g, "") if old else []:
@@ -77,7 +81,7 @@ made = {}
 
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
-         "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
+         "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeLocation": "SceneComponent", "K2_SetRelativeTransform": "SceneComponent",
          "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "SetComponentTickInterval": "ActorComponent", "IsValid": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
@@ -113,7 +117,11 @@ node("mod", "Percent_FloatFloat", "Percent_FloatFloat", 650, 300)
 node("at", "GetTransformAtDistanceAlongSpline", "GetTransformAtDistanceAlongSpline", 850, 300)
 node("mover", "Mover", "get self.Mover", 850, 560)
 node("set", "SetWorldTransform", "K2_SetWorldTransform", 1200, 0)
-wire("time", "ReturnValue", "mul", "A")
+node("clock", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 150, 100)        # whoever had to wait is behind the clock
+node("lag", "Lag", "get self.Lag", 0, 120)
+wire("time", "ReturnValue", "clock", "A")
+wire("lag", "Lag", "clock", "B")
+wire("clock", "ReturnValue", "mul", "A")
 wire("speed", "Speed", "mul", "B")
 wire("mul", "ReturnValue", "add", "A")
 wire("start", "Start", "add", "B")
@@ -170,13 +178,19 @@ wire("isfar", "ReturnValue", "away", "A")
 wire("gone", "ReturnValue", "away", "B")
 wire("away", "ReturnValue", "rest", "bPickA")
 wire("rest", "ReturnValue", "slow", "TickInterval")
-step_aside.join(g, made, pin, wire, "mover")
+avoid.join(g, made, pin, wire, "mover", (("Person", "Blend", "ClipRate"), ("Mate", "MateBlend", "MateRate"), ("Dog", "DogBlend", "DogRate")), ("Block", "Block2"))
 wire("away", "ReturnValue", "near", "A")
 node("dogbody", "DogBody", "get self.DogBody", 2600, 500)
 wire("dogbody", "DogBody", "dog", "Object")
 wire("near", "ReturnValue", "both", "A")
 wire("dog", "ReturnValue", "both", "B")
-for i, (n, src, prev) in enumerate((("Person", "near", "slow"), ("Dog", "both", "calm0"))):
+node("matebody", "MateBody", "get self.MateBody", 2600, 700)
+node("mate", "IsValid", "IsValid", 2800, 700)
+node("both2", "BooleanAND", "BooleanAND", 3000, 700)
+wire("matebody", "MateBody", "mate", "Object")
+wire("near", "ReturnValue", "both2", "A")
+wire("mate", "ReturnValue", "both2", "B")
+for i, (n, src, prev) in enumerate((("Person", "near", "slow"), ("Dog", "both", "calm0"), ("Mate", "both2", "calm1"))):
     k = "calm%d" % i
     node(k, "SetComponentTickEnabled", "SetComponentTickEnabled", 2000 + 400 * i, 0)
     node(k + "c", n, "get self." + n, 2000 + 400 * i, 600)
@@ -184,21 +198,38 @@ for i, (n, src, prev) in enumerate((("Person", "near", "slow"), ("Dog", "both", 
     wire(src, "ReturnValue", k, "bEnabled")
     wire(prev, "then", k, "execute")
 # the pose of someone far away needs no more turns than their steps
-node("pace", "SetComponentTickInterval", "SetComponentTickInterval", 2400, 0)
-node("pacec", "Person", "get self.Person", 2400, 600)
-wire("pacec", "Person", "pace", "self")
-wire("ease", "ReturnValue", "pace", "TickInterval")
-wire("calm1", "then", "pace", "execute")
+for i, n in enumerate(("Person", "Mate")):
+    k = "pace%d" % i
+    node(k, "SetComponentTickInterval", "SetComponentTickInterval", 3200 + 300 * i, 0)
+    node(k + "c", n, "get self." + n, 3200 + 300 * i, 600)
+    wire(k + "c", n, k, "self")
+    wire("ease", "ReturnValue", k, "TickInterval")
+    wire("pace0" if i else "calm2", "then", k, "execute")
 made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 800))
-last, x = "begin", 300
+last, x, loose = "begin", 300, []
+# the second of two, or the dog, is twice Mid to the right
+node("mid", "Mid", "get self.Mid", 0, 1500)
+node("mid2", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 200, 1500)
+wire("mid", "Mid", "mid2", "A")
+BT.set_pin_value(pin("mid2", "B", False), "2.0")
+for k, z in (("matespot", "0.0"), ("blockspot", "88.0")):
+    node(k, "MakeVector", "MakeVector", 400, 1500)
+    wire("mid2", "ReturnValue", k, "Y")
+    BT.set_pin_value(pin(k, "Z", False), z)
 # function, component, {input pin: variable or literal}
 for i, (fn, comp, pins) in enumerate((
         ("SetSplinePoints", "Route", {"Points": "Points", "CoordinateSpace": "=World"}),
         ("SetClosedLoop", "Route", {"InClosedLoop": "=true"}),
         ("SetSkinnedAssetAndUpdate", "Person", {"NewMesh": "Body"}),
         ("OverrideAnimationData", "Person", {"InAnimToPlay": "Clip", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}),
+        ("OverrideAnimationData", "Person", {"InAnimToPlay": "?Blend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}),
+        ("SetSkinnedAssetAndUpdate", "Mate", {"NewMesh": "MateBody"}),
+        ("K2_SetRelativeLocation", "Mate", {"NewLocation": "@matespot"}),
+        ("K2_SetRelativeLocation", "Block2", {"NewLocation": "@blockspot"}),
+        ("OverrideAnimationData", "Mate", {"InAnimToPlay": "?MateBlend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "MateAt", "PlayRate": "MateRate"}),
         ("SetSkinnedAssetAndUpdate", "Dog", {"NewMesh": "DogBody"}),
         ("OverrideAnimationData", "Dog", {"InAnimToPlay": "DogClip", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "DogRate"}),
+        ("OverrideAnimationData", "Dog", {"InAnimToPlay": "?DogBlend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "DogRate"}),
         ("SetStaticMesh", "Extra", {"NewMesh": "ExtraMesh"}),
         ("K2_SetRelativeTransform", "Extra", {"NewTransform": "ExtraPlace"}))):
     k = "b%d" % i
@@ -208,10 +239,24 @@ for i, (fn, comp, pins) in enumerate((
     for j, (pn, val) in enumerate(pins.items()):
         if val.startswith("="):
             BT.set_pin_value(pin(k, pn, False), val[1:])
+        elif val.startswith("@"):
+            wire(val[1:], "ReturnValue", k, pn)
         else:
+            ask = val.startswith("?")                # only if there is one
+            val = val.strip("?")
             node(k + pn, val, "get self." + val, x - 200, 1080 + 80 * j)
             wire(k + pn, val, k, pn)
-    wire(last, "then", k, "execute")
+            if ask:
+                node(k + "ok", "IsValid", "IsValid", x - 200, 1400)
+                wire(k + pn, val, k + "ok", "Object")
+                made[k + "if"] = BT.create_node(g, "|IfThenElse", unreal.IntPoint(x - 100, 800))
+                wire(k + "ok", "ReturnValue", k + "if", "Condition")
+    for p in loose + ([last] if last else []):
+        wire(p, "then" if p == last else "else", k + "if" if k + "if" in made else k, "execute")
+    loose = []
+    if k + "if" in made:
+        wire(k + "if", "then", k, "execute")
+        loose = [k + "if"]
     last, x = k, x + 420
 msgs = [str(q) for q in BT.compile_blueprint(bp)]
 if msgs:

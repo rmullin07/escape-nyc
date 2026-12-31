@@ -47,10 +47,12 @@ class Mesh:
                         f.write("v %.2f %.2f %.2f\n" % (p[0] * 100, p[1] * 100, p[2] * 100))
                     for t in uv:
                         f.write("vt %.4f %.4f\n" % t)
-                    f.write("vn %.4f %.4f %.4f\n" % n)
-                    f.write("f " + " ".join("%d/%d/%d" % (i + k, i + k, self.nn) for k in range(len(pts))) + "\n")
+                    each = n if isinstance(n[0], tuple) else [n]      # one normal, or one for every corner of a round thing
+                    for q in each:
+                        f.write("vn %.4f %.4f %.4f\n" % tuple(q))
+                    f.write("f " + " ".join("%d/%d/%d" % (i + k, i + k, self.nn + (k if len(each) > 1 else 0)) for k in range(len(pts))) + "\n")
                     i += len(pts)
-                    self.nn += 1
+                    self.nn += len(each)
 
     nn = 1
 

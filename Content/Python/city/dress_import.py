@@ -177,9 +177,9 @@ float e = min(min(q.x, 1.52 - q.x), min(q.y, 1.52 - q.y)); c *= lerp(.42, 1, smo
 if (a > .72) { float2 dir = normalize(float2(b - .5, F.h(i + 2) - .5)); float d = abs(dot(q - .76, dir) + (F.n(p * 3.3) - .5) * .5); c *= lerp(.4, 1, smoothstep(.002, .008, d)); }
 for (int k = 0; k < 2; k++) {                       // trodden-in chewing gum
   float2 u = p / (k ? .31 : .47) + k * 5.3, j = floor(u); float h = F.h(j + 11);
-  if (h < .30) { float d = length((u - j - .2 - .6 * float2(F.h(j + 3), F.h(j + 6))) * (k ? .31 : .47)); c *= lerp(.5 + h * .6, 1, smoothstep(.010 + h * .03, .016 + h * .034, d)); } }
+  if (h < .44) { float d = length((u - j - .2 - .6 * float2(F.h(j + 3), F.h(j + 6))) * (k ? .31 : .47)); c *= lerp(.34 + h * .7, 1, smoothstep(.010 + h * .03, .016 + h * .034, d)); } }
 float st = F.f(p / 2.3 + 9); c *= 1 - .55 * smoothstep(.56, .8, st); c *= .86 + .28 * F.f(p / 8);
-float sp = smoothstep(.66, .7, F.f(p * 1.4 + 40)); c *= 1 - .3 * sp; r = lerp(r, .55, sp);
+float sp = smoothstep(.60, .78, F.f(p * 1.4 + 40)); c *= 1 - .22 * sp; r = max(r, .74);      // old spills: darker, never shinier, or a low sun turns them white
 return float4(c, saturate(r));"""
 
 

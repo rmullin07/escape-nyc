@@ -18,7 +18,6 @@ import plan_area as P
 from traffic import kind, lines
 
 BUSY = ("Saint Marks Place", "2nd Avenue")
-APART = 11.0                                         # metres between walkers in one lane when Crowd is 1
 
 
 class Near:
@@ -38,63 +37,164 @@ class Near:
         return any(math.hypot(x - u, y - v) < r for m in (-1, 0, 1) for n in (-1, 0, 1) for u, v in self.g.get((i + m, j + n), ()))
 
 
-def beside(pts, gap, off=.62):
-    """The path of someone who walks next to a person on this loop, closer where the pavement is tight."""
-    out = []
-    for i, p in enumerate(pts):
-        a, b = pts[i - 1], pts[(i + 1) % len(pts)]
-        w = math.dist(a[:2], b[:2]) or 1
-        n = (-(b[1] - a[1]) / w, (b[0] - a[0]) / w)
-        o = next((v for v in (off, .5, .4) if gap(p[0] + n[0] * v, p[1] + n[1] * v) > .2), .3)
-        out.append([round(p[0] + n[0] * o, 2), round(p[1] + n[1] * o, 2), p[2]])
-    return out
+OFF = [.8 + .15 * i for i in range(36)]               # how far from the kerb somebody may walk
 
 
-def people(a, z, gap, outer, routes, cells, own, cross):
-    rnd, near = random.Random(41), Near(a)
-    out = dict(walkers=[], routes=[], standing=[], crossers=[])
-    for r in routes:
-        if not any(near.at(p[0], p[1]) for p in r["points"]):
+def lane(r, gap, want, clear, others=()):
+    """The best line round a block: free of obstacles, near `want` metres from the kerb, smooth, and a given distance from other lines."""
+    seats = []
+    for k, (p, q) in enumerate(zip(r, r[1:] + r[:1])):
+        w = math.dist(p, q)
+        if w < 1:
             continue
-        k = max(2, int(r["length"] / APART))
-        out["routes"].append(dict(points=r["points"], length=r["length"]))
-        me = mate = len(out["routes"]) - 1
-        if r["dogs"]:                                # the lane towards the houses has room for two
-            q = beside(r["points"], gap)
-            out["routes"].append(dict(points=q, length=round(sum(math.dist(u[:2], v[:2]) for u, v in zip(q, q[1:] + q[:1])), 1)))
-            mate += 1
-        pace = round(rnd.uniform(1.15, 1.4), 3)
-        for i in range(k):
-            s, rank = ((i + rnd.uniform(-.36, .36)) / k) % 1, round(rnd.random(), 3)
-            two = mate != me and rnd.random() < .42
-            out["walkers"].append([me, round(s, 5), pace, rank])
-            if two:                                  # both lanes take the same time for a round, so the two stay together
-                out["walkers"].append([mate, round(s, 5), round(pace * out["routes"][mate]["length"] / r["length"], 4), rank])
-    here = []
+        t = ((q[0] - p[0]) / w, (q[1] - p[1]) / w)
+        n = max(1, int((w - 7) / 1.5) + 1) if w > 8.5 else 1
+        for i in range(n):
+            d = 3.5 + i * (w - 7) / max(1, n - 1) if n > 1 else w / 2
+            seats.append([(p[0] + t[0] * d - t[1] * o, p[1] + t[1] * d + t[0] * o) for o in OFF])
+    near = {}
+    for pts, room in others:
+        for u, v in dense(pts):
+            near.setdefault((math.floor(u / 2), math.floor(v / 2)), []).append((u, v, room))
 
-    def group(x, y, face, k):
-        """k people talking, or one alone."""
-        spots = [(x, y, face)] if k == 1 else [(x + math.cos(t) * .5, y + math.sin(t) * .5, math.degrees(t) + 90) for t in (face / 57.3 + 2 * math.pi * i / k + rnd.uniform(-.2, .2) for i in range(k))]
-        if any(math.hypot(x - u, y - v) < 2.2 for u, v in here) or any(gap(u, v) < .3 for u, v, _ in spots):
-            return
+    def price(x, y, o):
+        c = 30 * max(0, clear - gap(x, y)) + .3 * abs(o - want)
+        i, j = math.floor(x / 2), math.floor(y / 2)
+        for m in (-1, 0, 1):
+            for n in (-1, 0, 1):
+                for u, v, room in near.get((i + m, j + n), ()):
+                    s = room - math.hypot(x - u, y - v)
+                    if s > 0:
+                        c = max(c, 22 * s + .3 * abs(o - want))
+        return c
+    cost, back = None, []
+    for s in seats:
+        own = [price(x, y, o) for (x, y), o in zip(s, OFF)]
+        if cost is None:
+            cost = own
+            back.append([0] * len(OFF))
+            continue
+        new, frm = [], []
+        for i in range(len(OFF)):
+            b = min(((cost[m] + 1.1 * abs(m - i), m) for m in range(max(0, i - 3), min(len(OFF), i + 4))))
+            new.append(b[0] + own[i])
+            frm.append(b[1])
+        cost = new
+        back.append(frm)
+    i, line = min(range(len(OFF)), key=lambda m: cost[m]), []
+    for s, f in zip(seats[::-1], back[::-1]):
+        line.append(s[i])
+        i = f[i]
+    line.reverse()
+    for _ in range(2):
+        line = [((line[i - 1][0] + 2 * line[i][0] + line[(i + 1) % len(line)][0]) / 4, (line[i - 1][1] + 2 * line[i][1] + line[(i + 1) % len(line)][1]) / 4) for i in range(len(line))]
+    return line
+
+
+def dense(pts, step=.5):
+    for p, q in zip(pts, pts[1:] + pts[:1]):
+        n = max(1, int(math.dist(p, q) / step))
+        for i in range(n):
+            yield p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n
+
+
+def people(a, z, gap, blocks, cells, own, cross):
+    """Walkers are [lane, start, pace, rank, kind, sideways]; kinds: one, two (a couple), slow, fast, run, dog, stop (looks at things on the way)."""
+    from traffic import thin
+    rnd, near = random.Random(41), Near(a)
+    out = dict(walkers=[], routes=[], standing=[], groups=[], crossers=[])
+    loops, lines2 = [], []
+    for r, here in blocks:
+        if not any(near.at(p[0], p[1], 26) for p in r) and not any(near.at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 26) for p, q in zip(r, r[1:])):
+            if here or any(own(*p) for p in r):
+                loops.append(lane(r, gap, 3.0, .4))
+            continue
+        stroll = lane(r, gap, 3.0, .75)              # room for two side by side
+        kerb = lane(r, gap, 1.5, .42, [(stroll, 1.12)])
+        wall = lane(r, gap, 4.6, .42, [(stroll, 1.12), (kerb, .9)])
+        loops.append(stroll)
+        for pts, back, kind, apart in ((stroll, False, "stroll", 9.5), (kerb, True, "kerb", 11.0), (wall, True, "wall", 15.0)):
+            wide = sum(min(math.hypot(x - u, y - v) for u, v in dense(stroll, 1.5)) > .85 for x, y in pts[::4]) / len(pts[::4]) if kind != "stroll" else 1
+            lines2.append(pts)
+            if kind == "wall" and wide < .8:          # too narrow for a third line
+                lines2.pop()
+                continue
+            q = thin([(x, y, z(x, y)) for x, y in (pts[::-1] if back else pts) + (pts[-1:] if back else pts[:1])], .05)[:-1]
+            q = [p[:2] for p in q]
+            m = sum(math.dist(u, v) for u, v in zip(q, q[1:] + q[:1]))
+            c = (sum(p[0] for p in q) / len(q), sum(p[1] for p in q) / len(q))
+            if not own(*c):
+                continue
+            me = len(out["routes"])
+            out["routes"].append(dict(points=[[round(x, 2), round(y, 2), z(x, y)] for x, y in q], length=round(m, 1)))
+            k = max(2, int(m / apart))
+            base = {"stroll": 1.16, "kerb": 1.38, "wall": 1.3}[kind]
+            for i in range(k):
+                u, side = rnd.random(), rnd.uniform(-.1, .1)
+                if kind == "stroll":
+                    what = "two" if u < .40 else "slow" if u < .49 else "stop" if u < .60 else "dog" if u < .65 else "one"
+                    pace = base * rnd.uniform(.97, 1.03) if what != "slow" else rnd.uniform(.72, .86)
+                    side = 0 if what in ("two", "dog") else rnd.uniform(-.24, .24)
+                else:
+                    what = ("run" if u < .06 else "fast" if u < .22 else "one") if kind == "kerb" else "one"
+                    pace = rnd.uniform(2.6, 3.3) if what == "run" else rnd.uniform(1.6, 1.85) if what == "fast" else base * rnd.uniform(.96, 1.04)
+                out["walkers"].append([me, round(((i + rnd.uniform(-.3, .3)) / k) % 1, 5), round(pace, 3), round(rnd.random(), 3), what, round(side, 2)])
+    busy = {}
+    for l in lines2:
+        for u, v in dense(l, .4):
+            busy.setdefault((math.floor(u), math.floor(v)), []).append((u, v))
+    free = lambda x, y, room: not any(math.hypot(x - u, y - v) < room for m in (-1, 0, 1) for n in (-1, 0, 1) for u, v in busy.get((math.floor(x) + m, math.floor(y) + n), ()))
+    here, lights = [], [c for c in json.load(open(os.path.join(a.src, "crossings.json"))) if c["lit"]]
+
+    def queue(x, y):
+        """Is this where people wait for the light, or their way there?"""
+        for c in lights:
+            s, w = (x - c["c"][0]) * c["u"][0] + (y - c["c"][1]) * c["u"][1], -(x - c["c"][0]) * c["u"][1] + (y - c["c"][1]) * c["u"][0]
+            if abs(w) < 2.5 and abs(s) < c["r"][s > 0] + 4.2:
+                return True
+        return False
+
+    def group(x, y, face, k, solo):
+        """k people in a ring facing one another, or one alone. They keep off the lines people walk on."""
+        d = {1: 0, 2: .47, 3: .58, 4: .68}[k]
+        spots = [(x, y, face)] if k == 1 else [(x + math.cos(t) * d, y + math.sin(t) * d, math.degrees(t) + 180) for t in (face / 57.3 + 2 * math.pi * i / k + rnd.uniform(-.14, .14) for i in range(k))]
+        if queue(x, y) or any(math.hypot(x - u, y - v) < 2.6 for u, v in here) or any(gap(u, v) < .28 or not free(u, v, .72) for u, v, _ in spots):
+            return False
         here.append((x, y))
         rank = round(rnd.random(), 3)
-        for u, v, f in spots:
-            out["standing"].append([round(u, 2), round(v, 2), z(u, v), round((f + rnd.uniform(-14, 14)) % 360, 1), rank])
+        out["groups"].append(dict(rank=rank, seed=rnd.randrange(1000), solo=solo, folk=[[round(u, 2), round(v, 2), z(u, v), round((f + rnd.uniform(-9, 9)) % 360, 1)] for u, v, f in spots]))
+        return True
+
+    def search(x, y, reach, face, k, solo, tries=14):
+        return any(group(x + math.cos(t) * d, y + math.sin(t) * d, face if face is not None else rnd.uniform(0, 360), k, solo) for t, d in ((rnd.uniform(0, 6.283), reach * math.sqrt(rnd.random())) for _ in range(tries)))
     for c in cells.values():
         for q in c["parts"]:
-            if q[0] in ("shop_window", "shop_shutter") and near.at(q[2], q[3], 19) and rnd.random() < (.30 if q[0] == "shop_window" else .08):
-                w, d, s = math.radians(q[5]), rnd.uniform(.7, 1.0), rnd.uniform(-1, 1)
-                group(q[2] - math.sin(w) * d + math.cos(w) * s, q[3] + math.cos(w) * d + math.sin(w) * s, q[5] + rnd.uniform(-50, 50), rnd.choice((1, 1, 1, 2, 2, 3)))
+            if q[0] in ("shop_window", "shop_shutter", "stoop") and near.at(q[2], q[3], 19) and rnd.random() < {"shop_window": .42, "shop_shutter": .13, "stoop": .22}[q[0]]:
+                w, d, s = math.radians(q[5]), rnd.uniform(.45, .8), rnd.uniform(-1, 1)
+                k = rnd.choice((1, 1, 2, 2, 2, 3))
+                x, y = q[2] - math.sin(w) * d + math.cos(w) * s, q[3] + math.cos(w) * d + math.sin(w) * s
+                if k == 1:                           # looks at the window, or leans out of the way with a phone
+                    look = rnd.random() < .45 and q[0] == "shop_window"
+                    search(x, y, .5, q[5] - 90 + rnd.uniform(-12, 12) if look else q[5] + 90 + rnd.uniform(-50, 50), 1, "window" if look else rnd.choice(("text", "text", "phone", "wait", "drink")))
+                else:
+                    search(x - math.sin(w) * .4, y + math.cos(w) * .4, .8, None, k, "")
         for q in c.get("props", []):
-            if q[0] in ("ped_avenue", "ped_street") and near.at(q[1], q[2], 19) and rnd.random() < .5:
-                t = rnd.uniform(0, 6.283)
-                group(q[1] + math.cos(t) * 1.5, q[2] + math.sin(t) * 1.5, rnd.uniform(0, 360), rnd.choice((1, 2, 2, 3)))
-    cross(a, z, outer, out, rnd, own, 9, near)
+            if q[0] in ("ped_avenue", "ped_street") and near.at(q[1], q[2], 19):
+                for _ in range(2):                   # the wide corners
+                    if rnd.random() < .75:
+                        k = rnd.choice((1, 2, 2, 3, 3, 4))
+                        search(q[1], q[2], 3.6, None, k, rnd.choice(("wait", "phone", "text", "photo", "hail")) if k == 1 else "", 30)
+            elif q[0] in ("lamp", "tree_a", "tree_b") and near.at(q[1], q[2], 19) and rnd.random() < .12:
+                search(q[1], q[2], 1.3, None, rnd.choice((1, 1, 2)), rnd.choice(("text", "phone", "wait")))
+    for g in out["groups"]:
+        if len(g["folk"]) > 1:
+            g["solo"] = ""
+    cross(a, z, loops, out, rnd, own, 9, near)
     for c in out["crossers"]:
         c["rank"] = round(rnd.random(), 3)
     json.dump(out, open(os.path.join(a.src, "busy.json"), "w"), separators=(",", ":"))
-    print("busy: walkers %d on %d lanes, standing %d, crossing %d" % (len(out["walkers"]), len(out["routes"]), len(out["standing"]), len(out["crossers"])))
+    kinds = {k: sum(w[4] == k for w in out["walkers"]) for k in ("one", "two", "slow", "fast", "run", "dog", "stop")}
+    print("busy: walkers %d on %d lanes %s, groups %d with %d people, crossing %d" % (len(out["walkers"]), len(out["routes"]), kinds, len(out["groups"]), sum(len(g["folk"]) for g in out["groups"]), len(out["crossers"])))
 
 
 def park(a):

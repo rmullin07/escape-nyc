@@ -14,6 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import goods
 from meshlib import Mesh, UP, Wall
 from plan_streets import box, tube
 
@@ -53,66 +54,46 @@ def picture(m, k, c, n, w, h, mat="room_pics"):
     quad(m, mat, [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], [U(.004, .008), U(.996, .008), U(.996, .992), U(.004, .992)], (n[0], n[1], 0))
 
 
-def pack(m, k, x, d, z, w, t, h, n):
-    """A box of goods; the whole part of U says which product it is. n is the way its label looks."""
-    r = right(n)
-    P = lambda a, b, c: (x + r[0] * a * w / 2 + n[0] * b * t / 2, d + r[1] * a * w / 2 + n[1] * b * t / 2, z + c * h)
-    F = lambda a, b: (k + .02 + .96 * a, b)
-    e = [(k + .02, .5)] * 4
-    quad(m, "goods", [P(-1, 1, 0), P(1, 1, 0), P(1, 1, 1), P(-1, 1, 1)], [F(0, 0), F(1, 0), F(1, 1), F(0, 1)], (n[0], n[1], 0))
-    for s in (-1, 1):
-        quad(m, "goods", [P(s, -1, 0), P(s, 1, 0), P(s, 1, 1), P(s, -1, 1)], e, (r[0] * s, r[1] * s, 0))
-    quad(m, "goods", [P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)], e, (0, 0, 1))
-
-
-def can(m, k, x, d, z, w, h, neck=False):
-    """A can, or a bottle with a neck."""
-    r, n, top = w / 2, 8, h * (.62 if neck else 1)
-    at = lambda i, q, zz: (x + q * math.cos(2 * math.pi * i / n), d + q * math.sin(2 * math.pi * i / n), z + zz)
-    for i in range(n):
-        o = (math.cos(2 * math.pi * (i + .5) / n), math.sin(2 * math.pi * (i + .5) / n), 0)
-        a, b = k + .02 + .96 * i / n, k + .02 + .96 * (i + 1) / n
-        quad(m, "goods", [at(i, r, 0), at(i + 1, r, 0), at(i + 1, r, top), at(i, r, top)], [(a, 0), (b, 0), (b, 1), (a, 1)], o)
-        if neck:
-            quad(m, "goods", [at(i, r, top), at(i + 1, r, top), at(i + 1, r * .36, h), at(i, r * .36, h)], [(k + .02, .5)] * 4, (o[0], o[1], .6))
-    q = r * .36 if neck else r
-    quad(m, "goods", [at(i, q, h if neck else top) for i in range(n)], [(k + .02, .97)] * n, (0, 0, 1))
-
-
-KINDS = {"drug": ((.055, .1, .05, .1, .11), (.07, .13, .05, .08, .15), (.045, .06, .045, .09, .12, "bottle")),
-         "food": ((.13, .2, .06, .2, .3), (.07, .078, .07, .1, .13, "can"), (.09, .15, .06, .12, .22), (.075, .085, .075, .2, .27, "bottle")),
-         "drink": ((.062, .066, .062, .12, .16, "can"), (.066, .075, .07, .2, .24, "bottle"))}
-
-
-def row(m, rnd, kind, fill, a, b, z, n, lift, first):
-    """Goods along one shelf from a to b (x, d), several of each product side by side."""
+def row(m, rnd, kind, fill, a, b, z, n, lift, first, tags=None):
+    """Goods along one shelf from a to b (x, d): several of each product side by side, some deep. tags: where the price tags go."""
     L = math.dist(a, b)
     t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-    s = .02
-    while s < L - .06:
-        q = rnd.choice(KINDS[kind])
-        w, h, k, many = rnd.uniform(q[0], q[1]), min(lift, rnd.uniform(q[3], q[4])), first + rnd.randrange(60), rnd.randint(2, 6)
-        gap = rnd.random()                            # a whole product sells out before the next one
+    s, last, DEEP = .02, None, .34 if lift > .25 else .24
+    while s < L - .05:
+        fits = [k for k in goods.BY[kind] if goods.LIST[k]["h"] <= lift]
+        near = [k for k in fits if last is not None and goods.LIST[k]["shape"] == goods.LIST[last]["shape"] and k != last]      # like stands with like
+        k = rnd.choice(near) if near and rnd.random() < .6 else rnd.choice(fits)
+        q, last = goods.LIST[k], k
+        flat = q["shape"] in ("box", "carton", "bar")
+        w, many = q["w"], rnd.randint(2, 4) if q["w"] > .12 else rnd.randint(3, 6)
+        high = max(1, min(int((lift - .01) / q["h"]), 3 if flat and q["h"] < .12 else 2 if q["shape"] == "can" else 1))
+        gap, start = rnd.random(), s                 # a whole product sells out before the next one
         for _ in range(many):
             if s + w > L:
                 break
             x, d = a[0] + t[0] * (s + w / 2), a[1] + t[1] * (s + w / 2)
-            for back in (0, 1):
-                have, turn = .55 * gap + .45 * rnd.random() + .12 * back < fill * 1.02, rnd.uniform(-.012, .012)
-                if have and (back == 0 or fill < .9):  # behind a full front row nothing can be seen
-                    X, D = x - n[0] * (q[2] * .5 + back * (q[2] + .02)) + turn * t[0], d - n[1] * (q[2] * .5 + back * (q[2] + .02)) + turn * t[1]
-                    if len(q) > 5:
-                        can(m, k, X, D, z, w, h, q[5] == "bottle")
-                    else:
-                        pack(m, k, X, D, z, w * .97, q[2], h, n)
-            s += w + .006
-        s += rnd.uniform(.004, .02)
+            rows = min(4, max(1, int(DEEP / (q["t"] + .006))))
+            sold = int(rows * rnd.random() ** 2.2 * (1.0 if fill > .9 else 1.6)) if rnd.random() < .45 else 0      # somebody took the front ones
+            for back in range(sold, rows):
+                have = .55 * gap + .45 * rnd.random() + .06 * back < fill * 1.02
+                if not have or back - sold > 1 and fill > .9:         # behind two full rows nothing can be seen
+                    continue
+                e = q["t"] * .5 + back * (q["t"] + .006) + rnd.uniform(0, .007)
+                turn = rnd.uniform(-.05, .05) if flat or q["shape"] == "bag" else rnd.uniform(-.5, .5) * (rnd.random() < .5)
+                nn = (n[0] * math.cos(turn) - n[1] * math.sin(turn), n[0] * math.sin(turn) + n[1] * math.cos(turn))
+                for up in range(high if rnd.random() < .85 else max(1, high - 1)):
+                    goods.put(m, k, x - n[0] * e, d - n[1] * e, z + up * q["h"], nn)
+            s += w + .005
+        if tags is not None and s > start:
+            u = start + .035 if s - start > .1 else (start + s) / 2
+            goods.tag(tags, (k * 7 + first) % 32, a[0] + t[0] * u + n[0] * .0395, a[1] + t[1] * u + n[1] * .0395, z - .034, n)
+        s += rnd.uniform(.004, .025)
 
 
 class Room:
     def __init__(self, name, W, D, seed):
         self.n, self.W, self.D, self.h, self.seed = name, W, D, W / 2 - .35, seed
-        self.m, self.rows = {}, []
+        self.m, self.rows, self.tagged = {}, [], set()       # tagged: the rows with price tags
         for k in ("floor", "ceil", "left", "right", "back", "front", "glass", "fix", "full", "thin", "few", "mess"):
             self.m[k] = Mesh()
 
@@ -192,6 +173,7 @@ class Room:
             slab("room_tag", -.008, .0, lo, hi, z - .035, z + .005)
         for i, z in enumerate(levels):
             up = (levels[i + 1] if i + 1 < len(levels) else z + .36) - z - .05
+            self.tagged.add(len(self.rows))
             self.rows.append((kind, (a[0] - n[0] * .03, a[1] - n[1] * .03), (b[0] - n[0] * .03, b[1] - n[1] * .03), z, n, up, first))
 
     def cooler(self, x0, x1, D, first, leaf=.62):
@@ -213,25 +195,24 @@ class Room:
         B(self["glass"], "pane", x0, x1, D - .7, D - .69, .16, 2.0)
         for z in (.2, .56, .92, 1.28, 1.64):
             B(f, "metal", x0, x1, D - .62, D - .05, z - .015, z)
+            self.tagged.add(len(self.rows))
             self.rows.append(("drink", (x0 + .06, D - .6), (x1 - .06, D - .6), z, (0, -1), .28, first))
 
     def stock(self, extra=None):
         for v, fill in FILL.items():
             for i, r in enumerate(self.rows):
-                row(self[v], random.Random(self.seed * 1000 + i), r[0], fill, *r[1:])
+                row(self[v], random.Random(self.seed * 1000 + i), r[0], fill, *r[1:], tags=self["fix"] if v == "full" and r[4] and i in self.tagged else None)
         # looted: a few leftovers on the shelves, the rest trodden into the floor
         rnd = random.Random(self.seed + 5)
         for i, r in enumerate(self.rows):
             row(self["mess"], random.Random(self.seed * 1000 + i), r[0], .05, *r[1:])
         for _ in range(170):
-            kind = rnd.choice(self.rows)[0]
-            q, k = rnd.choice(KINDS[kind]), rnd.randrange(240)
+            k = rnd.choice(goods.BY[rnd.choice(self.rows)[0]])
             x, d = rnd.uniform(-self.h + .5, self.h - .5), rnd.uniform(.5, self.D - .9)
             if any(a < x < b and c < d < e for a, b, c, e in self.solid):
                 continue
-            w, t, h = rnd.uniform(q[0], q[1]), q[2], rnd.uniform(q[3], q[4])
-            c = rnd.uniform(0, 6.283)
-            pack(self["mess"], k, x, d, .016, w, h, t, (math.cos(c), math.sin(c)))          # lying on its back
+            c, q = rnd.uniform(0, 6.283), goods.LIST[k]
+            goods.block(self["mess"], k, (x, d, .016), (math.cos(c), math.sin(c)), q["w"], q["t"], q["h"])          # lying on its back
 
 
 def pizza():
@@ -322,31 +303,129 @@ def pharmacy():
     return r
 
 
+def deli(r, x0, x1, d0, d1):
+    """The sandwich case on the counter: slanted glass, two decks, rolls, meats, cheeses and salads."""
+    f, g, rnd, T = r["fix"], r["glass"], random.Random(12), goods.turned
+    B(f, "steel", x0, x1, d0, d1, .98, 1.02), B(f, "steel", x0 + .2, x1, d0, d1, 1.46, 1.485)
+    B(f, "room_cold", x0 + .23, x0 + .25, d0 + .05, d1 - .05, 1.445, 1.46)
+    for d in (d0, d1 - .02):
+        quad(f, "steel", [(x0, d, 1.02), (x1, d, 1.02), (x1, d, 1.46), (x0 + .2, d, 1.46)], [(0, 0), (1, 0), (1, 1), (0, 1)], (0, -1 if d == d0 else 1, 0))
+    quad(g, "pane", [(x0, d0 + .02, 1.03), (x0, d1 - .02, 1.03), (x0 + .2, d1 - .02, 1.46), (x0 + .2, d0 + .02, 1.46)], [(0, 0), (1.4, 0), (1.4, .5), (0, .5)], (-1, 0, .45))
+    B(f, "steel", x0 + .22, x1, d0 + .02, d1 - .02, 1.235, 1.245)
+    k = 6
+    for i in range(k):
+        a, b = d0 + .05 + (d1 - d0 - .1) * i / k + .012, d0 + .05 + (d1 - d0 - .1) * (i + 1) / k - .012
+        for z, xa, xb, what in ((1.02, x0 + .06, x1 - .06, "ham bread cheese salami salad turkey".split()[i]), (1.245, x0 + .25, x1 - .05, "bread cheese salad bread ham salad".split()[i])):
+            B(f, "room_white" if what in ("cheese", "ham", "turkey") else "steel", xa, xb, a, b, z, z + .012)
+            for v, some in (("full", 1.0), ("thin", .5), ("few", .15)):
+                q = random.Random(i * 10 + int(z * 100))
+                m, c, zz = r[v], (a + b) / 2, z + .012
+                if what == "bread":
+                    for n in range(int(8 * some)):
+                        x, d = xa + .06 + n % 4 * (xb - xa - .1) / 3.4, a + .055 + n // 4 * .095
+                        T(m, 0, (x, d, zz), (math.cos(q.random()), math.sin(q.random())), [(.030, 0, "deli_bread", "body"), (.043, .012, "deli_bread", "body"), (.041, .030, "deli_bread", "body"), (.026, .045, "deli_bread", "body"), (0, .050, "", "")], 1.0, 12)
+                elif what in ("ham", "salami", "turkey"):
+                    for n in range(max(1, int(3 * some)) if some > .2 else 0):
+                        rr = {"ham": .058, "salami": .030, "turkey": .062}[what]
+                        y, x = c + (n - 1) * (.068 if what == "salami" else .0), xa + .05 + (0 if what == "salami" else n * .16)
+                        e = x + (.34 if what == "salami" else .145)
+                        s = [(math.cos(w * math.pi / 8), math.sin(w * math.pi / 8)) for w in range(17)]
+                        for (c0, s0), (c1, s1) in zip(s, s[1:]):
+                            goods.face(m, "deli_rind" if what != "turkey" else "deli_bread", [(x, y + rr * c0, zz + rr + rr * s0), (e, y + rr * c0, zz + rr + rr * s0), (e, y + rr * c1, zz + rr + rr * s1), (x, y + rr * c1, zz + rr + rr * s1)], [(0, 0), (.3, 0), (.3, .1), (0, .1)], [(0, c0, s0), (0, c0, s0), (0, c1, s1), (0, c1, s1)])
+                        quad(m, "deli_meat", [(x, y + rr * p, zz + rr + rr * o) for p, o in s[:-1]], [(p * rr, o * rr) for p, o in s[:-1]], (-1, 0, 0))
+                elif what == "cheese":
+                    for n in range(int(3 * some + .5)):
+                        B(m, "deli_cheese" if n % 2 else "deli_white", xa + .03 + n * .13, xa + .145 + n * .13, a + .02, b - .03 - .02 * n, zz, zz + .085 + .02 * (n % 2))
+                else:
+                    for n in range(2):
+                        x = xa + .085 + n * .17
+                        if x + .07 < xb:
+                            T(f if v == "full" else Mesh(), 0, (x, c, z + .012), (-1, 0), [(.05, 0, "room_white", "body"), (.078, .06, "room_white", "body"), (.074, .06, "room_white", "body"), (.07, .045, "", "")], 1.0, 14)
+                            if n < 2 * some:
+                                T(m, 0, (x, c, z + .05), (-1, 0), [(.073, 0, "deli_green" if (i + n) % 2 else "deli_slaw", "body"), (.055, .022, "deli_green" if (i + n) % 2 else "deli_slaw", "body"), (0, .034, "", "")], 1.0, 14)
+    for i in range(4):                               # little price cards on the glass
+        goods.tag(f, 3 + i * 5, x0 + .012, d0 + .22 + i * .34, 1.045, (-1, 0), .07, .045)
+
+
+def till(r, d0, d1):
+    """The register, the card reader, the lottery tickets, and the signs a bodega cannot be without."""
+    f, z, X = r["fix"], .98, 1.36
+    B(f, "steel", 1.3, 1.68, d0 + .1, d0 + .5, z, z + .09)                                                             # cash drawer
+    B(f, "plastic", 1.38, 1.6, d0 + .14, d0 + .46, z + .09, z + .115), B(f, "plastic", 1.47, 1.51, d0 + .27, d0 + .33, z + .115, z + .24)
+    a = [(1.44, d0 + .1, z + .20), (1.44, d0 + .5, z + .20), (1.52, d0 + .5, z + .46), (1.52, d0 + .1, z + .46)]            # screen, leaning back, towards the clerk
+    quad(f, "plastic", a, [(0, 0), (1, 0), (1, 1), (0, 1)], (-1, 0, .3))
+    b = [(x + .035, d, q) for x, d, q in a]
+    x0, y0 = 63 % 8 * 512, 63 // 8 * 480
+    U = lambda s, t: ((x0 + 4 + s * 248) / 4096, 1 - (y0 + 4 + (1 - t) * 232) / 4096)
+    quad(f, "goods_glow", b, [U(1, 0), U(0, 0), U(0, 1), U(1, 1)], (1, 0, -.3))
+    for i in range(4):
+        q = [a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]]
+        quad(f, "plastic", q, [(0, 0), (1, 0), (1, .1), (0, .1)], ((0, 0, -1), (0, 1, 0), (0, 0, 1), (0, -1, 0))[i])
+    B(f, "plastic", 1.2, 1.29, d0 + .5, d0 + .585, z, z + .035), quad(f, "goods_glow", [(1.2, d0 + .51, z + .036), (1.2, d0 + .575, z + .036), (1.255, d0 + .575, z + .036), (1.255, d0 + .51, z + .036)], [(.9, .06)] * 4, (0, 0, 1))      # card reader
+    B(f, "room_white", 1.43, 1.51, d0 + .53, d0 + .6, z, z + .1), B(f, "room_white", 1.445, 1.447, d0 + .54, d0 + .59, z + .1, z + .17)                                   # receipt printer
+    L = d0 - .06                                     # a clear box with rolls of scratch tickets
+    B(f, "plastic", 1.14, 1.3, L - .02, L + .17 * 4 - .01, z, z + .02) if L + .7 < d1 else None
+    for i in range(8):
+        goods.sheet(f, (62 % 8 * 512 + i % 4 * 128, 62 // 8 * 480 + i // 4 * 240, 128, 240), 1.13, L + .06 + (i % 4) * .105, z + .03 + (1 - i // 4) * .2, (-1, 0), .095, .178)
+    B(f, "plastic", 1.133, 1.2, L, L + .435, z + .02, z + .44)
+    goods.sheet(f, (x0, y0 + 240, 256, 240), 1.128, L + .218, z + .45, (-1, 0), .3, .24, "goods_glow"), B(f, "plastic", 1.13, 1.16, L + .06, L + .376, z + .44, z + .70)
+    goods.sheet(f, (x0 + 256, y0 + 240, 256, 240), 1.055, d1 + .38, .60, (-1, 0), .22, .2)
+
+
+def candy(r, x, d0, d1):
+    """Steps full of candy bars and gum in front of the counter, at the height of a child's eyes."""
+    f = r["fix"]
+    for i in range(5):
+        a, z = x - .30 + i * .055, .16 + i * .15
+        B(f, "room_shelf", a, x, d0, d1, z - .012, z), B(f, "plastic", a - .006, a, d0, d1, z - .012, z + .03)
+        r.tagged.add(len(r.rows)) if i % 2 == 0 else None
+        r.rows.append(("candy", (a + .012, d1 - .02), (a + .012, d0 + .02), z, (-1, 0), .12, 9 + i))
+    B(f, "room_shelf", x - .3, x, d0, d1, 0, .1)
+    for d in (d0, d1 - .012):
+        quad(f, "room_shelf", [(x - .3, d, .1), (x, d, .1), (x, d, .88), (x - .08, d, .88)], [(0, 0), (.3, 0), (.3, .8), (.2, .8)], (0, -1 if d == d0 else 1, 0))
+
+
+def coffee(r, x0, x1, d1):
+    """The coffee station at the head of the middle shelves: pots, cups in stacks, lids, milk and sugar."""
+    f, T, S = r["fix"], goods.turned, "steel"
+    d0 = d1 - .48
+    B(f, "room_counter", x0, x1, d0 + .03, d1, .05, .86), B(f, "room_white", x0 - .02, x1 + .02, d0, d1, .86, .895), B(f, "dark", x0 + .02, x1 - .02, d0 + .06, d1, 0, .05)
+    B(f, "room_shelf", x0, x1, d1 - .02, d1, .895, 1.62)
+    goods.sheet(f, (63 % 8 * 512 + 256, 63 // 8 * 480, 256, 240), (x0 + x1) / 2, d1 - .022, 1.3, (0, -1), .42, .30)
+    for i in range(3):
+        c = (x0 + .12 + i * .17, d1 - .16, .895)
+        T(f, 0, c, (0, -1), [(.070, 0, "plastic", "body"), (.073, .02, S, "body"), (.073, .27, S, "body"), (.066, .29, "plastic", "body"), (.066, .325, "plastic", "body"), (.03, .345, "plastic", "body"), (0, .345, "", "")])
+        B(f, "plastic", c[0] - .012, c[0] + .012, c[1] - .13, c[1] - .05, 1.17, 1.20)
+    for i in range(3):                               # paper cups in stacks, upside down
+        for n in range(5 - i):
+            T(f, 0, (x1 - .07 - i * .095, d1 - .1, .895 + n * .028), (0, -1), [(.044 - .003 * i, 0, "room_white", "body"), (.031, .11, "room_white", "body"), (0, .11, "", "")], sides=14)
+    T(f, 0, (x1 - .08, d1 - .3, .895), (0, -1), [(.036, 0, "room_white", "body"), (.036, .12, "room_white", "body"), (.03, .15, S, "body"), (.008, .17, S, "body"), (0, .17, "", "")])
+    goods.put(f, 38, x1 - .2, d1 - .3, .895, (0, -1))
+    B(f, "card", x0 + .06, x0 + .2, d0 + .05, d0 + .15, .895, .96), B(f, "room_white", x0 + .07, x0 + .19, d0 + .06, d0 + .14, .96, .985)
+
+
 def bodega():
     r = Room("bodega", 5.97, 8.1, 5)
     h, D, f = r.h, r.D, r["fix"]
     r.shell("room_check", "room_wall", 1.0)
     r.shopfront(3, 0)
-    r.solid = [(-h, -h + .5, 1.6, 7.2), (-.7, .3, 3.9, 6.6), (1.1, h, .9, 3.9), (h - .5, h, 4.0, 7.2), (-h, h, 7.2, D)]
+    r.solid = [(-h, -h + .5, 1.6, 7.2), (-.7, .3, 3.4, 6.6), (.7, h, .9, 3.9), (h - .5, h, 4.0, 7.2), (-h, h, 7.2, D)]
     r.shelf((-h + .4, 1.7), (-h + .4, 7.1), (1, 0), "food", 0)
     r.shelf((h - .4, 7.1), (h - .4, 4.2), (-1, 0), "food", 60)
     r.shelf((.2, 6.5), (.2, 4.0), (1, 0), "food", 120, (.12, .48, .84), .4)
     r.shelf((-.6, 4.0), (-.6, 6.5), (-1, 0), "food", 180, (.12, .48, .84), .4)
     B(f, "room_shelf", -.6, .2, 3.98, 4.0, 0, 1.2), B(f, "room_shelf", -.6, .2, 6.5, 6.52, 0, 1.2)
     B(f, "room_counter", 1.1, 1.7, 1.0, 3.8, 0, .94), B(f, "steel", 1.06, 1.74, .96, 3.84, .94, .98)                  # counter and deli case
-    B(f, "steel", 1.12, 1.68, 2.3, 3.78, .98, 1.02), B(f, "steel", 1.12, 1.68, 2.3, 3.78, 1.4, 1.43)
-    for d in (2.3, 3.75):
-        B(f, "steel", 1.12, 1.68, d, d + .03, 1.02, 1.4)
-    B(r["glass"], "pane", 1.1, 1.11, 2.3, 3.78, 1.02, 1.4)
-    B(f, "dark", 1.25, 1.6, 1.75, 2.1, .98, 1.18), B(f, "room_white", 1.27, 1.58, 1.77, 1.95, 1.18, 1.3)
+    deli(r, 1.12, 1.68, 2.3, 3.78)
+    till(r, 1.1, 1.72)
+    candy(r, 1.06, 1.05, 2.2)
+    coffee(r, -.6, .2, 3.98)
     B(f, "dark", h - .5, h, .3, .85, 0, 1.35), B(f, "room_glowblue", h - .51, h - .5, .42, .72, 1.0, 1.22), B(f, "steel", h - .51, h - .5, .4, .74, .55, .62)     # cash machine
     picture(f, 5, (h - .02, 2.35, 2.35), (-1, 0), 1.7, .85)
     picture(f, 6, (-h + .02, .85, 1.9), (1, 0), .9, .45)
     for z in (1.1, 1.36, 1.62):                                          # behind the counter
         B(f, "room_shelf", h - .22, h, 1.2, 3.6, z - .02, z)
         r.rows.append(("drug", (h - .2, 3.55), (h - .2, 1.25), z, (-1, 0), .2, 200))
-    r.rows.append(("food", (1.14, 1.05), (1.14, 1.7), .98, (-1, 0), .14, 220))
-    r.rows.append(("drug", (1.2, 2.36), (1.2, 3.7), 1.02, (-1, 0), .1, 150))
     r.cooler(-h + .05, h - .05, D, 60)
     r.stock()
     rnd = random.Random(8)                                               # crates of bottled water by the door
@@ -354,7 +433,7 @@ def bodega():
         for i in range(k):
             for a in range(4):
                 for b in range(3):
-                    can(r[v], 33, -.55 + (i % 2) * .4 + a * .085, 1.0 + b * .085, .02 + (i // 2) * .235, .08, .23, True)
+                    goods.put(r[v], 34, -.55 + (i % 2) * .3 + a * .066, 1.0 + b * .066, .02 + (i // 2) * .215, (0, -1))
     r.staff = [(2.02, 2.0, 90)]
     return r
 

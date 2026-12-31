@@ -97,7 +97,7 @@ def fbx(f, dest, skeleton=None, anim=False):
     return [unreal.load_asset(p) for p in sorted(set(EAL.list_assets(dest, False)) - before)]
 
 
-SKEL = {}
+SKEL, new, AT_ONCE = {}, 0, 6                       # a few people a run: the editor keeps everything it imports in memory. Run again until nothing is "left"
 solid, hair = master("M_Person", False), master("M_PersonHair", True)
 bodies = sorted(glob.glob(SRC + "Avatars/*/*/Export/*_facial.fbx") + glob.glob(SRC + "Animals/*/Export/*.fbx"))
 for f in bodies:
@@ -111,8 +111,12 @@ for f in bodies:
         if kind not in SKEL:
             SKEL[kind] = unreal.load_asset(sk).skeleton
         continue
+    if new >= AT_ONCE:
+        report.append("left: " + name)
+        continue
+    new += 1
     if True:
-        textures(sorted(glob.glob(os.path.dirname(os.path.dirname(f)) + "/Textures/*.tga")), dest)
+        textures(sorted(t for t in glob.glob(os.path.dirname(os.path.dirname(f)) + "/Textures/*.tga") if " " not in os.path.basename(t)), dest)   # one has a stray copy
         got = fbx(body, dest, SKEL.get(kind))
         report.append("%s -> %s" % (name, ", ".join("%s (%s)" % (a.get_name(), a.get_class().get_name()) for a in got if a)))
     mesh = unreal.load_asset(sk)
@@ -140,7 +144,7 @@ for f in bodies:
     EAL.save_directory(dest, False, True)
     unreal.SystemLibrary.collect_garbage()
     await asyncio.sleep(0)
-for f in sorted(glob.glob(SRC + "Animations/*/*.fbx")):
+for f in sorted(glob.glob(SRC + "Animations/*/*.fbx")) if new < 3 else []:
     b = os.path.basename(f).replace(".max.fbx", "").replace(" ", "_")
     kind = "Female" if b.startswith("f_") else "Male"
     dest = "%sAnim/%s" % (DST, b)

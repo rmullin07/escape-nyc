@@ -12,10 +12,13 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = "microsoft/Microsoft-Rocketbox"
-PEOPLE = (r"Male_Adult_(01|03|04|05|06|08|11|12|13|14|15|18)|Female_Adult_(01|05|06|07|08|09|11|12|13|15|17)"
-          r"|Business_Female_01|Business_Male_05|Delivery_Male_01|Wood_Male_01|Sports_Female_02")
-CLIPS = (r"(walk_(neutral(_0[1-4])?|slow_0[12]|stroll_0[12]|fast_01)|.*(phone|text|cell|smok).*|idle_(neutral|look|breathe|relax|wait)[^/]*"
-         r"|sit_table_(breathe_01|idle_relaxed_01|idle_neutral_01|idle_look_around))")
+PEOPLE = (r"Male_Adult_(0[1-9]|1\d|2[01])|Female_Adult_(0[1-9]|1[0-7])|Business_Female_0[1-4]|Business_Male_0[1-7]"
+          r"|Delivery_Male_01|Wood_Male_01|Sports_Female_02|Sports_Male_04|Construction_Male_0[13]|Chef_Female_01|Medical_Female_01")
+CLIPS = (r"(walk_(neutral(_0[1-4])?|slow_0[12]|stroll_0[12]|fast_0[12]|cool_0[12]|self-assured)|run_(neutral_01|neutral_02|slow_0[12])|.*(phone|text|cell|smok).*|idle_(neutral|look|breathe|relax|wait)[^/]*"
+         r"|idle_(yawn|stretch_arms|touch_hair|touch_face|scratch_head|shake_leg|move|move_leg)_01"
+         r"|gestic_(talk_(neutral|relaxed|excited|self-assured)_0[1-3]|talk_(cool|left_01|right_01)|listen_(neutral_0[1-3]|relaxed_01|left_01|right_01|excited_01|accept_0[1-5]|deny_01)|laugh_(low|loud)|presentation_(left|right)_01|shrug_0[12]|thoughtful_01)"
+         r"|wave_0[12]|hold_bag_[^/]*|drink_(idle|drinking)|take_picture|crouch_(idle|gestic)|work_(mid|table)"
+         r"|sit_table_(breathe_01|idle_relaxed_01|idle_neutral_0[12]|idle_look_around))")
 CARS = ("silver-sedan-car black-sedan-car blue-sedan-car beige-sedan-car 1990s-family-sedan navy-blue-luxury-sedan black-suv "
         "blue-hatchback-car beige-hatchback-car white-taxi-sedan delivery-van burgundy-sedan-car").split()
 

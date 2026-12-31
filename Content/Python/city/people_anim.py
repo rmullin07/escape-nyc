@@ -7,13 +7,16 @@ ground_sit_*: sitting on the ground, made from the chair clips by solving the le
 import asyncio
 import json
 import math
+import os
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 EAL, ML, A = unreal.EditorAssetLibrary, unreal.MathLibrary, unreal.AnimPoseExtensions
 W, L = unreal.AnimPoseSpaces.WORLD, unreal.AnimPoseSpaces.LOCAL
 D, OUT = "/Game/People/Anim/", "/Game/People/Street/"
-opt, clips, report = unreal.AnimPoseEvaluationOptions(), {}, []
+opt, report = unreal.AnimPoseEvaluationOptions(), []
+REC = ROOT + "Saved/people_clips.json"
+clips = json.load(open(REC)) if os.path.exists(REC) else {}     # what is there stays: thousands of people in the map use it
 V = unreal.Vector
 
 
@@ -51,8 +54,12 @@ def rx(tr, a, piv):
 
 
 for g in "mf":
-    for w in ("neutral", "neutral_01", "neutral_02", "neutral_03", "neutral_04", "slow_01", "slow_02", "stroll_01", "stroll_02", "fast_01", "dog"):
-        base = "%s_walk_%s" % (g, "neutral_01" if w == "dog" else w)
+    for w in ("neutral", "neutral_01", "neutral_02", "neutral_03", "neutral_04", "slow_01", "slow_02", "stroll_01", "stroll_02", "fast_01", "dog",
+              "fast_02", "cool_01", "cool_02", "self-assured", "run_neutral_01", "run_neutral_02", "run_slow_01", "run_slow_02"):
+        base = "%s_%s" % (g, w) if w.startswith("run") else "%s_walk_%s" % (g, "neutral_01" if w == "dog" else w)
+        name = ("%s_%s_loop" if w.startswith("run") else "%s_walk_%s_loop") % (g, w)
+        if name in clips and EAL.does_asset_exist(OUT + name):
+            continue
         s = unreal.load_asset("%s%s/%s_max" % (D, base, base))
         if not s:
             continue
@@ -71,7 +78,6 @@ for g in "mf":
             if w == "dog" and "-R-" in k and any(e in k for e in ("Clavicle", "UpperArm", "Forearm", "Hand", "Finger")):
                 q = [q[0]] * len(q)
             tr[k] = (t, q, [x.scale3d for x in v])
-        name = "%s_walk_%s_loop" % (g, w)
         write(name, s, 30, n, tr)
         clips[name] = dict(speed=round(math.hypot(go.x, go.y) / s.get_play_length() / 100, 3), length=s.get_play_length())
         if w == "dog":
@@ -80,7 +86,7 @@ for g in "mf":
         await asyncio.sleep(0)
     for var, base in (("a", "sit_table_idle_relaxed_01"), ("b", "sit_table_breathe_01")):
         s = unreal.load_asset("%s%s_%s/%s_%s_max" % (D, g, base, g, base))
-        if not s:
+        if not s or "%s_ground_sit_%s" % (g, var) in clips:
             continue
         fps = 10
         n, P = sample(s, fps)
@@ -133,5 +139,5 @@ for g in "mf":
         write(name, s, fps, n, tr)
         clips[name] = dict(length=s.get_play_length())
         await asyncio.sleep(0)
-json.dump(clips, open(ROOT + "Saved/people_clips.json", "w"), indent=1)
+json.dump(clips, open(REC, "w"), indent=1)
 "\n".join("%s %s" % (k, {a: b for a, b in v.items() if a != "length"}) for k, v in clips.items())

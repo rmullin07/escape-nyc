@@ -34,11 +34,12 @@ def cross(a, z, loops, out, rnd, own, times=1, near=None):
     def nearest(p):
         c = [(math.dist(p, q), n, i) for x in (-1, 0, 1) for y in (-1, 0, 1) for n, i, q in grid[(math.floor(p[0] / 16) + x, math.floor(p[1] / 16) + y)]]
         return min(c) if c and min(c)[0] < 9 else None
-    for c in [c for c in json.load(open(os.path.join(a.src, "crossings.json"))) for _ in range(times)]:
+    for c, turn in [(c, m) for c in json.load(open(os.path.join(a.src, "crossings.json"))) for m in range(times)]:
         if not c["lit"] or not own(*c["c"]) or (near and not near.at(*c["c"])) or rnd.random() > .7:
             continue
-        side, u = rnd.uniform(-1.0, 1.0), c["u"]
-        k = [(c["c"][0] + u[0] * s * (r + .7) - u[1] * side, c["c"][1] + u[1] * s * (r + .7) + u[0] * side) for s, r in ((-1, c["r"][0]), (1, c["r"][1]))]
+        # everybody has a place of their own at the kerb: five abreast, then a second row
+        side, u, row = (turn % 5 - 2) * .74 + rnd.uniform(-.1, .1), c["u"], .7 + .85 * (turn // 5) + rnd.uniform(0, .2)
+        k = [(c["c"][0] + u[0] * s * (r + row) - u[1] * side, c["c"][1] + u[1] * s * (r + row) + u[0] * side) for s, r in ((-1, c["r"][0]), (1, c["r"][1]))]
         e = [nearest(p) for p in k]
         if None in e or e[0][1] == e[1][1]:
             continue
@@ -103,7 +104,7 @@ def main():
                 c = not c
         return c
     rings, _ = chain(a.curb_lines)
-    out, tight, total, outer = dict(routes=[], standing=[], living=[], crossers=[]), 0, 0, []
+    out, tight, total, outer, blocks = dict(routes=[], standing=[], living=[], crossers=[]), 0, 0, [], []
     for ring in rings:
         r = P.simplify([tuple(p) for p in ring[:-1]], 1.2)
         per = sum(math.dist(p, q) for p, q in zip(r, r[1:] + r[:1]))
@@ -115,6 +116,7 @@ def main():
         s = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(r, r[1:] + r[:1]))
         if s < 0:
             r.reverse()                              # now the inside is to the left of travel
+        blocks.append((r, here))
         for lane in (1.7, 2.6, 3.4) if here or any(own(*p) for p in r) else (3.4,):                 # the third is for people who go on across a street
             pts, last = [], lane
             for p, q in zip(r, r[1:] + r[:1]):
@@ -166,7 +168,7 @@ def main():
                     out["standing"].append([round(x, 2), round(y, 2), z(x, y), round(q[5] + rnd.uniform(-60, 60), 1)])
     if "--busy" in sys.argv:                         # only the extra people of the busy streets, see plan_busy.py
         import plan_busy
-        return plan_busy.people(a, z, gap, outer, out["routes"], cells, own, cross)
+        return plan_busy.people(a, z, gap, blocks, cells, own, cross)
     cross(a, z, outer, out, rnd, own)
     json.dump(out, open(os.path.join(a.src, "people.json"), "w"), separators=(",", ":"))
     print("routes %d, %.1f km, spline points %d | too tight at %.1f%% of steps | standing %d | living outside %d | crossing %d" % (

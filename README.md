@@ -64,9 +64,9 @@ $py = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\ThirdParty\Python3\3.1
 2. Outside Unreal, run `fetch_people.py`, `car_textures.py`, `split_cars.py` and `make_kit.py` from `Tools/city`.
 3. Open the editor and run these from `Content/Python/city`, in this order. `Tools\city\ue.ps1 -Scripts "city\first.py,city\second.py"` runs them for you.
    - Surfaces and props: `city_materials.py`, `quiet_stone.py`, `city_props.py`, `grass_material.py`, `street_kit.py`
-   - People and dogs: `people_import.py`, `people_props.py`, `people_anim.py`, `dog_walk.py`, `people_lods.py`
+   - People and dogs: `people_import.py` (six people a run, repeat until none are left), `people_props.py`, `people_anim.py`, `dog_walk.py`, `people_talk.py`, `people_bump.py`, `people_moves.py`, `people_lods.py`, `people_look.py`
    - Cars: `car_import.py`, `car_split_import.py`, `car_tint.py`, `taxi_join.py`
-   - Movement: `mover_blueprint.py`, `traffic_blueprint.py`
+   - Movement: `mover_blueprint.py`, `traffic_blueprint.py`, `talk_blueprint.py` (run `make_voices.py` outside Unreal and `city_sound.py` first)
 
 ### 2. For each neighborhood
 
@@ -101,9 +101,10 @@ The streets named in `BUSY` in `plan_busy.py` and `traffic.py` get many more peo
 
 5. Cafe tables: `plan_tables.py <name>` outside Unreal, then `edit.ps1 -Area <name> -List tables_<name> -Only dress -Scripts "city\dress_import.py,city\city_level.py,city\sit_place.py"`. Run it again after `dress.py`.
 6. Buses: `make_bus.py` outside Unreal, then `bus_import.py` with `edit.ps1`, before `traffic_place.py`. `BUS` in `traffic.py` names the avenues that have them.
-7. Cyclists: `make_bike.py` outside Unreal, then `bike_import.py` and `traffic_blueprint.py` with `edit.ps1`, after `bus_import.py` and before `traffic_place.py`. `BIKES` in `traffic.py` names the avenues that have them.
+7. Counting people who walk through each other: `watch_crowd.py <busy.json> <x> <y> <seconds> --steer` on paper, and the launch flag `-count` in the game.
+8. Cyclists: `make_bike.py` outside Unreal, then `bike_import.py` and `traffic_blueprint.py` with `edit.ps1`, after `bus_import.py` and before `traffic_place.py`. `BIKES` in `traffic.py` names the avenues that have them, `RIDERS` the side streets. With `-Only riders`, `traffic_place.py` changes only the side streets' cyclists.
 
-8. Shop visitors: `plan_visits.py <name>` outside Unreal, then `crowd_place.py` with `-Only visits`. The same plan chooses where the drivable cars stand.
+9. Shop visitors: `plan_visits.py <name>` outside Unreal, then `crowd_place.py` with `-Only visits`. The same plan chooses where the drivable cars stand.
 
 To test a smaller crowd, start the packaged game with `-crowd=50` (percent).
 
@@ -124,12 +125,20 @@ The better cars are light copies of Epic's free "City Sample Vehicles". They are
 
 So far a pizza place, a pharmacy, a grocery and an apartment lobby with stairs, all on St Marks Place.
 
-1. Outside Unreal: `make_rooms.py east_village` and `draw_rooms.ps1`.
+1. Outside Unreal: `draw_goods.ps1` (labels and price tags from `goods.txt`), `make_rooms.py east_village` and `draw_rooms.ps1`.
 2. In Unreal: `rooms_import.py`, then `city_level.py` with `-Only all` for the square `0_0`, then `rooms_place.py`, then `collapse_place.py` again.
 
 `keys.ps1` starts the packaged game and presses real keys, to test doors, stairs and traffic. It stops if someone is using the PC.
 
-### 9. A game you can run
+### 9. Landmarks and the skyline
+
+Twelve towers, three bridges and the Statue of Liberty have their own models at their true places and sizes. About 1,880 other buildings over 60 m stand around them as light shapes that are always loaded. Not yet tested in the packaged game.
+
+1. Outside Unreal, in this order: `fetch_towers.py`, `fetch_bridges.py`, `make_landmarks.py`, `make_bridges.py`, `make_skyline.py`. `view_obj.ps1 -Name chrysler -Views '35,5,1'` draws a model without starting Unreal.
+2. `clear_lots.py --save` takes the generated building off each landmark's plot in areas that are already planned, and lists the squares to place again in `Saved/landmark_<name>.txt`. New plans leave those plots free.
+3. In Unreal: `landmarks_import.py`, then `landmarks_place.py` with the city map open.
+
+### 10. A game you can run
 
 `Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. `promote.ps1` then makes it the one the shortcut opens. Judge speed on that build: the raw project pauses while it loads blocks.
 

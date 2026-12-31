@@ -1,0 +1,61 @@
+# group|shape|w|h|t (cm)|brand|name|note|background|accent|ink|font|motif|style|body|cap      every brand is invented
+food|box|19.5|29|6|Morning Harbor|HONEY OAT RINGS|NET WT 12 OZ|#f2b21c|#8c2a12|#ffffff|TitanOne|bowl|band|#e2a213|#e2a213
+food|box|19|28|6|Kip & Clara|CORN FLAKES|NET WT 18 OZ|#f7f3e6|#1e6b3a|#1e6b3a|AbrilFatface|bowl|band|#efe9d8|#efe9d8
+food|box|19|27|6|ZOOM-O'S|FRUITY PUFFS|NET WT 10 OZ|#c81e5b|#2b3fa8|#ffe14a|Bungee|bubbles|burst|#b01650|#b01650
+food|box|15|21|5|Old Quay|SALTINE CRACKERS|NET WT 16 OZ|#1d3f86|#c3202a|#ffffff|AlfaSlabOne|cracker|band|#1a3876|#1a3876
+food|box|9|24|4.5|Nonna Rita|SPAGHETTI|NO. 8   16 OZ|#123c7c|#d8a02a|#ffffff|OldStandard|noodle|tall|#103468|#103468
+food|box|10|19|4.5|Nonna Rita|PENNE RIGATE|NO. 41   16 OZ|#a51d1d|#e3c37a|#ffffff|OldStandard|noodle|tall|#8f1919|#8f1919
+food|box|13|19|4|Sugar Hill|YELLOW CAKE MIX|NET WT 15 OZ|#7c1f45|#f6d77e|#ffffff|Pacifico|cookie|band|#6d1a3c|#6d1a3c
+food|can|7.5|11|7.5|Dell Farm|CHICKEN NOODLE|SOUP   10.75 OZ|#b81f24|#f4ead2|#f4ead2|Yellowtail|bowl|half|#b81f24|#b9babb
+food|can|7.5|11|7.5|Dell Farm|TOMATO|SOUP   10.75 OZ|#b81f24|#f4ead2|#f4ead2|Yellowtail|tomato|half|#b81f24|#b9babb
+food|can|7.6|11.2|7.6|La Palmera|BLACK BEANS|FRIJOLES NEGROS|#f0c02a|#14613a|#14613a|TitanOne|bean|band|#f0c02a|#b9babb
+food|can|7.6|11.2|7.6|La Palmera|CHICK PEAS|GARBANZOS|#1c7a48|#f0c02a|#ffffff|TitanOne|bean|band|#1c7a48|#b9babb
+food|can|9.9|12|9.9|Vesuvia|PLUM TOMATOES|PEELED   28 OZ|#efe4c5|#b2231d|#b2231d|AbrilFatface|tomato|band|#efe4c5|#c9a85a
+food|can|8.5|4|8.5|Gull Island|CHUNK LIGHT TUNA|IN WATER   5 OZ|#14508a|#f3f5f6|#ffffff|FjallaOne|fish|slim|#14508a|#b9babb
+food|jar|8.6|16|8.6|Vesuvia|MARINARA|SAUCE   24 OZ|#f3ead2|#7f1d1a|#7f1d1a|AbrilFatface|tomato|band|#7a1710|#c39b3f
+food|jar|7.6|13|7.6|Nutty Pal|PEANUT BUTTER|CREAMY   16 OZ|#d6342c|#f2c14c|#ffffff|TitanOne|peanut|band|#8a5524|#cf2a24
+food|jar|7|12|7|Miller Lane|STRAWBERRY JAM|NET WT 12 OZ|#fbf3e6|#a51f3a|#a51f3a|Lobster|berry|band|#6e0f1c|#e9e4d8
+food|jar|8|14|8|Delancey's|KOSHER DILLS|PICKLES   24 OZ|#e8d9a0|#2c5a26|#2c5a26|AlfaSlabOne|leaf|band|#55662a|#2f6b2c
+food|bag|19|27|7|BODEGA GOLD|PLANTAIN CHIPS|LIGHTLY SALTED|#f2c51d|#1c6a35|#1c6a35|Anton|chip|burst|#d8ae17|#d8ae17
+food|bag|19|28|8|Crinkle King|SEA SALT CHIPS|NET WT 8 OZ|#c3202a|#ffd23a|#ffffff|TitanOne|chip|burst|#a81b24|#a81b24
+food|bag|19|28|8|Crinkle King|SOUR CREAM & ONION|NET WT 8 OZ|#1d7d43|#f7f3e0|#ffffff|TitanOne|chip|burst|#196b3a|#196b3a
+food|bag|18|26|7|FUEGO CORN|HOT CHEESE CURLS|EXTRA HOT|#5a1a7a|#ff6a13|#ffcf2e|Bungee|chip|burst|#4c1567|#4c1567
+food|bag|16|23|6|Aunt Pearl|CHOC CHIP COOKIES|NET WT 11 OZ|#2b57a5|#f5e6c8|#ffffff|Pacifico|cookie|band|#264d92|#264d92
+food|bottle|7|21|6|Red Barn|KETCHUP|NET WT 20 OZ|#f7f2e8|#b01d1a|#b01d1a|AlfaSlabOne|tomato|band|#981410|#f3f1ec
+food|bottle|6.2|19|5.4|Coney|YELLOW MUSTARD|NET WT 14 OZ|#1f3f8f|#f2c012|#ffffff|TitanOne|none|band|#dba50c|#c9241e
+food|bottle|7.4|28|7.4|Sant'Elia|OLIVE OIL|EXTRA VIRGIN|#eee6c6|#3c5a20|#3c5a20|OldStandard|leaf|tall|#5d6620|#1d1d1b
+drink|soda|6.6|12.2|6.6|CROWN COLA|ORIGINAL|12 FL OZ|#b4151c|#ffffff|#ffffff|Yellowtail|wave|soda|#b4151c|#bfc1c3
+drink|soda|6.6|12.2|6.6|CROWN COLA|ZERO|12 FL OZ|#17181a|#d02129|#ffffff|Yellowtail|wave|soda|#17181a|#bfc1c3
+drink|soda|6.6|12.2|6.6|LIMELITE|LEMON LIME|12 FL OZ|#13823e|#f6e24a|#ffffff|Righteous|lemon|soda|#13823e|#bfc1c3
+drink|soda|6.6|12.2|6.6|Dr. Orchard|BLACK CHERRY|12 FL OZ|#5c1230|#f0c9a0|#ffffff|Lobster|berry|soda|#5c1230|#bfc1c3
+drink|soda|6.6|12.2|6.6|SUNBOP|ORANGE SODA|12 FL OZ|#ef7a12|#1d4c9c|#ffffff|Bungee|orange|soda|#ef7a12|#bfc1c3
+drink|soda|5.8|15.8|5.8|NITE SHIFT|ENERGY|16 FL OZ|#0f1114|#8be01b|#8be01b|Anton|star|soda|#0f1114|#bfc1c3
+drink|soda|5.8|15.8|5.8|VOLT 9|SUGAR FREE|16 FL OZ|#dfe3e6|#1a4fd0|#1a4fd0|Righteous|star|soda|#dfe3e6|#bfc1c3
+drink|pet|6.8|22.5|6.8|CROWN COLA|ORIGINAL|20 FL OZ|#b4151c|#ffffff|#ffffff|Yellowtail|wave|label|#1f0c07|#b4151c
+drink|pet|6.8|22.5|6.8|LIMELITE|LEMON LIME|20 FL OZ|#13823e|#f6e24a|#ffffff|Righteous|lemon|label|#7fae7c|#13823e
+drink|pet|6.4|21|6.4|CATSKILL|SPRING WATER|16.9 FL OZ|#2f86c8|#ffffff|#ffffff|FjallaOne|wave|label|#c3d6dd|#f2f5f6
+drink|pet|7|22|7|Stoop Tea|LEMON ICED TEA|18.5 FL OZ|#f3d34a|#6b2b12|#6b2b12|Pacifico|lemon|label|#6e3410|#e8e2d2
+drink|pet|7.2|21|7.2|GROVE 12|ORANGE JUICE|15.2 FL OZ|#f8f5ea|#ee7f13|#1e7a3a|TitanOne|orange|label|#ec8a14|#ee7f13
+drink|pet|7.2|22|7.2|HYDRA|BLUE ICE|SPORTS DRINK|#12141a|#2fb4ea|#ffffff|Anton|drop|label|#1a86cf|#ef6a1a
+drink|carton|9.4|24|9.4|Hudson Dairy|WHOLE MILK|HALF GALLON|#f5f6f4|#c3222a|#c3222a|AlfaSlabOne|cow|band|#f0f1ee|#f0f1ee
+drink|carton|9.4|24|9.4|Hudson Dairy|2% MILK|HALF GALLON|#f5f6f4|#1b59a6|#1b59a6|AlfaSlabOne|cow|band|#f0f1ee|#f0f1ee
+drug|box|11|6.4|4|RELIVEX|PAIN RELIEVER|200 MG   50 TABLETS|#f6f6f4|#1757a8|#1757a8|FjallaOne|none|drug|#1757a8|#1757a8
+drug|box|10|7|4|ALLERA|24 HR ALLERGY|30 TABLETS|#f6f6f4|#1f8b4c|#1f8b4c|FjallaOne|leaf|drug|#1f8b4c|#1f8b4c
+drug|box|11|8|4|NIGHTCALM|COLD & FLU|24 LIQUID CAPS|#1b2f63|#46b06a|#ffffff|FjallaOne|star|drug|#1b2f63|#1b2f63
+drug|box|10|9|4.5|TUMMEASE|ANTACID CHEWS|ASSORTED   60 CT|#f29a1c|#7a2b86|#ffffff|TitanOne|bubbles|drug|#d98613|#d98613
+drug|box|10|10|4|PATCHWELL|BANDAGES|FLEXIBLE   40 CT|#f4efe4|#c4242c|#c4242c|FjallaOne|cross|drug|#c4242c|#c4242c
+drug|box|19|4.6|4|BRIGHTSIDE|WHITENING PASTE|NET WT 6 OZ|#c8202a|#f7f7f7|#ffffff|Righteous|tooth|slim|#c8202a|#c8202a
+drug|box|22|11|11|CLOUDSOFT|FACIAL TISSUES|120 COUNT   2-PLY|#9fd0de|#ffffff|#1d5f7d|Pacifico|wave|drug|#8fc4d4|#8fc4d4
+drug|box|9|6|3.4|LINDEN|BEAUTY BAR|2 BARS   4 OZ EACH|#f7f1ec|#c78a9b|#8c4a5e|AbrilFatface|leaf|drug|#eee4dd|#eee4dd
+drug|pill|6.2|11.5|6.2|DAYSTAR|VITAMIN C|500 MG   100 CT|#f28c14|#ffffff|#ffffff|FjallaOne|orange|drug|#f3f3ef|#f3f3ef
+drug|pill|6.2|11.5|6.2|DAYSTAR|VITAMIN D3|1000 IU   120 CT|#f4c518|#ffffff|#5a3a06|FjallaOne|sun|drug|#f3f3ef|#f3f3ef
+drug|pill|6.8|12.5|6.8|DAYSTAR|MULTIVITAMIN|WOMEN   90 CT|#8a2a72|#ffffff|#ffffff|FjallaOne|leaf|drug|#f3f3ef|#f3f3ef
+drug|pill|6.6|12|6.6|OMEGA NORTH|FISH OIL|1200 MG   100 CT|#123f73|#e8c55a|#ffffff|FjallaOne|fish|drug|#5f3312|#efefea
+drug|flask|7.6|21|4.6|SILKWATER|SHAMPOO|DAILY CARE   12 OZ|#eef4f3|#177a86|#177a86|AbrilFatface|wave|tall|#2a93a0|#f0f3f2
+drug|flask|7.6|21|4.6|SILKWATER|CONDITIONER|DAILY CARE   12 OZ|#eef4f3|#a3527e|#a3527e|AbrilFatface|wave|tall|#c98aab|#f0f3f2
+drug|flask|7.8|20|5|IRONWOOD|3 IN 1 WASH|FOR MEN   18 OZ|#17191c|#d2682a|#ffffff|Anton|star|tall|#202327|#17191c
+drug|flask|8.4|20|6|FRESHPINE|MOUTHWASH|ANTISEPTIC   16 OZ|#f4f7f5|#138a6a|#138a6a|FjallaOne|drop|tall|#1b9b86|#f4f4f2
+drug|flask|7.4|18|5|Meadow & Me|BODY LOTION|DRY SKIN   10 OZ|#faf4e4|#b98a2e|#7b5a1a|Pacifico|leaf|tall|#f1ead6|#e6dcc0
+drug|flask|7|15.5|4.4|SOLARA|SUNSCREEN|SPF 50   6 OZ|#f7b21a|#1a62b0|#ffffff|Righteous|sun|tall|#f3a90f|#1a62b0
+candy|bar|14|3.4|1.8|Big Avenue|CARAMEL NOUGAT|1.9 OZ|#6b2a13|#f5b81e|#ffffff|TitanOne|none|slim|#5e2410|#5e2410
+candy|bar|14|3.4|1.8|Peppermint Pat's|CHEWING GUM|15 STICKS|#157a5a|#ffffff|#ffffff|Lobster|none|slim|#126a4e|#126a4e

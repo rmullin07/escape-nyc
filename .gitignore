@@ -53,6 +53,8 @@ Content/Props/cars/
 /Screenshots/test_*.png
 SourceData/shore.json
 SourceData/banks.json
+SourceData/towers.json
+SourceData/bridges.json
 Content/Surfaces/leafy_grass/
 Content/Materials/M_Water.uasset
 Content/Materials/M_FarBank.uasset

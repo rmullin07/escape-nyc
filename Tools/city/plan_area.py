@@ -353,12 +353,14 @@ def main():
             for i in range(len(ring)):
                 walls.add_seg(ring[i - 1], ring[i], 0)
 
+    f = os.path.join(HERE, "..", "..", "SourceAssets", "Landmarks", "landmarks.json")
+    own = {str(e["bin"]) for e in json.load(open(f)).values() if e["bin"]} if os.path.exists(f) else set()
     cells = collections.defaultdict(lambda: dict(shells=[], parts=[]))
     used = collections.Counter()
     for b in blds:
         r = b["ring"]
         cx, cy = sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r)
-        if not inside(cx, cy):
+        if not inside(cx, cy) or str(b["bin"]) in own:     # landmarks have their own models (make_landmarks.py)
             continue
         cell = cells["%d_%d" % (math.floor(cx / CELL), math.floor(cy / CELL))]
         rnd = random.Random(int(b["bin"] or 0) or hash((round(cx), round(cy))))

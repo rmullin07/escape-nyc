@@ -11,7 +11,9 @@ import unreal
 
 sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Python", "city"))
 import give_way
-import step_aside
+import importlib
+import avoid
+importlib.reload(avoid)
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
 sds, BFL = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
@@ -38,7 +40,7 @@ OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent
 
 
 def ref(q, want):
-    if want.startswith("Actor."):
+    if want.startswith(("Actor.", "KismetSystemLibrary.")):
         return want
     return want[4:] if want.startswith("get self.") else OWNER.get(want, "KismetMathLibrary") + "." + want
 
@@ -108,11 +110,13 @@ def build(name, car, bike=False):
             c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
             c.set_editor_property("ld_max_draw_distance", 9000.0)
             c.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=-90))
+    if not car:
+        avoid.bodies(add, mh)
     for c in move:
         c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     V = {"Rank": "Float", "Points": "Array of Vector Structure", "Dist": "Array of Float", "Period": "Float", "Offset": "Float", "Moving": "Float"}
     V.update({"Mesh": "StaticMesh Object Reference", "Place": "Transform", "Spin": "Float", "SpinPitch": "Float", "Paint": "Float"} if car else
-             {"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "IdleClip": "AnimSequence Object Reference", "ClipAt": "Float", "ClipRate": "Float"})
+             {"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "IdleClip": "AnimSequence Object Reference", "Blend": "BlendSpace Object Reference", "ClipAt": "Float", "ClipRate": "Float"})
     if bike:                                         # Turns: turns of the crank per centimetre
         V.update({"Body": "SkeletalMesh Object Reference", "Clip": "AnimSequence Object Reference", "Turns": "Float"})
     if car:
@@ -130,7 +134,7 @@ def build(name, car, bike=False):
             BT.add_variable(bp, v, k)
         unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
     if not car:
-        step_aside.prepare(bp, has)
+        avoid.prepare(bp, has)
     else:
         give_way.prepare(bp, has)
     BT.compile_blueprint(bp)
@@ -147,14 +151,12 @@ def build(name, car, bike=False):
         var("v" + v, v, 200 * i, 600)
     wire("time", "ReturnValue", "add", "A")
     wire("vOffset", "Offset", "add", "B")
-    if car:                                          # a car that had to wait is behind the clock
+    if True:                                         # whoever had to wait is behind the clock
         node("behind", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 500, 450)
         var("vLag", "Lag", 300, 750)
         wire("add", "ReturnValue", "behind", "A")
         wire("vLag", "Lag", "behind", "B")
         wire("behind", "ReturnValue", "mod", "A")
-    else:
-        wire("add", "ReturnValue", "mod", "A")
     wire("vPeriod", "Period", "mod", "B")
     wire("mod", "ReturnValue", "half", "A")
     BT.set_pin_value(pin("half", "B", False), "2.0")          # two samples a second
@@ -230,7 +232,13 @@ def build(name, car, bike=False):
     if car:
         give_way.join(g, made, pin, wire, "/Game/City/Sound/horn.horn")
     else:
-        step_aside.join(g, made, pin, wire, "vMover")
+        node("step", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 3700, 250)
+        node("go", "Greater_DoubleDouble", "Greater_DoubleDouble", 3900, 250)
+        wire("g1", "Item", "step", "A")
+        wire("g0", "Item", "step", "B")
+        wire("step", "ReturnValue", "go", "A")
+        BT.set_pin_value(pin("go", "B", False), "3.0")
+        avoid.join(g, made, pin, wire, "vMover", (("Walker", "Blend", "ClipRate"),), clock=True, legs="go")
     last = "slow"
     if car:
         node("roll", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 3900, 420)
@@ -288,14 +296,15 @@ def build(name, car, bike=False):
                 wire(last, "then", k, "execute")
                 last = k
     else:
-        node("step", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 3700, 250)
-        node("go", "Greater_DoubleDouble", "Greater_DoubleDouble", 3900, 250)
         node("stop", "Not_PreBool", "Not_PreBool", 4100, 250)
-        wire("g1", "Item", "step", "A")
-        wire("g0", "Item", "step", "B")
-        wire("step", "ReturnValue", "go", "A")
-        BT.set_pin_value(pin("go", "B", False), "3.0")
-        wire("go", "ReturnValue", "stop", "A")
+        # with a blend one body does both; people placed before have a second body that waits
+        var("vBlend", "Blend", 3700, 420)
+        node("one", "KismetSystemLibrary.IsValid", "KismetSystemLibrary.IsValid", 3900, 420)
+        node("walks", "BooleanOR", "BooleanOR", 4000, 350)
+        wire("vBlend", "Blend", "one", "Object")
+        wire("go", "ReturnValue", "walks", "A")
+        wire("one", "ReturnValue", "walks", "B")
+        wire("walks", "ReturnValue", "stop", "A")
         node("near", "Not_PreBool", "Not_PreBool", 4100, 420)
         wire("away", "ReturnValue", "near", "A")
         for i, n in enumerate(("Walker", "Waiter")):
@@ -312,7 +321,7 @@ def build(name, car, bike=False):
             wire("ease", "ReturnValue", k, "TickInterval")
             wire(last, "then", k, "execute")
             last = k
-        for i, (n, src) in enumerate((("Walker", "go"), ("Waiter", "stop"))):
+        for i, (n, src) in enumerate((("Walker", "walks"), ("Waiter", "stop"))):
             k = "vis%d" % i
             node(k, "SetVisibility", "SetVisibility", 4300 + 300 * i, 0)
             var(k + "c", n, 4300 + 300 * i, 600)
@@ -331,6 +340,7 @@ def build(name, car, bike=False):
     else:
         for n, clip, rate in (("Walker", "Clip", "ClipRate"), ("Waiter", "IdleClip", "=1.0")):
             S += [("SetSkinnedAssetAndUpdate", n, {"NewMesh": "Body"}), ("OverrideAnimationData", n, {"InAnimToPlay": clip, "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": rate})]
+        S.append(("OverrideAnimationData", "Walker", {"InAnimToPlay": "Blend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}))
     last, x = "begin", 300
     for i, (fn, comp, pins) in enumerate(S):
         k = "b%d" % i
@@ -343,6 +353,13 @@ def build(name, car, bike=False):
             else:
                 var(k + pn, val, x - 200, 1380 + 80 * j)
                 wire(k + pn, val, k, pn)
+        if not car and i == len(S) - 1:              # only if there is one
+            node("hasblend", "KismetSystemLibrary.IsValid", "KismetSystemLibrary.IsValid", x - 100, 1500)
+            wire(k + "InAnimToPlay", "Blend", "hasblend", "Object")
+            made["ifblend"] = BT.create_node(g, "|IfThenElse", unreal.IntPoint(x - 100, 1100))
+            wire("hasblend", "ReturnValue", "ifblend", "Condition")
+            wire(last, "then", "ifblend", "execute")
+            last = "ifblend"
         wire(last, "then", k, "execute")
         last, x = k, x + 420
     if lost():

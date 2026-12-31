@@ -26,6 +26,11 @@ def build(name, sort):
         c = k.part("Person", unreal.SkeletalMeshComponent, "Base", relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90), enable_update_rate_optimizations=True,
                    visibility_based_anim_tick_option=unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED, ld_max_draw_distance=9000.0)
         c.set_collision_profile_name("NoCollision")
+        c = k.part("Block", unreal.CapsuleComponent, "Base", capsule_radius=22.0, capsule_half_height=86.0, relative_location=unreal.Vector(0, 0, 88), generate_overlap_events=False)      # nobody walks through them
+        c.set_collision_object_type(unreal.CollisionChannel.ECC_PAWN)
+        c.set_collision_response_to_all_channels(unreal.CollisionResponseType.ECR_IGNORE)
+        c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_BLOCK)
+        c.set_collision_enabled(unreal.CollisionEnabled.QUERY_ONLY)
         k.vars(Body="SkeletalMesh Object Reference", Clip="AnimSequence Object Reference", ClipAt="Float")
     k.vars(From="Float", To="Float", Shown="Boolean", Begun="Boolean")
     k.begin()

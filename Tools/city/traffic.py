@@ -30,6 +30,7 @@ BUSY = {"2nd Avenue": 10, "Saint Marks Place": 5}       # cars per lane and ligh
 BUS = {"2nd Avenue": 3}                                 # which car of the right-hand lane is a bus, once in every light cycle
 BUS_LENGTH, BUS_EVERY, BUS_WAIT = 12.2, 330.0, 11.0    # metres; metres between stops at least; seconds at a stop
 BIKES, BIKE_OFF, MOVE_OVER = {"2nd Avenue": 4}, -5.97, .35      # cyclists per light cycle between the left lane and the parked cars; that lane keeps this much away from them
+RIDERS = ("Saint Marks Place", "East 7th Street", "East 9th Street", "East 10th Street", "East 5th Street", "East 4th Street")      # one-way side streets where people cycle too (East 6th left out: a turning car at 2nd Avenue touches them), between the moving and the parked cars
 WIDE = {"avenue": 10.0, "street": 5.0}                      # half road width
 
 
@@ -462,7 +463,19 @@ def main():
             worst = max(worst, drift)
             emit(l["n"], "bike", l["p"], [pack(*runs[k]) for k in sorted(runs)])
             print("%-18s bikes  %4.0f m, %d a cycle, ride takes %.0f s, drift %.2f m" % (l["n"], l["cum"][-1], len(runs), len(runs[0][1]) * DT, drift))
-    json.dump(dict(cycle=CYCLE, step=STEP, green=GREEN, lanes=out), open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(a.src, "traffic.json"), "w"), separators=(",", ":"))
+    riders = len(out)
+    for l in lanes:
+        if l["n"] in RIDERS and l["kind"] == "street" and l["one"] and l["cum"][-1] > 150:
+            pts = []
+            for i, p in enumerate(l["p"]):
+                q0, q1 = l["p"][max(0, i - 1)], l["p"][min(len(l["p"]) - 1, i + 1)]
+                w = math.dist(q0, q1) or 1
+                pts.append((p[0] - (q1[1] - q0[1]) / w * 1.55, p[1] + (q1[0] - q0[0]) / w * 1.55))
+            cum = measure(pts)
+            runs, drift, _ = known(cum[-1], [min(q, cum[-1] - 5) for q in l["stops"]], GREEN["street"], 2, 5.0)
+            emit(l["n"], "bike", pts, [pack(*runs[k]) for k in sorted(runs)])
+            print("%-18s riders %4.0f m, %d a cycle, drift %.2f m" % (l["n"], cum[-1], len(runs), drift))
+    json.dump(dict(riders=riders, cycle=CYCLE, step=STEP, green=GREEN, lanes=out), open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(a.src, "traffic.json"), "w"), separators=(",", ":"))
     print("paths %d, cars %d, turning routes %d, largest drift between cycles %.2f m" % (len(out), sum(q["copies"] for l in out for q in l["cars"]), turned, worst))
 
 

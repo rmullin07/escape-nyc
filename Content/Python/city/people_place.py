@@ -117,10 +117,14 @@ for ri, r in enumerate(plan["routes"]):
         if r["dogs"] and rnd.random() < 0.26:      # only where the dog is on the kerb side
             c = clips[g + "_walk_dog_loop"]
             put("Clip", load("/Game/People/Street/%s_walk_dog_loop" % g))
+            put("Blend", load("/Game/People/Street/BS_%s_walk_dog" % g))
             put("ClipRate", v / c["speed"])
+            for name, val in (("Mid", 22.5), ("Wide", 22.5), ("Restless", .004)):
+                put(name, val)
             kind = rnd.choice(("Dog_Beagle_01", "Dog_GermanShepard_01"))
             put("DogBody", load("/Game/People/%s/%s" % (kind, kind)))
             put("DogClip", load("/Game/People/%s/%s_walk" % (kind, kind)))
+            put("DogBlend", load("/Game/People/Street/BS_" + kind))
             put("DogRate", v / 1.2)
             neck, h = (16, 36) if "Beagle" in kind else (40, 58), c["hand"]
             p, q = unreal.Vector(h[1] + 5, -h[0], h[2] - 6), unreal.Vector(55 + neck[0], 45, neck[1])
@@ -131,6 +135,7 @@ for ri, r in enumerate(plan["routes"]):
             near = [w for w in walks[g] if .75 < v / w[1] < 1.3] or walks[g]
             w = rnd.choice(near)
             put("Clip", load("/Game/People/Street/" + w[0]))
+            put("Blend", load("/Game/People/Street/BS_" + w[0][:-5]))
             put("ClipRate", v / w[1])
         put("ClipAt", rnd.uniform(0, 1))
         n["walk"] += 1
@@ -183,22 +188,23 @@ for ci, r in enumerate(plan["crossers"]):
     near = [w for w in walks[g] if .75 < r["speed"] / w[1] < 1.3] or walks[g]
     w, idle_clip = rnd.choice(near), "%s_%s" % (g, rnd.choice(("idle_neutral_01", "idle_neutral_02", "idle_waiting_01", "idle_look_around_01")))
     for k, v in dict(Points=pts, Dist=log, Period=r["period"], Offset=(r["late"] * 90.0 - r["go"]) % r["period"], Body=load(body),
-                     Clip=load("/Game/People/Street/" + w[0]), IdleClip=load("/Game/People/Anim/%s/%s_max" % (idle_clip, idle_clip)), ClipAt=rnd.uniform(0, 1), ClipRate=r["speed"] / w[1]).items():
+                     Clip=load("/Game/People/Street/" + w[0]), Blend=load("/Game/People/Street/BS_" + w[0][:-5]), IdleClip=load("/Game/People/Anim/%s/%s_max" % (idle_clip, idle_clip)), ClipAt=rnd.uniform(0, 1), ClipRate=r["speed"] / w[1]).items():
         a.set_editor_property(k, v)
     n["cross"] += 1
     if ci % 20 == 0:
         await asyncio.sleep(0)
 
 
+talker = EAL.load_blueprint_class("/Game/City/BP_Talk")
+
+
 def still(x, y, z, rot, g, body, clip, label):
-    a = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(x * 100, y * 100, z * 100), rot)
+    """Somebody who stays where they are, with a body nobody walks through (talk_blueprint.py)."""
+    a = actors.spawn_actor_from_class(talker, unreal.Vector(x * 100, y * 100, z * 100))
     tidy(a, label)
-    c = a.skeletal_mesh_component
-    dress(c, body, clip)
-    c.set_collision_profile_name("NoCollision")
-    c.set_editor_property("enable_update_rate_optimizations", True)
-    c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED)
-    c.set_editor_property("ld_max_draw_distance", 9000.0)
+    s = load(clip)
+    for k, v in dict(Rank=-1.0, At=rnd.uniform(0, s.get_play_length() * .95), Body0=load(body), Clip0=s, Spot0=unreal.Transform(unreal.Vector(0, 0, 0), rot, unreal.Vector(1, 1, 1))).items():
+        a.set_editor_property(k, v)
     return a
 
 

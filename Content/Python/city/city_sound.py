@@ -100,7 +100,7 @@ BT.compile_blueprint(k.bp)
 EAL.save_loaded_asset(k.bp)
 
 k = Kit("/Game/City/Player", "BP_CityHUD", unreal.HUD)
-k.vars(Still="Array of SkeletalMeshActor Object Reference", At="Integer")
+k.vars(Still="Array of SkeletalMeshActor Object Reference", At="Integer", Counting="Boolean", Near="Array of PrimitiveComponent Object Reference", NearAt="Integer", Tested="Float", Touched="Float")
 k.begin()
 k.event("ReceiveDrawHUD", "draw")
 k.shared("fall", "Collapse")
@@ -113,8 +113,15 @@ prev = None
 for i, n in enumerate(names):
     k.fn("is%d" % i, KM + "EqualEqual_IntInt", A="i", B=i)
     prev = k.fn("name%d" % i, KM + "SelectString", A="=" + n, B=prev if prev else "=", bPickA="is%d" % i)
+k.branch("showcount", k.get("Counting"))
+k.fn("c0", "KismetStringLibrary.Conv_DoubleToString", InDouble=k.get("Touched"))
+k.fn("c1", "KismetStringLibrary.Conv_DoubleToString", InDouble=k.get("Tested"))
+k.fn("c2", "KismetStringLibrary.Concat_StrStr", A="c0", B="= touching of ")
+k.fn("c3", "KismetStringLibrary.Concat_StrStr", A="c2", B="c1")
+k.do("drawcount", "HUD.DrawText", Text="c3", TextColor="=(R=1,G=1,B=0,A=1)", ScreenX=60.0, ScreenY=20.0, Scale=2.0)
 k.fn("busy", KM + "Greater_DoubleDouble", A="jump", B=.5)
 k.branch("ifbusy", "busy")
+BT.connect_pins(k.pin("showcount", "else", True), k.pin("ifbusy", "execute", False))
 for s, o, c in (("dark", 3, "=(R=0,G=0,B=0,A=0.85)"), ("", 0, "=(R=1,G=0.93,B=0.78,A=1)")):      # a dark copy behind makes it readable on the sky
     k.do("say" + s, "HUD.DrawText", Text=prev, TextColor=c, ScreenX=60.0 + o, ScreenY=70.0 + o, Scale=3.4)
 k.last = ("ifbusy", "else")
@@ -124,12 +131,51 @@ k.branch("ifearly", "early")
 for i, q in enumerate(("WASD walk    Shift jog    Space jump    F fly    T day or dusk", "L torch    G next to a car: drive it, G again: get out", "C next stage of the collapse    1 to 6 pick a stage    V let the city fall slowly by itself")):
     for s, o, c in (("dark", 2, "=(R=0,G=0,B=0,A=0.85)"), ("", 0, "=(R=1,G=1,B=1,A=1)")):
         k.do("help%s%d" % (s, i), "HUD.DrawText", Text="=" + q, TextColor=c, ScreenX=60.0 + o, ScreenY=150.0 + 44 * i + o, Scale=1.9)
-# People who sit or stand have no logic of their own. Eight of them a frame get a pace by distance: every frame up close, seven times a second far away, almost never beyond sight.
-AR, ROUND = "KismetArrayLibrary.", 8
+# Start the game with -count to see how often people touch: every body within 40 m is asked in turn whether another one's middle is closer than 40 cm.
+AR = "KismetArrayLibrary."
+k.event("ReceiveBeginPlay", "begin")
+k.do("line", KS + "GetCommandLine")
+k.fn("asked", KS + "ParseParam", InString="line", InParam="=count")
+k.set("Counting", "asked")
 k.event("ReceiveTick", "tick")
+k.branch("ifcount", k.get("Counting"))
+k.fn("ncam", GS + "GetPlayerCameraManager")
+k.fn("neye", "PlayerCameraManager.GetCameraLocation", self="ncam")
+k.fn("nlen", AR + "Array_Length", TargetArray=k.get("Near"))
+k.fn("nover", KM + "GreaterEqual_IntInt", A=k.get("NearAt"), B="nlen")
+k.branch("ifnew", "nover")
+k.fn("npawn", "|MakeArray")
+k.do("ngather", KS + "SphereOverlapComponents", SpherePos="neye", SphereRadius=4000.0, ObjectTypes=("npawn", "Array"), ComponentClassFilter="=/Script/Engine.CapsuleComponent")
+k.let("npawn", **{"[0]": "ObjectTypeQuery3"})
+k.set("Near", ("ngather", "OutComponents"))
+k.set("NearAt", 0)
+newend = k.last
+k.last = ("ifnew", "else")
+k.fn("nwho", AR + "Array_Get", TargetArray=k.get("Near"), Index=k.get("NearAt"))
+k.fn("nnext", KM + "Add_IntInt", A=k.get("NearAt"), B=1)
+k.set("NearAt", "nnext")
+k.fn("nlive", KS + "IsValid", Object=("nwho", "Item"))
+k.branch("ifnlive", "nlive")
+k.fn("nwhere", "SceneComponent.K2_GetComponentLocation", self=("nwho", "Item"))
+k.fn("nowner", "ActorComponent.GetOwner", self=("nwho", "Item"))
+k.fn("nskip", "|MakeArray", **{"[0]": "nowner"})
+k.fn("npawn2", "|MakeArray")
+k.do("ntouch", KS + "SphereOverlapComponents", SpherePos="nwhere", SphereRadius=17.0, ObjectTypes=("npawn2", "Array"), ActorsToIgnore=("nskip", "Array"))
+k.let("npawn2", **{"[0]": "ObjectTypeQuery3"})
+k.fn("none", KM + "SelectFloat", A=1.0, B=0.0, bPickA="ntouch")
+k.math("nt", "Add", k.get("Touched"), "none")
+k.set("Touched", "nt")
+k.math("ns", "Add", k.get("Tested"), 1.0)
+k.set("Tested", "ns")
+counted = [newend, k.last, ("ifnlive", "else"), ("ifcount", "else")]
+# People who sit or stand have no logic of their own. Eight of them a frame get a pace by distance: every frame up close, seven times a second far away, almost never beyond sight.
+ROUND = 8
 k.fn("many", AR + "Array_Length", TargetArray=k.get("Still"))
 k.fn("over", KM + "GreaterEqual_IntInt", A=k.get("At"), B="many")
+k.last = counted[0]
 k.branch("again", "over")
+for q in counted[1:]:
+    BT.connect_pins(k.pin(q[0], q[1], True), k.pin("again", "execute", False))
 k.do("all", "GameplayStatics.GetAllActorsOfClass", ActorClass="=/Script/Engine.SkeletalMeshActor")
 k.set("Still", ("all", "OutActors"))
 k.set("At", 0)
