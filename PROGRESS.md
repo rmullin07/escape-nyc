@@ -163,6 +163,7 @@ Rule for new work: read the shared values, never bake in "normal".
 | 3 | 55.8 / 47.7 | 55.6 / 46.0 | 56.6 / 47.8 | 56.8 / 49.0 | unseen routes no longer drawn; new cars and shop fronts in the other five neighborhoods |
 | 4 | 56.0 / 47.9 | 55.5 / 45.4 | 56.7 / 48.6 | 57.2 / 48.8 | car stops at walls, trees and cars; calmer stone; thicker smoke |
 | 6 | 56.1 / 47.5 | 54.6 / 44.6 | 56.8 / 48.6 | 57.0 / 49.3 | street fronts are solid everywhere |
+| 7 | 56.3 / 46.6 | 55.1 / 44.1 | 57.2 / 49.3 | not measured | softer evening in the blackout, darker smoke at night, dusk crowd 65% |
 
 Average fps / slowest 1%. No pause over 50 ms from version 2 on. Only the St Marks and 2nd Avenue drive was timed: the other neighborhoods were photographed, not measured.
 
