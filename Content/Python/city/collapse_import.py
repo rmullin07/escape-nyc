@@ -112,6 +112,7 @@ def fx(name, colour, alpha, pins, facing=True, additive=False, size=(100.0, 100.
                    {"Cam": g.n("CameraPositionWS"), "Foot": foot, "UV": g.n("TextureCoordinate"), "W": data(g, 1, 1.0), "H": data(g, 2, 1.6), "P": g.n("WorldPosition")})
         g.out(w, MP.MP_WORLD_POSITION_OFFSET)
     m.set_editor_property("used_with_instanced_static_meshes", True)
+    m.set_editor_property("use_translucency_vertex_fog", False)      # haze painted over dark smoke turns it white
     MEL.recompile_material(m)
     EAL.save_loaded_asset(m)
 
@@ -127,7 +128,7 @@ float lean = y * y * .42 * (S > .5 ? 1 : .7); float x = (u.x + .55 - lean * 2.3 
 float n = F.f(float2(x * 2.3 + S * 7, y * 5.2 - t * 5)) * .62 + F.f(float2(x * 6 - t, y * 13 - t * 9)) * .38; float d = 1 - smoothstep(.25, 1, abs(x + (n - .5) * .5) / wide);
 float a = d * smoothstep(.18, .62, n + .22 * (1 - y)) * smoothstep(0, .02, y) * (1 - smoothstep(.55, 1, y));
 """
-fx("smoke", SMOKE + "float lit = .55 + .75 * F.f(float2(x * 3.7 + .4, y * 8 - t * 5)); float3 c = lerp(float3(.055, .052, .050), float3(.20, .19, .185), y) * lit; float3 glow = float3(1, .30, .06) * exp(-y * 9) * lerp(.25, 1, Night); return c * lerp(5200, 26, Night) + glow * lerp(500, 150, Night);", SMOKE + "return saturate(a * 1.15);", None)
+fx("smoke", SMOKE + "float lit = .55 + .75 * F.f(float2(x * 3.7 + .4, y * 8 - t * 5)); float3 c = lerp(float3(.030, .028, .027), float3(.115, .108, .104), y) * lit; float3 glow = float3(1, .30, .06) * exp(-y * 9) * lerp(.25, 1, Night); return c * lerp(5200, 26, Night) + glow * lerp(500, 150, Night);", SMOKE + "return saturate(pow(saturate(a), .62) * 1.12);", None)
 fx("candle", "float2 q = UV - float2(.5, .22); q.x *= .8; float k = .78 + .22 * F.n(float2(T * 5.3 + S * 40, S * 9)); return float3(1, .46, .13) * exp(-dot(q, q) * 9) * k * 130 * Night;", "return 1;", None, facing=False, additive=True)
 fx("blaze", "float t = T * 1.4 + S * 23; float2 p = UV * float2(3, 2.4); float n = F.f(float2(p.x, p.y - t * 1.6)) * .65 + F.f(float2(p.x * 2.6 + 4, p.y * 2 - t * 3)) * .35; float f = smoothstep(.22 + UV.y * .34, .75, n); return lerp(float3(.9, .10, .01), float3(1, .55, .14), f) * f * lerp(8000, 1900, Night);", "return 1;", None, facing=False, additive=True)
 # soot licking up the wall above a burnt window

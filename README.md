@@ -112,6 +112,7 @@ To test a smaller crowd, start the packaged game with `-crowd=50` (percent).
 The better cars are light copies of Epic's free "City Sample Vehicles". They are not in this repository, and Epic's licence does not allow them to be. Add that item to the project yourself from [Fab](https://www.fab.com/) first.
 
 1. `sample_cars.py` builds the light copies, one vehicle at a time. It needs about 6 GB of free memory.
+   Then run `car_boxes.py`, which gives them something to bump into.
 2. `use_cars.py` outside Unreal makes the parked cars use them (`--back` undoes it). Then run `city_level.py` with `-Only props`, `traffic_place.py` in twelve shares, and `drive_car.py`.
 
 ### 7. The fall of the city

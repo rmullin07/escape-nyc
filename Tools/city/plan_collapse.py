@@ -72,7 +72,7 @@ def main():
                 w = math.radians(q[5])
                 mid = (q[2] - off * math.cos(w), q[3] - off * math.sin(w))
                 shops[(sid, round(mid[0] / 2), round(mid[1] / 2))].append((q, mid, wide))
-    burning = 0
+    burning, own = 0, random.Random(5)
     for key in sorted(shops):
         rows = shops[key]
         q0, mid, wide = rows[0]
@@ -154,6 +154,10 @@ def main():
                 if h is None or h < 2.2:
                     continue
                 face = math.degrees(math.atan2(-o[1], -o[0])) - 90      # +Y away from the wall, towards the road
+                for _ in range(own.choice((1, 2, 2, 3))):        # nobody sweeps any more: paper gathers in the gutter, then everywhere
+                    m, e = own.uniform(-2.2, 2.2), own.choice((k - .35, k - .5, k + own.uniform(.5, max(.6, h - .3)), k - own.uniform(1, 3.5)))
+                    cx, cy, big = x + o[0] * e + t[0] * m, y + o[1] * e + t[1] * m, own.uniform(.9, 1.5)
+                    put(own.choice(("litter_a", "litter_b", "litter_c")), cx, cy, z(cx, cy) + (.157 if e > k else .008), own.uniform(0, 360), own.uniform(.30, .97), s=(big, big, 1), tone=own.random())
                 d = rnd.random()
                 if d < .34:                          # a heap at the kerb that keeps growing
                     cx, cy, first = x + o[0] * (k + .75), y + o[1] * (k + .75), rnd.uniform(.26, .5)

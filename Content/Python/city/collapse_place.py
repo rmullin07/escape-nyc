@@ -11,21 +11,23 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 EAL = unreal.EditorAssetLibrary
 job = json.load(open(ROOT + "Saved/city.json"))
 AREA = job["area"]
+PART, PARTS = job.get("part") or [0, 1]                # shares, each in a fresh editor: all at once fills the memory
+mine = lambda label: str(label).startswith("Fall ") and int(str(label).split()[-1]) % PARTS == PART
 plan = json.load(open(ROOT + "SourceData/areas/%s/collapse.json" % AREA))
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 wp, F = unreal.WorldPartitionBlueprintLibrary, "City/%s/Collapse" % AREA
 descs = wp.get_actor_descs()
 descs = descs[-1] if isinstance(descs, tuple) else descs
-wp.load_actors([d.guid for d in descs if str(d.label).startswith("Fall ")])
+wp.load_actors([d.guid for d in descs if mine(d.label)])
 gone = 0
 for a in actors.get_all_level_actors():
-    if str(a.get_actor_label()).startswith("Fall ") and str(a.get_folder_path()) == F:
+    if mine(a.get_actor_label()) and str(a.get_folder_path()) == F:
         actors.destroy_actor(a)
         gone += 1
 sds, BFL = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
 facts, props = json.load(open(ROOT + "Saved/sample_car_facts.json")), json.load(open(ROOT + "Saved/city_props.json"))
 SORT = {"suv": "02", "sedan": "03", "cross": "05", "van": "01", "taxi": "12", "pickup": "04", "police": "13"}
-CULL = {"trash_bag": 11000, "box": 8000, "note": 5000, "shards_a": 3500, "shards_b": 3500, "suitcase": 6000, "tyres": 11000, "cart": 9000, "spray": 11000, "fx_blaze": 22000, "sawhorse": 12000}
+CULL = {"trash_bag": 11000, "box": 8000, "note": 5000, "shards_a": 3500, "shards_b": 3500, "suitcase": 6000, "tyres": 11000, "cart": 9000, "spray": 11000, "litter_a": 4500, "litter_b": 4500, "litter_c": 4500, "fx_blaze": 22000, "sawhorse": 12000}
 BLOCKS = ("barricade_a", "barricade_b", "jersey", "barrel", "tent", "ply", "tyres")
 burnt, cache = unreal.load_asset("/Game/Materials/MC_burnt"), {}
 
@@ -41,6 +43,8 @@ def mesh(part):
         return asset(facts[SORT[part.split("_")[1]]]["parked"])
     if part == "shutter":
         return asset("/Game/City/Kit/SM_Kit_shop_shutter")
+    if part.startswith("litter"):
+        return asset("/Game/City/Dress/SM_Dress_" + part)
     if part in ("trash_bag", "box"):
         return asset(props[part]["meshes"][0])
     return asset("/Game/City/Collapse/SM_Fall_" + part)
@@ -57,7 +61,7 @@ n, V = dict(packs=0, pieces=0, lights=0, people=0), unreal.Vector
 rnd = random.Random(9)
 for pi, p in enumerate(plan["packs"]):
     x0, y0 = p["at"]
-    if p["parts"]:
+    if p["parts"] and pi % PARTS == PART:
         big = [q for q in p["parts"] if q[0] == "fx_smoke" and q[11] > 100]          # the great columns must be seen from anywhere
         x0, y0 = (big[0][1], big[0][2]) if big else (x0, y0)
         a = actors.spawn_actor_from_class(stage, V(x0 * 100, y0 * 100, p["parts"][0][3] * 100))
@@ -99,11 +103,13 @@ for pi, p in enumerate(plan["packs"]):
             n["pieces"] += len(qs)
         n["packs"] += 1
     for x, y, h, power, reach in p["lights"]:
+        n["lights"] += 1
+        if (n["lights"] - 1) % PARTS != PART:
+            continue
         a = actors.spawn_actor_from_class(lamp, V(x * 100, y * 100, h * 100))
-        tidy(a, "light %d" % n["lights"])
+        tidy(a, "light %d" % (n["lights"] - 1))
         for k, v in dict(From=p["since"], To=p["till"], Power=float(power), Reach=float(reach), Seed=rnd.uniform(0, 90)).items():
             a.set_editor_property(k, v)
-        n["lights"] += 1
     if pi % 25 == 0:
         await asyncio.sleep(0)
 bodies = {"m": [], "f": []}
@@ -114,6 +120,9 @@ for p in sorted(EAL.list_assets("/Game/People", True)):
 WHAT = {"queue": ("idle_waiting_01", "idle_neutral_01", "idle_neutral_02", "idle_look_around_01", "cell_phone_textmessage"), "wait": ("idle_look_around_01", "cell_phone_talk_01", "idle_waiting_01"), "warm": ("idle_neutral_01", "idle_neutral_05", "idle_neutral_08"),
         "guard": ("idle_look_around_01", "idle_neutral_02", "idle_waiting_01")}
 for i, (what, x, y, z, yaw, since, till) in enumerate(plan["folk"]):
+    if i % PARTS != PART:
+        continue
+    rnd = random.Random(i * 7919 + 3)               # a seed each: with one per share, neighbours come out as twins
     g = rnd.choice("mf")
     a = actors.spawn_actor_from_class(folk, V(x * 100, y * 100, z * 100), unreal.Rotator(roll=0, pitch=0, yaw=yaw + 90))
     tidy(a, "person %d" % i)

@@ -109,7 +109,7 @@ def masters():
             "Burnt": g.s("Burnt", 0.0)}
     c = g.custom(NOISE + """const float3 T[%d] = { %s }; float q = Fix > -.5 ? Fix : I > -.5 ? I : Q; int i = (int)fmod(floor(q), %d); float3 c = T[i] * (.88 + .24 * frac(q * 7.13));
 float low = saturate(1 - P.z / 62); float n = F.n(P / 9) * .6 + F.n(P / 3) * .4; float age = frac(q * 3.77);
-float dust = saturate(low * low * 1.3 * (.5 + n) + (.10 + .16 * age) * n); c = lerp(c, float3(.21, .195, .17), dust * .55);
+float dust = saturate(low * low * .9 * (.4 + n) + (.02 + .08 * age) * n); c = lerp(c, float3(.21, .195, .17), dust * .55);
 if (Burnt > .5) c = lerp(float3(.018, .016, .015), lerp(float3(.16, .06, .025), float3(.30, .27, .24), F.n(P / 17)), smoothstep(.42, .62, n));
 return float4(c, dust);""" % (len(PAINTS), ", ".join(PAINTS), len(PAINTS)), CO.CMOT_FLOAT4, pick)
     rgb, a = g.n("ComponentMask", r=True, g=True, b=True, a=False), g.n("ComponentMask", r=False, g=False, b=False, a=True)
@@ -125,13 +125,13 @@ return float4(c, dust);""" % (len(PAINTS), ", ".join(PAINTS), len(PAINTS)), CO.C
     m = fresh("M_CarPart")
     g = G(m)
     col, p = g.n("VectorParameter", parameter_name="Color", default_value=CR(.1, .1, .1, 1)), where(g)
-    c = g.custom(NOISE + """float low = saturate(1 - P.z / 60); float n = F.n(P / 8) * .6 + F.n(P / 2.7) * .4; float d = saturate(low * (.35 + .6 * n) + .12 * n) * Dirt; float3 c = lerp(C.rgb, float3(.17, .155, .135), d * .6);
+    c = g.custom(NOISE + """float low = saturate(1 - P.z / 60); float n = F.n(P / 8) * .6 + F.n(P / 2.7) * .4; float d = saturate(low * (.35 + .6 * n) * .55 + .035 * n) * Dirt; float3 c = lerp(C.rgb, float3(.17, .155, .135), d * .6);
 if (Burnt > .5) c = lerp(float3(.014, .013, .012), float3(.13, .055, .028), smoothstep(.45, .7, n)); return c;""", CO.CMOT_FLOAT3, {"C": col, "P": p, "Dirt": g.s("Dirt", 1.0), "Burnt": g.s("Burnt", 0.0)})
     g.out(c, MP.MP_BASE_COLOR)
     g.out(g.s("Rough", .5), MP.MP_ROUGHNESS)
     g.out(g.s("Metal", 0.0), MP.MP_METALLIC)
-    # lamps: weak by day, on at dusk
-    g.out(g.custom("return G.rgb * lerp(Day, Dusk, N);", CO.CMOT_FLOAT3, {"G": g.n("VectorParameter", parameter_name="Glow", default_value=CR(0, 0, 0, 1)), "Day": g.s("GlowDay", 0.0), "Dusk": g.s("GlowDusk", 0.0), "N": NIGHT(g)}), MP.MP_EMISSIVE_COLOR)
+    # lamps: weak by day, on at dusk. Parked cars are copies that carry a paint number of their own: their lamps are off
+    g.out(g.custom("return I > -.5 ? 0 : G.rgb * lerp(Day, Dusk, N);", CO.CMOT_FLOAT3, {"I": g.n("PerInstanceCustomData", data_index=0, const_default_value=-1.0), "G": g.n("VectorParameter", parameter_name="Glow", default_value=CR(0, 0, 0, 1)), "Day": g.s("GlowDay", 0.0), "Dusk": g.s("GlowDusk", 0.0), "N": NIGHT(g)}), MP.MP_EMISSIVE_COLOR)
     normal(g)
     finish(m)
     m = fresh("M_CarInside")

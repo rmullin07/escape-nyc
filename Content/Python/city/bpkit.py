@@ -13,7 +13,7 @@ class Kit:
         self.old = EAL.does_asset_exist(p)
         self.bp = unreal.load_asset(p) if self.old else BT.create(folder, name, parent)
         self.sds, self.B = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem), unreal.SubobjectDataBlueprintFunctionLibrary
-        self.made, self.x, self.last = {}, 0, None
+        self.made, self.x, self.last, self.wires = {}, 0, None, []
 
     def handles(self):
         return {str(self.B.get_variable_name(self.B.get_data(h))): h for h in self.sds.k2_gather_subobject_data_for_blueprint(self.bp)}
@@ -84,6 +84,7 @@ class Kit:
         if isinstance(a, tuple):
             a, an = a
         BT.connect_pins(self.pin(a, an, True), self.pin(b, bn, False))
+        self.wires.append((b, bn))
 
     def let(self, key, /, **v):
         for n, q in v.items():
@@ -134,6 +135,14 @@ class Kit:
         return self.do(key, "KismetMaterialLibrary.SetScalarParameterValue", Collection="=" + MPC, ParameterName="=" + name, ParameterValue=value)
 
     def done(self):
+        # Unreal drops wires without a word when a later one changes the type of a node, so look again at every one
+        lost = []
+        for key, name in self.wires:
+            for p in BT.get_node_infos([self.made[key]])[0].input_pins:
+                if str(p.name).lower().replace(" ", "") in (name.lower(), "b" + name.lower()) and not len(p.connected_pins):
+                    lost.append(key + "." + name)
+        if lost:
+            raise RuntimeError("%s lost wires: %s" % (self.bp.get_name(), lost))
         said = [str(q) for q in BT.compile_blueprint(self.bp)]
         if said:
             raise RuntimeError("%s: %s" % (self.bp.get_name(), said))

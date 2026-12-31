@@ -95,7 +95,9 @@ k.do("turn", "SceneComponent.K2_SetRelativeRotation", self=k.get("Rotor"), NewRo
 k.fn("sec", KM + "Percent_FloatFloat", A="t", B=1.1)
 k.fn("on", KM + "Less_DoubleDouble", A="sec", B=.12)
 k.do("blink", "SceneComponent.SetVisibility", self=k.get("Blink"), bNewVisibility="on")
-k.done()
+unreal.get_default_object(k.done()).set_editor_property("hidden", True)          # not there until its first look at the clock
+BT.compile_blueprint(k.bp)
+EAL.save_loaded_asset(k.bp)
 
 k = Kit("/Game/City/Player", "BP_CityHUD", unreal.HUD)
 k.begin()
@@ -112,12 +114,14 @@ for i, n in enumerate(names):
     prev = k.fn("name%d" % i, KM + "SelectString", A="=" + n, B=prev if prev else "=", bPickA="is%d" % i)
 k.fn("busy", KM + "Greater_DoubleDouble", A="jump", B=.5)
 k.branch("ifbusy", "busy")
-k.do("say", "HUD.DrawText", Text=prev, TextColor="=(R=1,G=0.95,B=0.85,A=0.9)", ScreenX=60.0, ScreenY=("draw", "SizeY") if False else 70.0, Scale=2.2)
+for s, o, c in (("dark", 3, "=(R=0,G=0,B=0,A=0.85)"), ("", 0, "=(R=1,G=0.93,B=0.78,A=1)")):      # a dark copy behind makes it readable on the sky
+    k.do("say" + s, "HUD.DrawText", Text=prev, TextColor=c, ScreenX=60.0 + o, ScreenY=70.0 + o, Scale=3.4)
 k.last = ("ifbusy", "else")
 k.fn("t", KS + "GetGameTimeInSeconds")
-k.fn("early", KM + "InRange_FloatFloat", Value="t", Min=1.5, Max=16.0)
+k.fn("early", KM + "InRange_FloatFloat", Value="t", Min=1.0, Max=45.0)
 k.branch("ifearly", "early")
 for i, q in enumerate(("WASD walk    Shift jog    Space jump    F fly    T day or dusk", "G next to a car: drive it, G again: get out", "C next stage of the collapse    1 to 6 pick a stage    V let the city fall slowly by itself")):
-    k.do("help%d" % i, "HUD.DrawText", Text="=" + q, TextColor="=(R=1,G=1,B=1,A=0.75)", ScreenX=60.0, ScreenY=70.0 + 34 * i, Scale=1.4)
+    for s, o, c in (("dark", 2, "=(R=0,G=0,B=0,A=0.85)"), ("", 0, "=(R=1,G=1,B=1,A=1)")):
+        k.do("help%s%d" % (s, i), "HUD.DrawText", Text="=" + q, TextColor=c, ScreenX=60.0 + o, ScreenY=150.0 + 44 * i + o, Scale=1.9)
 k.done()
 "sounds, helicopter and stage names built | saved %s" % unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

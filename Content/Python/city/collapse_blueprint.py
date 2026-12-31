@@ -29,8 +29,11 @@ def build(name, sort):
         k.vars(Body="SkeletalMesh Object Reference", Clip="AnimSequence Object Reference", ClipAt="Float")
     k.vars(From="Float", To="Float", Shown="Boolean", Begun="Boolean")
     k.begin()
+    k.event("ReceiveBeginPlay", "start")
+    if sort != "light":                              # each looks at its own pace: a thousand looking in the same frame is a visible hitch
+        k.fn("pace", KM + "RandomFloatInRange", Min=0.7, Max=1.4)
+        k.do("setpace", "Actor.SetActorTickInterval", TickInterval="pace")
     if sort != "part":
-        k.event("ReceiveBeginPlay", "start")
         if sort == "light":
             k.do("reach", "LocalLightComponent.SetAttenuationRadius", self=k.get("Glow"), NewRadius=k.get("Reach"))
         else:
@@ -66,6 +69,8 @@ def build(name, sort):
     k.do("solid", "Actor.SetActorEnableCollision", bNewActorEnableCollision="want")
     if sort == "light":
         k.do("quiet", "AudioComponent.SetPaused", self=k.get("Crackle"), bPause="gone")
+    if sort == "folk":
+        k.do("still", "ActorComponent.SetComponentTickEnabled", self=k.get("Person"), bEnabled="want")
     k.set("Shown", "want")
     k.set("Begun", "=true")
     if sort == "light":                              # an uneasy flame: two waves of noise

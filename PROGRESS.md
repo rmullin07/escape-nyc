@@ -118,11 +118,30 @@ Cafe tables (71, with 81 people sitting) and 8 city buses with 7 stops each are 
 
 After a jump of several hundred metres the ground can arrive a few seconds late, because blocks now load gently. Not seen at walking speed.
 
-Not there yet: cyclists, people going in and out of shops, crowd sizes from pedestrian counts.
+Cars, parked and moving, are now light copies of Epic's "City Sample Vehicles" (`sample_cars.py`; never commit them). 249 people walk between shop doors, and cyclists ride down 2nd Avenue. Four parked cars can be driven (`drive_car.py`).
 
-Still weak: car models (too white, blotchy windows), repeated window frames, rough stone bases, large leaves next to the camera.
+Not there yet: crowd sizes from pedestrian counts, moving cars that react to the player.
 
-## Collapse: from a normal city to a broken one (design only, content comes later)
+Still weak: repeated window frames, rough stone bases, shop signs partly hidden by lamp posts.
+
+Memory rules learned the hard way: build one vehicle at a time without a window (`-run=pythonscript`), place traffic in twelve shares and the collapse in five. Larger shares make Windows grow the page file on C: by several gigabytes.
+
+## Collapse: from a normal city to a broken one
+
+Built on St Marks Place and 2nd Avenue. `plan_collapse.py` gives every piece its own moment, so a street changes one shutter, one bag and one car at a time. Out of sight of the player where possible: far off or behind.
+
+| Value | Stage | What you see |
+| --- | --- | --- |
+| 0 | A normal day | |
+| .2 | The announcement | queues, notes on doors, suitcases, a jam on the avenue, sirens, a helicopter |
+| .4 | Shortages | empty shelves, shutters down, rubbish piling up, fewer people |
+| .6 | Blackout | no street lights, signals or signs; a few candles; abandoned cars, road blocks |
+| .8 | Looting and fire | broken glass, boards, burnt cars, tents, barrels, smoke over the roofs |
+| 1 | The gangs hold the blocks | barricades, lookouts, crew tags. Four crews named by trade: Tollmen, Dockhands, Boilermen, Night Market |
+
+Keys: C next stage, 1 to 6 pick one, V slow fall (about 30 minutes). `-stage=80` or `-fall` on the command line.
+
+The rules behind it:
 
 One number, `Collapse` in `MPC_City`, 0 (normal) to 1 (collapsed), changes the same streets without rebuilding them. Each neighborhood can add its own offset (`Collapse_<area>`), so one can fall before another.
 

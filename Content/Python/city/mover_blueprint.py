@@ -35,6 +35,7 @@ def add(cls, name, parent):
 top = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
 rh, root = add(unreal.SceneComponent, "Base", top)
 sh, spline = add(unreal.SplineComponent, "Route", rh)
+spline.set_editor_property("visible", False)          # an unseen path still costs time to draw in test builds
 mh, mover = add(unreal.SceneComponent, "Mover", rh)
 for c in (root, spline, mover):
     c.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)

@@ -117,16 +117,18 @@ class Tree:
                 g = self.r.uniform(0, 6.28)
                 b = add(tuple(c * math.cos(g) for c in u), w, math.sin(g))
                 c = cross(a, b)
-                tip, root, l, r = add(p, a, s), add(p, a, -s * .55), add(add(p, b, s * .42), c, s * .13), add(add(p, b, -s * .42), c, s * .13)
+                at = lambda along, out: add(add(add(p, a, s * along), b, s * out), c, s * abs(out) * .32)
+                # an oval blade, widest below the middle, with a pointed end: a plain diamond looks like confetti from close by
+                ring = at(-.55, 0), at(-.28, -.33), at(.12, -.40), at(.58, -.22), at(1, 0), at(.58, .22), at(.12, .40), at(-.28, .33)
                 # normals lean outwards, which lights the crown as a volume instead of as confetti
                 o = unit(add(p, mid, -1))
                 nn = unit(add(tuple(q * .45 for q in (c if c[0] * o[0] + c[1] * o[1] + c[2] * o[2] > 0 else tuple(-q for q in c))), o, .8))
                 base, h, deep = len(self.v), self.r.random(), min(1, math.dist(p, mid) / 4.2)
-                for q in (root, r, tip, l):
+                for q in ring:
                     self.v.append(q)
                     self.vn.append(nn)
                     self.vt.append((h, deep))
-                self.f["leaf"] += [(base + 1, base + 2, base + 3), (base + 1, base + 3, base + 4)]
+                self.f["leaf"] += [(base + 1, base + i, base + i + 1) for i in range(2, 8)]
 
     def save(self, path):
         with open(path, "w", encoding="ascii") as f:
