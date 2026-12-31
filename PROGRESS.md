@@ -164,11 +164,31 @@ Rule for new work: read the shared values, never bake in "normal".
 | 4 | 56.0 / 47.9 | 55.5 / 45.4 | 56.7 / 48.6 | 57.2 / 48.8 | car stops at walls, trees and cars; calmer stone; thicker smoke |
 | 6 | 56.1 / 47.5 | 54.6 / 44.6 | 56.8 / 48.6 | 57.0 / 49.3 | street fronts are solid everywhere |
 | 7 | 56.3 / 46.6 | 55.1 / 44.1 | 57.2 / 49.3 | not measured | softer evening in the blackout, darker smoke at night, dusk crowd 65% |
+| 8 | 56.6 / 47.0 | 55.6 / 46.3 | 57.2 / 49.1 | not measured | four rooms to walk into, traffic that stops for people, a torch, a wider mix of parked cars |
 
 Average fps / slowest 1%. No pause over 50 ms from version 2 on. Only the St Marks and 2nd Avenue drive was timed: the other neighborhoods were photographed, not measured.
 
-Known: people look average up close; window frames repeat; moving cars do not react to the player; the collapse exists on St Marks Place and 2nd Avenue only.
+Known: people look average up close; window frames repeat; the collapse exists on St Marks Place and 2nd Avenue only.
 
 Street fronts: the facade pieces have no collision and the shells have no wall behind them. `city_level.py -Only props` therefore adds one unseen box per front. Until version 6 people and cars could go through every shop window. Buildings have no rooms inside yet, so nothing can be entered.
 
 Test with real keys, not only with the camera drive: the drive never touches a wall.
+
+### Rooms (St Marks Place)
+
+A pizza place, a pharmacy, a grocery and an apartment lobby with stairs to a second-floor hallway open straight from the street. Four looks follow the collapse: stocked, thinning, dark, looted.
+
+### Traffic
+
+`give_way.py`: a car within 90 m of the player looks ahead for people and vehicles, brakes, waits, sounds its horn and makes up the lost time. It looks eight times a second until something is in the way.
+
+### Known in the rooms
+
+People inside have no collision: you can walk through them. Driving a car in front of traffic is not tested, and the horn was never listened to.
+
+### Learned
+
+- About 820 people had their pose updated on every frame, near or far. Pacing them by distance (`BP_CityHUD` for those who stand or sit, the movers for the rest) took about 2 ms off the game thread and lifted the slowest moments from 43 to 46-47 fps.
+- The white light after a jump to a late stage is old daylight in Lumen's memory. It fades by itself after some seconds. Wait before taking pictures (`spots.ps1 -Wait 2600`).
+- `BugItGo` leaves the player a ghost: send `Walk` afterwards or every wall test is void.
+- Packaging: many new materials start many shader compilers, and Windows then grows its page file by over 1 GB. `package.ps1` allows two at a time.

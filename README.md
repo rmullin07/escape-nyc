@@ -22,7 +22,7 @@ There are no quests, bridges or buildings to enter yet. [PROGRESS.md](PROGRESS.m
 
 ## Playing the packaged build
 
-Double-click `Play Escape New York.bat` after step 8 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, Alt+F4 to quit.
+Double-click `Play Escape New York.bat` after step 9 below. Mouse to look, W A S D to walk, Shift to jog, Space to jump, F to fly (E up, Q down), T for day or dusk, L for a torch, Alt+F4 to quit.
 
 G next to one of the four drivable cars gets in and out: W A S D to drive, Space for the handbrake. C goes to the next stage of the collapse, 1 to 6 pick a stage, and V lets the city fall slowly by itself. For tests, start the game with `-stage=80` (percent) or `-fall`.
 
@@ -120,7 +120,16 @@ The better cars are light copies of Epic's free "City Sample Vehicles". They are
 1. Outside Unreal: `make_collapse.py`, `make_sounds.py`, `draw_notes.ps1`, `plan_collapse.py <name>`.
 2. In Unreal, in this order: `shared_values.py`, `collapse_import.py`, `city_sound.py`, `collapse_blueprint.py`, `power.py`, `city_materials.py`, `quiet_stone.py`, `dress_import.py`, `drive_car.py`, `walker_blueprint.py`, `collapse_place.py`.
 
-### 8. A game you can run
+### 8. Rooms you can walk into
+
+So far a pizza place, a pharmacy, a grocery and an apartment lobby with stairs, all on St Marks Place.
+
+1. Outside Unreal: `make_rooms.py east_village` and `draw_rooms.ps1`.
+2. In Unreal: `rooms_import.py`, then `city_level.py` with `-Only all` for the square `0_0`, then `rooms_place.py`, then `collapse_place.py` again.
+
+`keys.ps1` starts the packaged game and presses real keys, to test doors, stairs and traffic. It stops if someone is using the PC.
+
+### 9. A game you can run
 
 `Tools\city\package.ps1` makes a packaged build in `Saved/StagedBuilds`. `perf.ps1 -Map EastVillage -Packaged` measures it. `promote.ps1` then makes it the one the shortcut opens. Judge speed on that build: the raw project pauses while it loads blocks.
 

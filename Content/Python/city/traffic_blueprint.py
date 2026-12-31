@@ -10,6 +10,7 @@ import sys
 import unreal
 
 sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Python", "city"))
+import give_way
 import step_aside
 
 EAL, BT = unreal.EditorAssetLibrary, unreal.BlueprintToolset
@@ -33,10 +34,12 @@ def add(cls, name, parent):
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
          "SetStaticMesh": "StaticMeshComponent", "SetPosition": "SkeletalMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "SetCustomPrimitiveDataFloat": "PrimitiveComponent", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "SetCustomPrimitiveDataFloat": "PrimitiveComponent", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "SetComponentTickInterval": "ActorComponent", "K2_SetRelativeRotation": "SceneComponent", "Array_Get": "KismetArrayLibrary", "SetVisibility": "SceneComponent", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
+    if want.startswith("Actor."):
+        return want
     return want[4:] if want.startswith("get self.") else OWNER.get(want, "KismetMathLibrary") + "." + want
 
 def node(key, q, want, x, y):
@@ -52,8 +55,22 @@ def pin(key, name, out):
     raise RuntimeError("%s has pins %s" % (key, [str(p.name) for p in ps]))
 
 
+wires = []
+
+
 def wire(a, an, b, bn):
     BT.connect_pins(pin(a, an, True), pin(b, bn, False))
+    wires.append((b, bn))
+
+
+def lost():
+    out = []
+    for b, bn in wires:
+        if bn != "execute":
+            for p in BT.get_node_infos([made[b]])[0].input_pins:
+                if str(p.name).lower().replace(" ", "") in (bn.lower(), "b" + bn.lower()) and not len(p.connected_pins):
+                    out.append(b + "." + bn)
+    return out
 
 
 def var(key, name, x, y):
@@ -65,6 +82,7 @@ def build(name, car, bike=False):
     P = "/Game/City/" + name
     old = EAL.does_asset_exist(P)
     made.clear()
+    wires.clear()
     bp = unreal.load_asset(P) if old else BT.create("/Game/City", name, unreal.Actor)
     top = sds.k2_gather_subobject_data_for_blueprint(bp)[0]
     rh, root = add(unreal.SceneComponent, "Base", top)
@@ -113,6 +131,8 @@ def build(name, car, bike=False):
         unreal.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, v, True)
     if not car:
         step_aside.prepare(bp, has)
+    else:
+        give_way.prepare(bp, has)
     BT.compile_blueprint(bp)
     g = BT.get_graph(bp, "EventGraph")
     for q in BT.find_nodes(g, "") if old else []:
@@ -127,7 +147,14 @@ def build(name, car, bike=False):
         var("v" + v, v, 200 * i, 600)
     wire("time", "ReturnValue", "add", "A")
     wire("vOffset", "Offset", "add", "B")
-    wire("add", "ReturnValue", "mod", "A")
+    if car:                                          # a car that had to wait is behind the clock
+        node("behind", "Subtract_DoubleDouble", "Subtract_DoubleDouble", 500, 450)
+        var("vLag", "Lag", 300, 750)
+        wire("add", "ReturnValue", "behind", "A")
+        wire("vLag", "Lag", "behind", "B")
+        wire("behind", "ReturnValue", "mod", "A")
+    else:
+        wire("add", "ReturnValue", "mod", "A")
     wire("vPeriod", "Period", "mod", "B")
     wire("mod", "ReturnValue", "half", "A")
     BT.set_pin_value(pin("half", "B", False), "2.0")          # two samples a second
@@ -182,21 +209,30 @@ def build(name, car, bike=False):
     wire("gone", "ReturnValue", "hide", "NewHidden")
     wire("tick", "then", "much", "execute")
     wire("much", "then", "hide", "execute")
-    wire("hide", "then", "set", "execute")
+    if car:                                          # a hidden car must not be an unseen wall
+        node("less", "Less_DoubleDouble", "Less_DoubleDouble", 3900, 250)
+        var("vMoving", "Moving", 3700, 600)
+        wire("mod", "ReturnValue", "less", "A")
+        wire("vMoving", "Moving", "less", "B")
+        node("isthere", "BooleanAND", "BooleanAND", 700, -300)
+        wire("shown", "ReturnValue", "isthere", "A")
+        wire("less", "ReturnValue", "isthere", "B")
+        node("firm", "Actor.SetActorEnableCollision", "Actor.SetActorEnableCollision", 900, 0)
+        wire("isthere", "ReturnValue", "firm", "NewActorEnableCollision")
+        wire("hide", "then", "firm", "execute")
+        wire("firm", "then", "set", "execute")
+    else:
+        wire("hide", "then", "set", "execute")
     wire("isfar", "ReturnValue", "away", "A")
     wire("gone", "ReturnValue", "away", "B")
     wire("away", "ReturnValue", "rest", "bPickA")
     wire("rest", "ReturnValue", "slow", "TickInterval")
     if car:
-        wire("set", "then", "slow", "execute")
+        give_way.join(g, made, pin, wire, "/Game/City/Sound/horn.horn")
     else:
         step_aside.join(g, made, pin, wire, "vMover")
     last = "slow"
     if car:
-        node("less", "Less_DoubleDouble", "Less_DoubleDouble", 3900, 250)
-        var("vMoving", "Moving", 3700, 600)
-        wire("mod", "ReturnValue", "less", "A")
-        wire("vMoving", "Moving", "less", "B")
         node("roll", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 3900, 420)
         var("vSpin", "Spin", 3700, 700)
         wire("lerp", "ReturnValue", "roll", "A")
@@ -270,6 +306,12 @@ def build(name, car, bike=False):
             wire("near", "ReturnValue", k, "bEnabled")
             wire(last, "then", k, "execute")
             last = k
+            k = "pace%d" % i                         # far away the pose needs no more turns than the steps
+            node(k, "SetComponentTickInterval", "SetComponentTickInterval", 5150 + 300 * i, 0)
+            wire("calm%dc" % i, n, k, "self")
+            wire("ease", "ReturnValue", k, "TickInterval")
+            wire(last, "then", k, "execute")
+            last = k
         for i, (n, src) in enumerate((("Walker", "go"), ("Waiter", "stop"))):
             k = "vis%d" % i
             node(k, "SetVisibility", "SetVisibility", 4300 + 300 * i, 0)
@@ -303,6 +345,8 @@ def build(name, car, bike=False):
                 wire(k + pn, val, k, pn)
         wire(last, "then", k, "execute")
         last, x = k, x + 420
+    if lost():
+        raise RuntimeError("%s lost wires: %s" % (name, lost()))
     msgs = [str(q) for q in BT.compile_blueprint(bp)]
     if msgs:
         raise RuntimeError("%s: %s" % (name, msgs))

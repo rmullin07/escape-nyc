@@ -38,6 +38,17 @@ cam = BFL.get_object(BFL.get_data(h))
 cam.set_editor_property("relative_location", unreal.Vector(0, 0, 80))
 cam.set_editor_property("use_pawn_control_rotation", True)
 cam.set_editor_property("field_of_view", 84.0)
+# a pocket torch, L: the only light there is in a dark stairwell
+th = next((q for q in top if str(BFL.get_variable_name(BFL.get_data(q))) == "Torch"), None)
+if not th:
+    par.set_editor_property("parent_handle", h)
+    par.set_editor_property("new_class", unreal.SpotLightComponent)
+    th, why = sds.add_new_subobject(par)
+    sds.rename_subobject(th, unreal.Text("Torch"))
+torch = BFL.get_object(BFL.get_data(th))
+for q, v in dict(relative_location=unreal.Vector(12, 16, -22), mobility=unreal.ComponentMobility.MOVABLE, intensity_units=unreal.LightUnits.LUMENS, intensity=260.0, attenuation_radius=1600.0, inner_cone_angle=9.0, outer_cone_angle=27.0,
+                 use_temperature=True, temperature=5200.0, source_radius=1.5, cast_shadows=True, visible=False).items():
+    torch.set_editor_property(q, v)
 have = [str(v) for v in unreal.BlueprintEditorLibrary.list_member_variable_names(bp)]
 for v, k in (("Flying", "Boolean"), ("Stride", "Float"), ("Dusk", "Boolean"), ("Begun", "Boolean"), ("Goal", "Float"), ("Fall", "Float"), ("Auto", "Boolean"), ("Busy", "Float"), ("Started", "Boolean")):
     if v not in have:
@@ -97,7 +108,7 @@ for k in ("W", "S", "A", "D", "Up", "Down", "Left", "Right", "E", "Q", "LeftShif
     node("f" + k, KM + "Conv_BoolToDouble")
     wire("k" + k, "f" + k, "InBool")
 DIGITS = ("One", "Two", "Three", "Four", "Five", "Six")
-for k in ("F", "SpaceBar", "T", "C", "V") + DIGITS:
+for k in ("F", "SpaceBar", "T", "C", "V", "L") + DIGITS:
     node("k" + k, PC + "WasInputKeyJustPressed")
     wire("pc", "k" + k, "self")
     let("k" + k, Key=k)
@@ -132,6 +143,13 @@ then("addyaw", "Pawn.AddControllerYawInput")
 wire("yaw", "addyaw", "Val")
 then("addpitch", "Pawn.AddControllerPitchInput")
 wire("pitch", "addpitch", "Val")
+node("torch", "self.Torch")
+node("islit", "SceneComponent.IsVisible")
+wire("torch", "islit", "self", "Torch")
+calc("torchon", "BooleanXOR", "islit", "kL")
+then("settorch", "SceneComponent.SetVisibility")
+wire("torch", "settorch", "self", "Torch")
+wire("torchon", "settorch", "NewVisibility")
 # F: flying on or off
 calc("flip", "BooleanXOR", "kF", "flying", bn="Flying")
 then("setfly", "set self.Flying")

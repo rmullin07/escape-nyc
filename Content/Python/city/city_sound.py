@@ -14,13 +14,13 @@ from city.bpkit import BT, KM, KS, GS, Kit, EAL
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 P, S = "/Game/City/Collapse", "/Game/City/Sound"
 tools = unreal.AssetToolsHelpers.get_asset_tools()
-for n in ("street", "siren", "heli", "fire", "wind", "engine"):
+for n in ("street", "siren", "heli", "fire", "wind", "engine", "horn"):
     t = unreal.AssetImportTask()
     for k, v in dict(filename=ROOT + "SourceAssets/Sounds/%s.wav" % n, destination_path=S, automated=True, replace_existing=True, save=True).items():
         t.set_editor_property(k, v)
     tools.import_asset_tasks([t])
     w = unreal.load_asset(S + "/" + n)
-    w.set_editor_property("looping", True)
+    w.set_editor_property("looping", n != "horn")
     EAL.save_loaded_asset(w)
 for n, near, far in (("ATT_fire", 150.0, 2200.0), ("ATT_heli", 4000.0, 60000.0), ("ATT_engine", 300.0, 3500.0)):
     a = unreal.load_asset(S + "/" + n) if EAL.does_asset_exist(S + "/" + n) else tools.create_asset(n, S, unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
@@ -100,6 +100,7 @@ BT.compile_blueprint(k.bp)
 EAL.save_loaded_asset(k.bp)
 
 k = Kit("/Game/City/Player", "BP_CityHUD", unreal.HUD)
+k.vars(Still="Array of SkeletalMeshActor Object Reference", At="Integer")
 k.begin()
 k.event("ReceiveDrawHUD", "draw")
 k.shared("fall", "Collapse")
@@ -120,8 +121,45 @@ k.last = ("ifbusy", "else")
 k.fn("t", KS + "GetGameTimeInSeconds")
 k.fn("early", KM + "InRange_FloatFloat", Value="t", Min=1.0, Max=45.0)
 k.branch("ifearly", "early")
-for i, q in enumerate(("WASD walk    Shift jog    Space jump    F fly    T day or dusk", "G next to a car: drive it, G again: get out", "C next stage of the collapse    1 to 6 pick a stage    V let the city fall slowly by itself")):
+for i, q in enumerate(("WASD walk    Shift jog    Space jump    F fly    T day or dusk", "L torch    G next to a car: drive it, G again: get out", "C next stage of the collapse    1 to 6 pick a stage    V let the city fall slowly by itself")):
     for s, o, c in (("dark", 2, "=(R=0,G=0,B=0,A=0.85)"), ("", 0, "=(R=1,G=1,B=1,A=1)")):
         k.do("help%s%d" % (s, i), "HUD.DrawText", Text="=" + q, TextColor=c, ScreenX=60.0 + o, ScreenY=150.0 + 44 * i + o, Scale=1.9)
+# People who sit or stand have no logic of their own. Eight of them a frame get a pace by distance: every frame up close, seven times a second far away, almost never beyond sight.
+AR, ROUND = "KismetArrayLibrary.", 8
+k.event("ReceiveTick", "tick")
+k.fn("many", AR + "Array_Length", TargetArray=k.get("Still"))
+k.fn("over", KM + "GreaterEqual_IntInt", A=k.get("At"), B="many")
+k.branch("again", "over")
+k.do("all", "GameplayStatics.GetAllActorsOfClass", ActorClass="=/Script/Engine.SkeletalMeshActor")
+k.set("Still", ("all", "OutActors"))
+k.set("At", 0)
+start = k.last
+k.fn("cam", GS + "GetPlayerCameraManager")
+k.fn("eye", "PlayerCameraManager.GetCameraLocation", self="cam")
+for i in range(ROUND):
+    k.fn("n%d" % i, KM + "Add_IntInt", A=k.get("At"), B=i)
+    k.fn("in%d" % i, KM + "Less_IntInt", A="n%d" % i, B="many")
+    if i:
+        k.branch("have%d" % i, "in%d" % i)
+        unreal.BlueprintToolset.connect_pins(k.pin("ok%d" % (i - 1), "else", True), k.pin("have%d" % i, "execute", False))
+    else:
+        k.last = start
+        k.branch("have0", "in0")
+        unreal.BlueprintToolset.connect_pins(k.pin("again", "else", True), k.pin("have0", "execute", False))
+    k.fn("who%d" % i, AR + "Array_Get", TargetArray=k.get("Still"), Index="n%d" % i)
+    k.fn("live%d" % i, KS + "IsValid", Object=("who%d" % i, "Item"))
+    k.branch("ok%d" % i, "live%d" % i)
+    k.fn("pos%d" % i, "Actor.K2_GetActorLocation", self=("who%d" % i, "Item"))
+    k.fn("far%d" % i, KM + "Vector_Distance", V1="eye", V2="pos%d" % i)
+    k.fn("ease%d" % i, KM + "MapRangeClamped", Value="far%d" % i, InRangeA=1200.0, InRangeB=9000.0, OutRangeA=0.0, OutRangeB=.15)
+    k.fn("lost%d" % i, KM + "Greater_DoubleDouble", A="far%d" % i, B=9500.0)
+    k.fn("pace%d" % i, KM + "SelectFloat", A=.5, B="ease%d" % i, bPickA="lost%d" % i)
+    k.fn("body%d" % i, "Actor.GetComponentByClass", self=("who%d" % i, "Item"), ComponentClass="=/Script/Engine.SkeletalMeshComponent")
+    k.do("calm%d" % i, "ActorComponent.SetComponentTickInterval", self="body%d" % i, TickInterval="pace%d" % i)
+k.fn("step", KM + "Add_IntInt", A=k.get("At"), B=ROUND)
+k.set("At", "step")
+end = k.last[0]
+for a in ["ok%d" % (ROUND - 1)] + ["have%d" % i for i in range(ROUND)]:
+    unreal.BlueprintToolset.connect_pins(k.pin(a, "else", True), k.pin(end, "execute", False))
 k.done()
 "sounds, helicopter and stage names built | saved %s" % unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

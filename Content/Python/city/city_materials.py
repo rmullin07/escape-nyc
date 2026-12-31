@@ -108,7 +108,7 @@ float3 cloth = lerp(float3(.55, .52, .45), h.y > .6 ? float3(.34, .2, .16) : flo
 float tx = ((d.x > 0 ? hx : -hx) - P.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x);
 float tz = ((d.z > 0 ? zt : zb) - P.z) / (abs(d.z) < 1e-4 ? 1e-4 : d.z);
 float ty = (-D - P.y) / min(d.y, -1e-4);
-float t = min(ty, min(tx, tz));
+float t = max(0, min(ty, min(tx, tz)));
 float3 H = P + d * t;
 float depth = saturate(-H.y / D);
 float3 paint = lerp(float3(.6, .55, .45), lerp(float3(.35, .42, .45), float3(.5, .34, .26), h.y), h.z);
@@ -126,7 +126,7 @@ float3 lit = col * (day + lamp * float3(1.0, .74, .45));
 lit *= lerp(float3(1, 1, 1), lerp(float3(1.0, .66, .36), float3(.86, .92, 1.0), step(.8, frac(R * 53.3))) * lerp(.25, 1.1, frac(R * 37.9)), N);
 float3 glow = lerp(lit * (1 - cover), on ? lerp(lit, cloth * float3(.55, .36, .18), cover) : lit * (1 - cover), N) * lerp(1, .055 * lerp(.30 * (.8 + .2 * sin(T * (5 + 4 * h.x) + R * 90) * sin(T * 3.1 + R * 40)), 1, Pw), N);
 if (Pw < .5 && N > .5) glow *= float3(1.1, .72, .40);
-return float4(E > .5 ? glow : lerp(lit, cloth, cover), cover);"""
+return float4(min(max(E > .5 ? glow : lerp(lit, cloth, cover), 0), 4), cover);"""
 r = fresh("M_Room")
 g = G(r)
 pos = g.n("TransformPosition", transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,

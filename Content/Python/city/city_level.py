@@ -58,6 +58,8 @@ def tagged(a, label, tag):
     return a
 
 
+ROOMS = ROOT + "SourceData/areas/%s/rooms.json" % AREA      # shops and halls that can be entered, from Tools/city/make_rooms.py
+ROOMS = json.load(open(ROOMS)) if os.path.exists(ROOMS) else dict(drop={}, rect=[], sign=[], open=[])
 for i, j in [] if ONLY_PROPS else job["cells"]:
     tag = "%s_%d_%d" % (AREA, i, j)
     for t, what in () if ONLY == "dress" else (("G", "Ground"), ("S", "Shells")):
@@ -66,7 +68,12 @@ for i, j in [] if ONLY_PROPS else job["cells"]:
             tagged(actors.spawn_actor_from_object(m, unreal.Vector(0, 0, 0)), "%s %d %d" % (what, i, j), tag)
     dress = "%sSourceData/areas/%s/plan/dress_%d_%d.json" % (ROOT, AREA, i, j)      # shop names, interiors and street wear from Tools/city/dress.py
     dress = json.load(open(dress)) if os.path.exists(dress) else dict(data={}, drop=[], parts=[])
-    groups, gone_parts = {}, set(dress["drop"])
+    groups, gone_parts = {}, set(dress["drop"]) | set(ROOMS["drop"].get("%d_%d" % (i, j), []))
+    dress["parts"] = [q for q in dress["parts"] if q[0] not in ("paper", "tag", "neon_open", "standpipe") or not any(r[0] < q[2] < r[2] and r[1] < q[3] < r[3] for r in ROOMS["rect"])]
+    for q in dress["parts"]:                              # a real shop needs its own name over the door
+        for x, y, idx in ROOMS["sign"]:
+            if q[0] in ("shop_board", "shop_blade") and abs(q[3] - y) < .6 and abs(q[2] - x) < 2.95:
+                q[10] = idx
     for n, q in enumerate(json.load(open(ROOT + "SourceData/areas/%s/plan/cell_%d_%d.json" % (AREA, i, j)))["parts"]):
         if n in gone_parts:
             continue
@@ -149,9 +156,18 @@ for i, j in [] if ONLY == "dress" else job["cells"]:
         for p, q in zip(s["ring"], s["ring"][1:] + s["ring"][:1]):
             w = math.dist(p, q)
             if w > .3 and (tuple(p), tuple(q)) not in flat:
-                x, y = (p[0] + q[0]) / 2 - (q[1] - p[1]) / w * .1, (p[1] + q[1]) / 2 + (q[0] - p[0]) / w * .1
-                fronts.append(unreal.Transform(unreal.Vector(x * 100, y * 100, (s["z"] + s["h"] / 2 - .5) * 100), unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))),
-                                               unreal.Vector(w, .3, s["h"] + 1)))
+                t, lo, hi = ((q[0] - p[0]) / w, (q[1] - p[1]) / w), s["z"] - 1, s["z"] + s["h"]
+                blocks = [(0, w, lo, hi)]
+                for o in ROOMS["open"]:                   # leave the doorway of a room free: a block on each side, one above and one below
+                    u = [(e[0] - p[0]) * t[0] + (e[1] - p[1]) * t[1] for e in (o["a"], o["b"])]
+                    v = [abs((e[1] - p[1]) * t[0] - (e[0] - p[0]) * t[1]) for e in (o["a"], o["b"])]
+                    if max(v) < .5 and min(u) > -.2 and max(u) < w + .2:
+                        a0, a1 = max(0, min(u)), min(w, max(u))
+                        blocks = [b for b in ((0, a0, lo, hi), (a1, w, lo, hi), (a0, a1, lo, o["z"][0]), (a0, a1, o["z"][1], hi)) if b[1] - b[0] > .01 and b[3] - b[2] > .01]
+                for u0, u1, z0, z1 in blocks:
+                    m = (u0 + u1) / 2
+                    x, y = p[0] + t[0] * m - t[1] * .1, p[1] + t[1] * m + t[0] * .1
+                    fronts.append(unreal.Transform(unreal.Vector(x * 100, y * 100, (z0 + z1) * 50), unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(t[1], t[0]))), unreal.Vector(u1 - u0, .3, z1 - z0)))
     if not groups and not fronts:
         continue
     a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector((i + .5) * 12800, (j + .5) * 12800, 0))

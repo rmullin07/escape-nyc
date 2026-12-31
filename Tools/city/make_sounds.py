@@ -3,7 +3,7 @@
     python -I make_sounds.py       -> SourceAssets/Sounds/*.wav
 
 street: traffic wash with tyres, far horns and a low rumble    siren: a wailing siren some blocks away     heli: rotor and turbine
-fire: crackle over a low roar      wind: an empty street       engine: an idling petrol engine, pitched up with speed in the game
+fire: crackle over a low roar      wind: an empty street       engine: an idling petrol engine, pitched up with speed in the game      horn: a car horn, once
 """
 import array
 import math
@@ -154,7 +154,19 @@ def engine():
     return low(low(out, 520), 900)
 
 
+def car_horn():
+    """Two reeds a third apart, a short push on the wheel. Played once, not a loop."""
+    n, out = int(.62 * SR), []
+    for i in range(n):
+        t = i / SR
+        env = min(1, t / .018) * min(1, max(0, (.56 - t) / .05))
+        v = sum(math.sin(TAU * f * t * k + k) / k ** .85 for f in (408.0, 512.0) for k in range(1, 12))
+        out.append(math.tanh(v * .55) * env)
+    return low(high(out, 280), 4200)
+
+
 os.makedirs(OUT, exist_ok=True)
+save("horn", [car_horn()], .75)
 save("street", [street(101), street(202)], .55)
 save("siren", [siren()], .7)
 save("heli", [heli()], .8)

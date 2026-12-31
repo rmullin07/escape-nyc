@@ -4,6 +4,7 @@ One BP_Stage per block and moment with an instanced component per part, one BP_S
 """
 import asyncio
 import json
+import os
 import random
 import unreal
 
@@ -12,8 +13,13 @@ EAL = unreal.EditorAssetLibrary
 job = json.load(open(ROOT + "Saved/city.json"))
 AREA = job["area"]
 PART, PARTS = job.get("part") or [0, 1]                # shares, each in a fresh editor: all at once fills the memory
-mine = lambda label: str(label).startswith("Fall ") and int(str(label).split()[-1]) % PARTS == PART
+NAME = "Fall " if AREA == "east_village" else "Fall_%s " % AREA      # a name per neighbourhood, so each can be replaced alone
+mine = lambda label: str(label).startswith(NAME) and int(str(label).split()[-1]) % PARTS == PART
 plan = json.load(open(ROOT + "SourceData/areas/%s/collapse.json" % AREA))
+ROOMS = ROOT + "SourceData/areas/%s/rooms.json" % AREA
+for x0, y0, x1, y1 in json.load(open(ROOMS))["rect"] if os.path.exists(ROOMS) else []:      # the shops that can be entered fall apart in their own way
+    for p in plan["packs"]:
+        p["parts"] = [q for q in p["parts"] if q[0] not in ("shutter", "smash", "ply", "note", "spray", "soot", "shards_a", "shards_b", "fx_blaze") or not (x0 < q[1] < x1 and y0 < q[2] < y1)]
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 wp, F = unreal.WorldPartitionBlueprintLibrary, "City/%s/Collapse" % AREA
 descs = wp.get_actor_descs()
@@ -51,7 +57,7 @@ def mesh(part):
 
 
 def tidy(a, label):
-    a.set_actor_label("Fall " + label)
+    a.set_actor_label(NAME + label)
     a.set_folder_path(F)
     a.set_editor_property("is_spatially_loaded", True)
 

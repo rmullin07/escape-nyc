@@ -78,7 +78,7 @@ made = {}
 
 OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent", "SetSkinnedAssetAndUpdate": "SkinnedMeshComponent", "OverrideAnimationData": "SkeletalMeshComponent",
          "SetStaticMesh": "StaticMeshComponent", "K2_SetRelativeTransform": "SceneComponent",
-         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "IsValid": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
+         "GetGameTimeInSeconds": "KismetSystemLibrary", "GetScalarParameterValue": "KismetMaterialLibrary", "SetActorHiddenInGame": "Actor", "GetPlayerCameraManager": "GameplayStatics", "GetCameraLocation": "PlayerCameraManager", "SetActorTickInterval": "Actor", "SetComponentTickEnabled": "ActorComponent", "SetComponentTickInterval": "ActorComponent", "IsValid": "KismetSystemLibrary", "GetSplineLength": "SplineComponent", "GetTransformAtDistanceAlongSpline": "SplineComponent", "K2_SetWorldTransform": "SceneComponent"}
 
 
 def ref(q, want):
@@ -183,6 +183,12 @@ for i, (n, src, prev) in enumerate((("Person", "near", "slow"), ("Dog", "both", 
     wire(k + "c", n, k, "self")
     wire(src, "ReturnValue", k, "bEnabled")
     wire(prev, "then", k, "execute")
+# the pose of someone far away needs no more turns than their steps
+node("pace", "SetComponentTickInterval", "SetComponentTickInterval", 2400, 0)
+node("pacec", "Person", "get self.Person", 2400, 600)
+wire("pacec", "Person", "pace", "self")
+wire("ease", "ReturnValue", "pace", "TickInterval")
+wire("calm1", "then", "pace", "execute")
 made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 800))
 last, x = "begin", 300
 # function, component, {input pin: variable or literal}

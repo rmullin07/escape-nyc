@@ -21,16 +21,21 @@ import plan_area as P
 from plan_busy import BUSY, Near, P_cross
 from traffic import kind, lines
 
+# where each neighbourhood falls apart: the streets, and the middle of the stretch. East Village is the first and stays as it was
+FOCUS = {"east_village": (BUSY, (0.0, 0.0)), "lower_east_side": (("Bayard Street", "Mott Street"), (-67.0, 1697.0)), "village_soho": (("East 14th Street", "5th Avenue"), (-746.0, -460.0)),
+         "gramercy": (("West 30th Street", "6th Avenue"), (-1067.0, -1735.0)), "chelsea": (("West 15th Street", "9th Avenue"), (-2091.0, -559.0)), "midtown_west": (("West 49th Street", "7th Avenue"), (-1249.0, -3271.0))}
 REACH, STEP, BLOCK = 330.0, .04, 40.0                # metres of 2nd Avenue each way; size of a moment; size of a block
 
 
 def main():
     a = P.Area(sys.argv[1])
-    plan, rnd, near = os.path.join(a.src, "plan"), random.Random(77), Near(a)
+    names, (mx, my) = FOCUS[a.name]
+    first_ = a.name == "east_village"
+    plan, rnd, near = os.path.join(a.src, "plan"), random.Random(77 if first_ else "fall" + a.name), Near(a, names)
     cells = {f[5:-5]: json.load(open(os.path.join(plan, f))) for f in os.listdir(plan) if f.startswith("cell_")}
     data = {k: json.load(open(os.path.join(plan, "dress_%s.json" % k))) for k in cells if os.path.exists(os.path.join(plan, "dress_%s.json" % k))}
     z = lambda x, y: a.ground.at(x, y) - a.z0
-    ok = lambda x, y: abs(y) < REACH and abs(x) < REACH and near.at(x, y, 19)
+    ok = lambda x, y: abs(y - my) < REACH and abs(x - mx) < REACH and near.at(x, y, 19)
     out, folk, lights, n = [], [], [], collections.Counter()
     curbs, walls = P.Grid(8.0), P.Grid(8.0)
     for l in a.curb_lines:
@@ -129,7 +134,7 @@ def main():
     # the pavement: rubbish nobody collects, then tents and shelters along quiet walls
     every = lines(a)
     for name, one, l in every:
-        if name not in BUSY:
+        if name not in names:
             continue
         others = [o for m, _, o in every if m != name and kind(o) != kind(l)]
         cum = [0.0]
@@ -205,7 +210,7 @@ def main():
     t = json.load(open(os.path.join(HERE, "..", "..", "SourceData", "areas", "midtown_west", "traffic.json")))
     fires = 0
     for l in t["lanes"]:
-        if l["name"] not in BUSY or l["kind"] == "bike":
+        if l["name"] not in names or l["kind"] == "bike":
             continue
         others = [o for m, _, o in every if m != l["name"] and kind(o) != kind([p[:2] for p in l["points"]])]
         p, cum = l["points"], [0.0]
@@ -218,7 +223,7 @@ def main():
             f = (s - cum[i]) / w
             x, y, h = [p[i][m] + (p[i + 1][m] - p[i][m]) * f for m in range(3)]
             yaw = math.degrees(math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]))
-            s += rnd.uniform(6.3, 9.5) if abs(y) < 200 else rnd.uniform(8, 15)
+            s += rnd.uniform(6.3, 9.5) if abs(y - my) < 200 else rnd.uniform(8, 15)
             if not ok(x, y) or min([P_cross(x, y, o) for o in others] or [99]) < 9.5 or any(math.hypot(x - u, y - v) < 2.3 for u, v in cars):
                 continue
             first, r = rnd.uniform(.10, .26), rnd.random()
@@ -238,10 +243,10 @@ def main():
 
     # corners: police at first, barricades and their keepers at the end
     crews = [(24, 25), (26, 27), (28, 29), (30, 31)]
-    main_, seen = [l for m, _, l in every if m in BUSY], []
+    main_, seen = [l for m, _, l in every if m in names], []
     for name, one, l in every:
         for m, _, o in every:
-            if name == "2nd Avenue" and m != name and kind(o) != kind(l):
+            if name == names[-1] and m != name and kind(o) != kind(l):
                 for u, v in zip(l, l[1:]):
                     for g, q in zip(o, o[1:]):
                         dx, dy, ex, ey = v[0] - u[0], v[1] - u[1], q[0] - g[0], q[1] - g[1]
@@ -253,7 +258,7 @@ def main():
                             c = (u[0] + dx * f, u[1] + dy * f)
                             if ok(*c) and all(math.dist(c, b) > 20 for b in seen):
                                 seen.append(c)
-    seen.sort(key=lambda c: math.hypot(*c))
+    seen.sort(key=lambda c: math.hypot(c[0] - mx, c[1] - my))
     for i, c in enumerate(seen[:9]):
         crew = crews[i % 4]
         for q, way in enumerate((0, 180) if i % 2 else (90, 270)):    # some corners close the avenue, some the side street
@@ -287,7 +292,9 @@ def main():
             put("tyres", x, y, z(x, y), rnd.uniform(0, 360), first)
     # smoke over the roofs, near and far, one after the other
     for i, (ang, far, high, wide) in enumerate(((20, 260, 150, 46), (75, 420, 210, 70), (128, 330, 170, 55), (170, 560, 260, 90), (205, 300, 160, 50), (248, 700, 330, 120), (290, 380, 190, 62), (330, 620, 280, 100), (100, 820, 360, 140), (350, 460, 220, 76))):
-        x, y = far * math.cos(math.radians(ang)), far * math.sin(math.radians(ang))
+        if not first_ and i % 3:                      # the great columns are drawn from everywhere, so a few are enough
+            continue
+        x, y = mx + far * math.cos(math.radians(ang)), my + far * math.sin(math.radians(ang))
         put("fx_smoke", x, y, 16, 0, .58 + i * .036, tone=round(.05 + i * .093, 3), num=(wide, high))
 
     # pack by block and moment

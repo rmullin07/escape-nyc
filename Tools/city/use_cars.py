@@ -13,7 +13,7 @@ import sys
 R = "D:/EscapeNewYork/Saved/"
 P, KEEP = R + "city_props.json", R + "city_props_before_cars.json"
 # which vehicles may stand where a plan asks for this kind; a place always gets the same one
-SEDAN, SUV, HATCH, VAN = ["03", "05", "07", "12b", "02", "03", "05", "06"], ["02", "05", "02", "05", "02"], ["07", "05", "07", "02"], ["01", "04", "01", "01", "04"]
+SEDAN, SUV, HATCH, VAN = ["03", "07", "05", "03", "06", "07", "03", "01", "05"], ["05", "02", "04", "05", "01"], ["07", "05", "06", "07"], ["01", "04", "01", "01", "04"]
 KINDS = {"car_silver_sedan_car": SEDAN, "car_black_sedan_car": SEDAN, "car_blue_sedan_car": SEDAN, "car_beige_sedan_car": SEDAN, "car_1990s_family_sedan": SEDAN, "car_navy_blue_luxury_sedan": SEDAN, "car_burgundy_sedan_car": SEDAN,
          "car_black_suv": SUV, "car_blue_hatchback_car": HATCH, "car_beige_hatchback_car": HATCH, "car_delivery_van": VAN, "car_white_taxi_sedan": ["12"]}
 props = json.load(open(P))

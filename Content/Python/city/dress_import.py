@@ -241,7 +241,7 @@ float a = F.h(float2(id, 3.7)), b = F.h(float2(id, 8.1)), e = F.h(float2(id, 21.
 float3 o = float3(P.x * max(I.w, .3) + I.z * 100, P.y, P.z), d = -normalize(float3(V.x, V.y, V.z));
 if (d.y > -1e-3) d.y = -1e-3;
 float tx = ((d.x > 0 ? hx : -hx) - o.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), tz = ((d.z > 0 ? zt : zb) - o.z) / (abs(d.z) < 1e-4 ? 1e-4 : d.z), ty = (-dp - o.y) / d.y;
-float t = min(ty, min(tx, tz)); float3 H = o + d * t; int face = t == tz ? (d.z > 0 ? 2 : 3) : (t == ty ? 0 : 1);
+float t = max(0, min(ty, min(tx, tz))); float3 H = o + d * t; int face = t == tz ? (d.z > 0 ? 2 : 3) : (t == ty ? 0 : 1);
 bool goods = a < .62;                                // shelves of stock, otherwise tables, a bar and pictures
 if (goods) { float tm = (-dp * .45 - o.y) / d.y; float3 M = o + d * tm; if (tm > 0 && tm < t && M.z < 150 && M.z > zb && frac((M.x + hx) / 210) < .62 && abs(M.x) < hx - 60) { t = tm; H = M; face = 4; } }
 else { for (int k = 0; k < 2; k++) { float tm = (-dp * (.25 + .3 * k) - o.y) / d.y; float3 M = o + d * tm; float u = frac((M.x + hx + k * 70) / 190) * 190;
@@ -262,8 +262,9 @@ else {
 }
 float bulb = 0; { float3 L = float3(H.x, H.y, zt); float sp = frac(H.y / 190); if (face == 2 && sp > .4 && sp < .52 && frac(H.x / 260 + .2) < .62) bulb = 1; }
 float fall = .55 + .45 * saturate(H.z / 300); float3 warm = b > .55 ? float3(1, .78, .5) : float3(.93, 1, .98);
-float lit = (e < .12 ? .12 : 1) * lerp(.02, 1, Pw); float day = 1.1 * exp(H.y / 170) * (1 - N);
-return (c * (warm * fall * lit + day * float3(.8, .9, 1)) + bulb * lit * warm * 9) * lerp(1, .075, N);"""
+float lit = (e < .12 ? .12 : 1) * lerp(.02, 1, Pw); float day = 1.1 * exp(min(H.y, 0) / 170) * (1 - N);
+float3 all = (c * (warm * fall * lit + day * float3(.8, .9, 1)) + bulb * lit * warm * 9) * lerp(1, .075, N);
+return min(max(all, 0), 12);                          // Lumen looks at the pane from any side: without limits one pane once lit a whole street"""
 m = fresh("M_Shop")
 g = G(m)
 pos = g.n("TransformPosition", transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)

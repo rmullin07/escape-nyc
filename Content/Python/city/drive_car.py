@@ -20,6 +20,7 @@ k = Kit(P, "BP_DriveCar", unreal.Pawn)
 L, W, mid = car["length"] * 50, car["width"] * 50, car["mid"] * 100
 box = k.part("Hull", unreal.BoxComponent, box_extent=V(L - 6, W - 6, 48), relative_location=V(0, 0, 0))
 box.set_collision_profile_name("BlockAllDynamic")
+box.set_collision_object_type(unreal.CollisionChannel.ECC_VEHICLE)             # what the other cars look out for (give_way.py)
 # everything hangs 90 cm below the middle of the box, so the box clears kerbs
 body = k.part("Body", unreal.StaticMeshComponent, "Hull", static_mesh=unreal.load_asset(car["body"]), relative_location=V(-mid, 0, -90))
 body.set_collision_profile_name("NoCollision")
