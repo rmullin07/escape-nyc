@@ -237,7 +237,7 @@ wire("asknum", "askint", "A")
 node("isasked", KM + "Conv_IntToBool")
 wire("askint", "isasked", "InInt")
 node("usual", KM + "SelectFloat")
-let("usual", A=0.7, B=0.9)          # dusk, day: sized to keep the slowest 1% above 45 fps
+let("usual", A=0.65, B=0.9)          # dusk, day: sized to keep the slowest 1% above 45 fps
 wire("dusk", "usual", "bPickA", "Dusk")
 node("crowd", KM + "SelectFloat")
 wire("askpart", "crowd", "A")
@@ -374,7 +374,7 @@ let("sun", ActorClass="/Script/Engine.DirectionalLight")
 # without power the evening is a real one: the sun stands lower and only fires, candles and headlights are left
 node("sunlow", KM + "MapRangeClamped")
 wire("vFall", "sunlow", "Value", "Fall")
-let("sunlow", InRangeA=.58, InRangeB=.66, OutRangeA=3.4, OutRangeB=7.2)
+let("sunlow", InRangeA=.58, InRangeB=.66, OutRangeA=3.4, OutRangeB=4.8)
 node("sundusk", KM + "MakeRotator")
 let("sundusk", Yaw=-28.0)
 wire("sunlow", "sundusk", "Pitch")
