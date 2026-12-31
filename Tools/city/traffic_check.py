@@ -7,6 +7,7 @@ import sys
 
 d = json.load(open("D:/EscapeNewYork/SourceData/areas/%s/traffic.json" % sys.argv[1]))
 C, st = d["cycle"], d["step"]
+SHORT, LONG = (-1.5, 0, 1.5), (-4.9, -3.3, -1.65, 0, 1.65, 3.3, 4.9)      # a car and a bus as rows of circles
 hits, drop = collections.Counter(), set()
 where = {}
 
@@ -32,17 +33,18 @@ for k in range(int(C / st)):
                 if i < len(q["log"]) - 1:
                     s = q["log"][int(i)] + (q["log"][int(i) + 1] - q["log"][int(i)]) * (i % 1)
                     x, y, tx, ty = spot(l, s)
-                    at.append((n, x, y, tx, ty, qi))
+                    at.append((n, x, y, tx, ty, qi, "bus" in q))
     for i, a in enumerate(at):
         for b in at[:i]:
-            if math.hypot(a[1] - b[1], a[2] - b[2]) > 5:
+            if math.hypot(a[1] - b[1], a[2] - b[2]) > 5 + 4 * (a[6] + b[6]):
                 continue
-            ca = [(a[1] + a[3] * o, a[2] + a[4] * o) for o in (-1.5, 0, 1.5)]
-            cb = [(b[1] + b[3] * o, b[2] + b[4] * o) for o in (-1.5, 0, 1.5)]
+            ca = [(a[1] + a[3] * o, a[2] + a[4] * o) for o in (LONG if a[6] else SHORT)]
+            cb = [(b[1] + b[3] * o, b[2] + b[4] * o) for o in (LONG if b[6] else SHORT)]
             if min(math.dist(p, q) for p in ca for q in cb) < 1.75:
                 key = tuple(sorted((d["lanes"][a[0]]["name"], d["lanes"][b[0]]["name"])))
                 hits[key] += 1
-                drop.add((a[0], a[5]))
+                v = b if a[6] and not b[6] else a    # a bus stays, the car goes
+                drop.add((v[0], v[5]))
                 where[key] = (round(a[1]), round(a[2]))
 print({" / ".join(k): (v, where[k]) for k, v in hits.items()} or "no cars touch")
 if drop and "--drop" in sys.argv:

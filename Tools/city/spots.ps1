@@ -1,13 +1,13 @@
 # Photograph the packaged game from the spots in Saved\spots.txt at the size of this screen, and time it standing at each one.
 # spots.ps1 -Name before [-Extra "r.Something 1"]    Pictures go to Saved\Compare\<Name>_<spot>.png
-param([string]$Name = 'test', [string]$Extra = '', [int]$Wait = 330, [string]$Size = '2560x1080', [switch]$Quick, [int]$Eye = 80, [string]$Only = '', [switch]$Dusk)
+param([string]$Name = 'test', [string]$Extra = '', [int]$Wait = 330, [string]$Size = '2560x1080', [switch]$Quick, [int]$Eye = 80, [string]$Only = '', [switch]$Dusk, [string]$List = 'spots')
 # -Quick runs the unpackaged game: for looks only, never for speed. -Eye: how far the eyes sit above the middle of the player (0 for builds before the walker).
 $r = Split-Path (Split-Path $PSScriptRoot); $w = "$r\Saved\StagedBuilds\Windows"
 if (Get-Process Wow, WowClassic, UnrealEditor, UnrealGame -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
 $exe, $proj, $pics = "$w\Engine\Binaries\Win64\UnrealGame.exe", "$w\EscapeNewYork\EscapeNewYork.uproject", $w
 if ($Quick) { $exe, $proj, $pics = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe", "$r\EscapeNewYork.uproject", "$r\Saved\Screenshots" }
 $out = "$r\Saved\Compare"; New-Item -ItemType Directory $out -Force | Out-Null
-$spots = @(Get-Content "$r\Saved\spots.txt" | Where-Object { $_ -and ($_ -match $Only) }); $c = @(); $at = 60
+$spots = @(Get-Content "$r\Saved\$List.txt" | Where-Object { $_ -and ($_ -match $Only) }); $c = @(); $at = 60
 foreach ($s in $spots) { $p = $s -split '\|'; $v = $p[1] -split ' '; $v[2] = [int]$v[2] - $Eye; $c += "${at}:BugItGo $($v -join ' ')"; $at += $Wait; $c += "$($at - 20):HighResShot $Size" }
 $x = $Size -split 'x'; $start = Get-Date
 $cmds = (@('r.VSync 0', 't.MaxFPS 0', 'DisableAllScreenMessages', 'DestroyAll LevelSequenceActor', 'ViewSelf') + @($Extra -split ',' | Where-Object { $_ })) -join ','

@@ -11,7 +11,7 @@ Lower Manhattan at true scale, from the Manhattan Bridge up to about 55th Street
 - About 3,800 moving cars follow the real street directions and stop at the traffic lights.
 - The Hudson and East River have a seawall and piers. New Jersey, Brooklyn and Queens are a backdrop.
 
-- St Marks Place, 2nd Avenue and the blocks around them are being made more realistic first: made-up shop names, shop interiors, awnings, posters, graffiti, worn streets, new street trees, a dusk version, about 4,100 extra people and nearly full kerbs. The other neighborhoods follow.
+- St Marks Place, 2nd Avenue and the blocks around them are being made more realistic first: made-up shop names, shop interiors, awnings, posters, graffiti, worn streets, new street trees, a dusk version, about 4,100 extra people, nearly full kerbs, cafe tables, and city buses that stop on 2nd Avenue. The other neighborhoods follow.
 
 There are no quests, driving, bridges or buildings to enter yet. [PROGRESS.md](PROGRESS.md) has measurements and known problems.
 
@@ -93,6 +93,9 @@ The streets named in `BUSY` in `plan_busy.py` and `traffic.py` get many more peo
 2. In Unreal, once: `shared_values.py`, `mover_blueprint.py` and `traffic_blueprint.py` with `edit.ps1`.
 3. `edit.ps1 -Area <name> -List placed_<name> -Only props -Scripts "city\crowd_place.py" -Part "0,5"`, then `"1,5"` up to `"4,5"`. Do the same with `traffic_place.py`. Small shares keep memory use down.
 4. `edit.ps1 -Area <name> -List busy_<name> -Only props -Scripts "city\city_level.py"` puts in the parked cars.
+
+5. Cafe tables: `plan_tables.py <name>` outside Unreal, then `edit.ps1 -Area <name> -List tables_<name> -Only dress -Scripts "city\dress_import.py,city\city_level.py,city\sit_place.py"`. Run it again after `dress.py`.
+6. Buses: `make_bus.py` outside Unreal, then `bus_import.py` with `edit.ps1`, before `traffic_place.py`. `BUS` in `traffic.py` names the avenues that have them.
 
 To test a smaller crowd, start the packaged game with `-crowd=50` (percent).
 

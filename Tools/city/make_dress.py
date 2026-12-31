@@ -369,12 +369,47 @@ def post(kind):
     return m
 
 
+def cafe_table():
+    """Small round bistro table on one leg, a cup and a plate on it."""
+    m = Mesh()
+    ring(m, "iron", .21, 0, .022, 20)
+    ring(m, "iron", .09, .022, .06, 14, r1=.03)
+    ring(m, "iron", .026, .06, .70, 12, cap=False)
+    n, z = 24, .70
+    q = [(.32 * math.cos(2 * math.pi * i / n), .32 * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    m.poly("iron", [(a, b, z) for a, b in reversed(q)], (0, 0, -1))
+    ring(m, "wood", .32, z, z + .026, n)
+    ring(m, "galv", .323, z + .003, z + .021, n, cap=False)
+    ring(m, "scrap", .033, z + .026, z + .108, 14, x=.13, y=.1, r1=.041)
+    ring(m, "scrap", .085, z + .026, z + .037, 18, x=-.13, y=-.07, r1=.105)
+    return m
+
+
+def cafe_chair():
+    """Folding cafe chair: iron frame, wooden slats. Whoever sits on it looks towards +Y."""
+    m, w, h = Mesh(), .2, .45
+    for s in (-1, 1):
+        x = s * w
+        tube(m, "iron", (x, .19, 0), (x, -.19, h - .01), .011, .011, 6)
+        tube(m, "iron", (x, -.23, 0), (x, .17, h - .01), .011, .011, 6)
+        tube(m, "iron", (x, -.19, h - .01), (x, -.27, .86), .011, .011, 6)
+    for y, z in ((.19, .012), (-.23, .012), (-.262, .84)):
+        tube(m, "iron", (-w, y, z), (w, y, z), .009, .009, 6)
+    for i in range(6):
+        y = -.17 + i * .068
+        box(m, "wood", -w - .01, w + .01, y - .027, y + .027, h, h + .016)
+    for z in (.62, .71, .80):
+        y = -.19 - (z - h) * .195
+        box(m, "wood", -w, w, y - .008, y + .008, z - .032, z + .032)
+    return m
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     kit = dict(shop_board=board(), awning_slope=awning("slope"), awning_round=awning("round"), awning_end=awning_end(), shop_blade=blade(), paper=paper(), tag=tag(), neon_open=neon(),
                shed=shed(), roof_tank=tank(), roof_bulkhead=bulkhead(), roof_chimney=chimney(), roof_ac=roof_ac(), roof_vent=vent(), drainpipe=drainpipe(), standpipe=standpipe(), hatch=hatch(),
                bike_rack=rack(False), bike=rack(True), basket=basket(), newsbox=newsbox(), mailbox=mailbox(), manhole=cover("manhole"), drain=cover("drain"), valve=cover("valve"),
-               tree_pit=pit(), litter_a=litter(1), litter_b=litter(2), litter_c=litter(3), post_rules=post("rules"), post_names=post("names"))
+               tree_pit=pit(), litter_a=litter(1), litter_b=litter(2), litter_c=litter(3), post_rules=post("rules"), post_names=post("names"), cafe_table=cafe_table(), cafe_chair=cafe_chair())
     info = {}
     for k, m in kit.items():
         m.save(os.path.join(OUT, "SM_Dress_%s.obj" % k))

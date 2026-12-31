@@ -27,6 +27,8 @@ CYCLE, STEP = 90.0, 0.5
 GREEN = {"avenue": (0.0, 43.0), "street": (51.0, 77.0)}     # seconds of the cycle; the rest is yellow and all-red
 SKIP = ("Stuyvesant Street", "Lafayette Street", "14th Street Loop", "Wooster Street")     # odd angles that the simple signal plan cannot serve
 BUSY = {"2nd Avenue": 10, "Saint Marks Place": 5}       # cars per lane and light cycle where the city should feel full
+BUS = {"2nd Avenue": 3}                                 # which car of the right-hand lane is a bus, once in every light cycle
+BUS_LENGTH, BUS_EVERY, BUS_WAIT = 12.2, 330.0, 11.0    # metres; metres between stops at least; seconds at a stop
 WIDE = {"avenue": 10.0, "street": 5.0}                      # half road width
 
 
@@ -174,11 +176,12 @@ def steady(r):
     return len(a) == len(b) == len(c) and max(map(abs, map(float.__sub__, a, c))) < .01 and max(map(abs, map(float.__sub__, b, c))) < .01
 
 
-def simulate(length, stops, green, flow, vmax, turns=(), joins=()):
+def simulate(length, stops, green, flow, vmax, turns=(), joins=(), bus=()):
     """Car-following with signals, run until every cycle is the same.
 
     turns: {car number in the cycle: (stop line, distance where it leaves the lane)}
     joins: [(second of the cycle, distance where it enters)] for cars that turned in
+    bus: (car number in the cycle, (distances where it halts for passengers)); only that one car is longer
     Returns ({source: (second it starts, distances every DT)}, drift, joins that were blocked).
     """
     src = [(k * CYCLE / flow, 0.0, vmax * .7, dict(turns).get(k)) for k in range(flow)] + [(ph, s, TURN_V, None) for ph, s in joins]
@@ -193,22 +196,31 @@ def simulate(length, stops, green, flow, vmax, turns=(), joins=()):
         for w in wait[:]:
             k, m = w
             s0 = src[k][1]
-            near = [c for c in cars if -9 < c["s"] - s0 < 9]
+            near = [c for c in cars if -9 - 4 * (k in bus[:1]) < c["s"] - s0 < 9 + 4 * c["bus"]]
             if near:
                 if k >= flow and m >= 3:
                     blocked.add(k - flow)
                 continue
             wait.remove(w)
-            cars.append(dict(s=s0, v=src[k][2], k=k, m=m, log=[], t0=t, turn=src[k][3]))
+            cars.append(dict(s=s0, v=src[k][2], k=k, m=m, log=[], t0=t, turn=src[k][3], bus=k in bus[:1], halts=list(bus[1]) if k in bus[:1] else [], stood=0.0))
             cars.sort(key=lambda c: -c["s"])
         go = green[0] <= ph < green[1]
         for i, c in enumerate(cars):
-            lead = cars[i - 1]["s"] - 5.6 - c["s"] if i else 1e9
+            lead = cars[i - 1]["s"] - 5.6 - (BUS_LENGTH - 4.7) / 2 * (cars[i - 1]["bus"] + c["bus"]) - c["s"] if i else 1e9
             lv = cars[i - 1]["v"] if i else vmax
             a = 1 - (c["v"] / vmax) ** 4
             want = 2.2 + max(0, c["v"] * 1.3 + c["v"] * (c["v"] - lv) / (2 * math.sqrt(1.6 * 2.2)))
             a -= (want / max(.3, lead)) ** 2
-            nxt = next((q for q in stops if q > c["s"] - .2), None)
+            if c["halts"]:                           # a bus stop is a stop line that opens after a while
+                q = c["halts"][0]
+                want = .6 + max(0, c["v"] * 1.1 + c["v"] ** 2 / (2 * math.sqrt(1.6 * 1.6)))
+                a = min(a, 1 - (c["v"] / vmax) ** 4 - (want / max(.25, q - c["s"])) ** 2)
+                if c["v"] < .25 and q - c["s"] < 2.5:
+                    c["stood"] += DT
+                    if c["stood"] >= BUS_WAIT:
+                        c["halts"].pop(0)
+                        c["stood"] = 0.0
+            nxt = next((q - (BUS_LENGTH - 4.7) / 2 * c["bus"] for q in stops if q - (BUS_LENGTH - 4.7) / 2 * c["bus"] > c["s"] - .2), None)
             held = not go
             if c["turn"] and nxt is not None and abs(nxt - c["turn"][0]) < 1:
                 held = not TURN_OK[0] <= ph < TURN_OK[1]     # people crossing go first
@@ -394,11 +406,21 @@ def main():
         for k, o in zip((1, flow - 2), opts[li % 2::2] if len(opts) > 2 else opts):
             turns[k], dest[k] = (o[0], o[1]), o
         plans.append((l, flow, turns, dest))
-    jobs = [(l["cum"][-1], l["stops"], GREEN["avenue"], flow, 8.5 if l["slow"] else 11.0, turns) for l, flow, turns, _ in plans]
+    jobs = []
+    for l, flow, turns, _ in plans:
+        l["bus"] = ()
+        if l["n"] in BUS and l["edge"] and l["off"] > 0:
+            halts, last = [], 60.0 - BUS_EVERY       # just past a crossing, where the bus blocks nobody who crosses
+            for q in l["stops"]:
+                if q + 38 - last >= BUS_EVERY and q + 38 < l["cum"][-1] - 60:
+                    last = q + 38
+                    halts.append(round(last, 1))
+            l["bus"] = (next(k for k in range(BUS[l["n"]], flow) if k not in turns), tuple(halts))
+        jobs.append((l["cum"][-1], l["stops"], GREEN["avenue"], flow, 8.5 if l["slow"] else 11.0, turns) + ((((), l["bus"])) if l["bus"] else ()))
     for (l, flow, turns, dest), (runs, drift, _) in zip(plans, pool.map(avenue_job, jobs, 1)):
         worst = max(worst, drift)
         l["runs"] = runs
-        emit(l["n"], "avenue", l["p"], [pack(*runs[k]) for k in sorted(runs) if k not in turns])
+        emit(l["n"], "avenue", l["p"], [dict(pack(*runs[k]), **({"bus": l["bus"][1]} if k in l["bus"][:1] else {})) for k in sorted(runs) if k not in turns])
         for k, (stop, leave, si, join) in dest.items():
             if k not in runs:
                 continue

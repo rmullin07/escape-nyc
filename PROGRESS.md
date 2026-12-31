@@ -114,7 +114,11 @@ Kerbs in the other neighborhoods are probably too empty as well: the simplified 
 
 People step around the player (`step_aside.py`, round 10: 57.6 fps average, 46.6 in the slowest 1% by day). Moving cars do not react to the player yet.
 
-Not there yet: cyclists, buses, outdoor tables, people going in and out of shops, crowd sizes from pedestrian counts.
+Cafe tables (71, with 81 people sitting) and 8 city buses with 7 stops each are in. With them, after far people and cars were made to update less often: 57.4 fps average and 48.1 in the slowest 1% by day, 57.9 and 46.7 at dusk (dusk crowd 70%).
+
+After a jump of several hundred metres the ground can arrive a few seconds late, because blocks now load gently. Not seen at walking speed.
+
+Not there yet: cyclists, people going in and out of shops, crowd sizes from pedestrian counts.
 
 Still weak: car models (too white, blotchy windows), repeated window frames, rough stone bases, large leaves next to the camera.
 

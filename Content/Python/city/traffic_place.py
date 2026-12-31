@@ -54,7 +54,7 @@ for li, l in enumerate(d["lanes"]):
     for qi, q in enumerate(l["cars"]):
         for c in range(q["copies"]):
             w = mix[l["kind"]]
-            e = props[rnd.choice(names[rnd.choices(list(w), list(w.values()))[0]])]
+            e = props["bus_city"] if "bus" in q else props[rnd.choice(names[rnd.choices(list(w), list(w.values()))[0]])]
             period = q["copies"] * C
             log = [v * 100 for v in q["log"]]
             log += [log[-1]] * (int(period / st) + 3 - len(log))
@@ -63,7 +63,7 @@ for li, l in enumerate(d["lanes"]):
             a.set_folder_path("City/%s/Traffic" % job["area"])
             a.set_editor_property("is_spatially_loaded", False)
             log = on_curve(a, pts, log)
-            for k, v in dict(Points=pts, Dist=log, Period=period, Offset=(c * C - q["t0"]) % period, Moving=(len(q["log"]) - 1) * st, Rank=round(rnd2.random(), 3), Mesh=unreal.load_asset(e["body"]), Spin=57.29578 / (100 * sum(w[3] for w in e["wheels"]) / 4),
+            for k, v in dict(Points=pts, Dist=log, Period=period, Offset=(c * C - q["t0"]) % period, Moving=(len(q["log"]) - 1) * st, Rank=0.0 if "bus" in q else round(rnd2.random(), 3), Mesh=unreal.load_asset(e["body"]), Spin=57.29578 / (100 * sum(w[3] for w in e["wheels"]) / 4),
                              Place=unreal.Transform(unreal.Vector(0, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=e["turn"]), unreal.Vector(1, 1, 1)),
                              **{"WheelMesh%d" % i: unreal.load_asset(p) for i, p in enumerate(e["wheel"])},
                              **{"WheelAt%d" % i: unreal.Transform(unreal.Vector(w[1] * 100, w[0] * 100, w[2] * 100), unreal.Rotator(), unreal.Vector(1, 1, 1)) for i, w in enumerate(e["wheels"])}).items():

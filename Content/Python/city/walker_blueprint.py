@@ -226,7 +226,7 @@ wire("asknum", "askint", "A")
 node("isasked", KM + "Conv_IntToBool")
 wire("askint", "isasked", "InInt")
 node("usual", KM + "SelectFloat")
-let("usual", A=0.8, B=0.9)          # 0.9 is the most that keeps the slowest 1% above 45 fps by day
+let("usual", A=0.7, B=0.9)          # dusk, day: sized to keep the slowest 1% above 45 fps
 wire("dusk", "usual", "bPickA", "Dusk")
 node("crowd", KM + "SelectFloat")
 wire("askpart", "crowd", "A")

@@ -39,7 +39,7 @@ for a in actors.get_all_level_actors():
         actors.destroy_actor(a)
 kit, mats, count, comps = {}, {}, 0, 0
 NEAR = {"paper": 6000, "tag": 9000, "neon_open": 9000, "hatch": 7000, "standpipe": 7000, "valve": 4000, "manhole": 7000, "drain": 6000, "litter_a": 5000, "litter_b": 5000, "litter_c": 5000,
-        "bike": 10000, "bike_rack": 9000, "newsbox": 10000, "basket": 9000, "post_rules": 12000, "post_names": 15000, "mailbox": 12000, "tree_pit": 9000, "roof_vent": 15000}
+        "bike": 10000, "bike_rack": 9000, "newsbox": 10000, "basket": 9000, "post_rules": 12000, "post_names": 15000, "mailbox": 12000, "tree_pit": 9000, "roof_vent": 15000, "cafe_table": 9000, "cafe_chair": 9000}
 FAR = {"fire_escape_ladder": 9000, "ac_unit": 14000, "stoop": 25000}
 
 

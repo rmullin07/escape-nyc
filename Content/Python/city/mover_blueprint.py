@@ -149,7 +149,7 @@ wire("sleep", "ReturnValue", "rest", "A")
 # farther away a new position every few frames is enough: nobody can see a 5 cm step at 80 m
 node("ease", "MapRangeClamped", "MapRangeClamped", 1400, 700)
 wire("far", "ReturnValue", "ease", "Value")
-for q, v in (("InRangeA", "2500.0"), ("InRangeB", "11000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.07")):
+for q, v in (("InRangeA", "1500.0"), ("InRangeB", "9000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1")):
     BT.set_pin_value(pin("ease", q, False), v)
 wire("ease", "ReturnValue", "rest", "B")
 # there only while this one's rank is below the shared number: that is how the city fills up and empties
