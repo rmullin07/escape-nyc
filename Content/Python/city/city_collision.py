@@ -1,4 +1,4 @@
-"""Turn off collision on facade parts already placed in the open map (the shells keep theirs)."""
+"""Turn off collision on facade parts already placed in the open map (one unseen box per front, from city_level.py, blocks instead)."""
 import unreal
 
 wp = unreal.WorldPartitionBlueprintLibrary

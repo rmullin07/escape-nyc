@@ -6,6 +6,7 @@ nearby cells in memory. Cells already in the map are replaced, others are left a
 """
 import asyncio
 import json
+import math
 import os
 import unreal
 
@@ -90,7 +91,7 @@ for i, j in [] if ONLY_PROPS else job["cells"]:
         if brick:
             c.set_material_by_name("wall", asset("/Game/Materials/MC_" + brick))
         c.set_editor_property("num_custom_data_floats", max(len(q) for q in qs) - 9)
-        # the shell already blocks along the wall; a body per facade part caused 50-70 ms pauses while streaming
+        # the unseen boxes placed with the props block along the wall; a body per facade part caused 50-70 ms pauses while streaming
         c.set_collision_profile_name("BlockAll" if part == "stoop" else "NoCollision")
         if part in FAR:
             c.set_cull_distances(0, FAR[part])
@@ -135,17 +136,42 @@ PROPS = json.load(open(ROOT + "Saved/city_props.json"))
 CULL = {"trash_bag": 12000, "box": 9000, "trash_can": 12000, "hydrant": 12000, "bench": 15000, "rail": 11000}
 for i, j in [] if ONLY == "dress" else job["cells"]:
     tag, groups = "%s_%d_%d" % (AREA, i, j), {}
-    for q in json.load(open(ROOT + "SourceData/areas/%s/plan/cell_%d_%d.json" % (AREA, i, j))).get("props", []):
+    cell = json.load(open(ROOT + "SourceData/areas/%s/plan/cell_%d_%d.json" % (AREA, i, j)))
+    for q in cell.get("props", []):
         k = q[0]
         if PROPS.get(k, {}).get("alts"):                 # several shapes for one kind: the place decides which
             k += "#%d" % (int(q[1] * 13.7 + q[2] * 29.3) % len(PROPS[k]["alts"]))
         groups.setdefault(k, []).append(q)
-    if not groups:
+    # the fronts are thin pieces without collision and the shell has no wall behind them: one unseen box per front stops people and cars
+    fronts = []
+    for s in cell["shells"]:
+        flat = {(tuple(p), tuple(q)) for p, q in s["plain"]}                      # these walls are solid already
+        for p, q in zip(s["ring"], s["ring"][1:] + s["ring"][:1]):
+            w = math.dist(p, q)
+            if w > .3 and (tuple(p), tuple(q)) not in flat:
+                x, y = (p[0] + q[0]) / 2 - (q[1] - p[1]) / w * .1, (p[1] + q[1]) / 2 + (q[0] - p[0]) / w * .1
+                fronts.append(unreal.Transform(unreal.Vector(x * 100, y * 100, (s["z"] + s["h"] / 2 - .5) * 100), unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))),
+                                               unreal.Vector(w, .3, s["h"] + 1)))
+    if not groups and not fronts:
         continue
     a = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector((i + .5) * 12800, (j + .5) * 12800, 0))
     a.static_mesh_component.set_mobility(unreal.ComponentMobility.STATIC)
     tagged(a, "Props %d %d" % (i, j), tag)
     root = sds.k2_gather_subobject_data_for_instance(a)[0]
+    if fronts:
+        par = unreal.AddNewSubobjectParams()
+        par.set_editor_property("parent_handle", root)
+        par.set_editor_property("new_class", unreal.InstancedStaticMeshComponent)
+        c = BFL.get_object(BFL.get_data(sds.add_new_subobject(par)[0]))
+        c.set_mobility(unreal.ComponentMobility.STATIC)
+        c.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Cube"))
+        c.set_collision_profile_name("BlockAll")
+        c.set_editor_property("hidden_in_game", True)
+        c.set_editor_property("cast_shadow", False)
+        c.set_editor_property("affect_distance_field_lighting", False)
+        c.set_editor_property("affect_dynamic_indirect_lighting", False)
+        c.add_instances(fronts, False, True)
+        comps += 1
     for name, qs in sorted(groups.items()):
         name, _, alt = name.partition("#")
         if name not in PROPS:                         # not imported yet; a later props-only run adds it

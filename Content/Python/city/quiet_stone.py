@@ -3,7 +3,7 @@ import unreal
 
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 WANT = {"stone": ("grey_plaster_02", (.66, .62, .55), dict(NormalAmount=.45, Desaturate=.35, MacroAmount=.22, StreakAmount=.45, RoughMul=1.0)),
-        "brick_painted": ("red_bricks_04", (1.55, 1.50, 1.38), dict(NormalAmount=.8, Desaturate=.88, MacroAmount=.28, StreakAmount=.5))}
+        "brick_painted": ("red_bricks_04", (3.3, 3.2, 2.95), dict(NormalAmount=.8, Desaturate=.88, MacroAmount=.28, StreakAmount=.5))}
 out = []
 for name, (scan, tint, nums) in WANT.items():
     i = unreal.load_asset("/Game/Materials/MC_" + name)
