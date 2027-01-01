@@ -82,7 +82,7 @@ Steps 2 to 4 take under a minute for the East Village.
 
 ## Known problems
 
-- Importing large tree models makes Windows grow its page file on C: by about 11 GB until the editor closes. Import in small batches and restart the editor. `ue.ps1` stops below 13.5 GB free.
+- Importing large tree models makes Windows grow its page file on C: by about 11 GB until the editor closes. Import in small batches and restart the editor. The scripts start Unreal only with 11 GB free or more, begin no new step below 9.5 GB, and save and close it at 8 GB.
 - Unreal writes an Android `SecurityToken` into `Config/DefaultEngine.ini` whenever it opens. Do not commit it.
 - About 19% of surveyed kerb length does not close into outlines, so some pavement may be missing. Not checked on screen yet.
 - Values set on the components of a placed Blueprint actor are lost. Use Blueprint variables.
@@ -165,6 +165,9 @@ Rule for new work: read the shared values, never bake in "normal".
 | 6 | 56.1 / 47.5 | 54.6 / 44.6 | 56.8 / 48.6 | 57.0 / 49.3 | street fronts are solid everywhere |
 | 7 | 56.3 / 46.6 | 55.1 / 44.1 | 57.2 / 49.3 | not measured | softer evening in the blackout, darker smoke at night, dusk crowd 65% |
 | 8 | 56.6 / 47.0 | 55.6 / 46.3 | 57.2 / 49.1 | not measured | four rooms to walk into, traffic that stops for people, a torch, a wider mix of parked cars |
+| 9 | 56.5 / 43.9 | 55.0 / 44.7 | 57.1 / 49.9 | not measured | people who make way, talk, jog and walk as couples; cyclists; labelled goods in the shops |
+
+Version 9 by day a second time: 56.0 / 45.6. Without the recording of tick counts, which only tests do (`-dpcvars=csv.RecordTickCounts=0`): 55.3 / 46.9. Two runs of one build differ by up to 2 fps in the slowest 1%.
 
 Average fps / slowest 1%. No pause over 50 ms from version 2 on. Only the St Marks and 2nd Avenue drive was timed: the other neighborhoods were photographed, not measured.
 
@@ -186,8 +189,17 @@ A pizza place, a pharmacy, a grocery and an apartment lobby with stairs to a sec
 
 Driving a car in front of traffic is not tested, and the horn was never listened to.
 
+### People who make way
+
+`avoid.py`: everyone within 34 m of the player looks ahead, eases sideways early, turns the shoulders, slows a little and recovers with a small stagger after a bump. Farther away people only follow their planned routes, which `plan_busy.py` keeps apart. Groups of two to four stand and talk in turns (`talk_blueprint.py`).
+
 ### Learned
 
+- Work out a walker's place completely, then move the body once. Moving it three times per frame (place, sidestep, turn) cost 8 ms a frame and dropped the slowest moments to 33 fps.
+- A pure Blueprint node is worked out again for every node that asks. Store the place on the route in a variable first (`avoid.keep`).
+- When a block streams in, its walkers and cars all thought for the first time in the same frame. Each now waits up to 0.6 s (`avoid.wake`).
+- Give a body its animation once. Three quarters of the people who got a clip first and a standing-to-walking blend right after it kept the clip, so they walked on the spot whenever they stopped. Pictures taken a quarter second apart hid it. `getall AnimSingleNodeInstance CurrentAsset` in the running game showed it.
+- The unpackaged game (`spots.ps1 -Quick`) can take over 4 GB of C: while loading. Test in the packaged game.
 - About 820 people had their pose updated on every frame, near or far. Pacing them by distance (`BP_CityHUD` for those who stand or sit, the movers for the rest) took about 2 ms off the game thread and lifted the slowest moments from 43 to 46-47 fps.
 - The white light after a jump to a late stage is old daylight in Lumen's memory. It fades by itself after some seconds. Wait before taking pictures (`spots.ps1 -Wait 2600`).
 - `BugItGo` leaves the player a ghost: send `Walk` afterwards or every wall test is void.

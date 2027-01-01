@@ -7,6 +7,7 @@ $open = Get-CimInstance Win32_Process -Filter "Name='UnrealEditor.exe'" | Where-
 if (Get-Process Wow, WowClassic, UnrealGame -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
 $c = (Get-Content "$r\Saved\$List.txt" | Where-Object { $_ } | ForEach-Object { '[' + ($_ -replace '_', ',') + ']' }) -join ','
 [IO.File]::WriteAllText("$r\Saved\city.json", "{`"area`":`"$Area`",`"map`":`"/Game/Maps/$Map`",`"only`":`"$Only`",`"part`":[$Part],`"cells`":[$c]}", (New-Object Text.UTF8Encoding $false))
+if (-not $open -and (Get-PSDrive C).Free / 1GB -lt 11) { 'STOP: C: has less than 11 GB'; exit 5 }
 if ($open) { $p = Get-Process -Id $open.ProcessId } else { $p = Start-Process "$ue\Win64\UnrealEditor.exe" -ArgumentList "$r\EscapeNewYork.uproject", "/Game/Maps/$Map", "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen", '-nosplash' -WindowStyle Minimized -PassThru }
 if ($Scripts) { powershell -NoProfile -File "$PSScriptRoot\ue.ps1" -Scripts $Scripts | ForEach-Object { "$_".Substring(0, [Math]::Min(1500, "$_".Length)) } }
 if ($Keep) { exit 0 }

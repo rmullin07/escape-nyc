@@ -1,5 +1,5 @@
 # Start the editor if needed, wait for it, then run editor scripts in order.
-# Stops when C: is close to its 12 GB limit or a game is running.
+# Stops when C: is below 9.5 GB or a game is running.
 param([string]$Scripts)
 $r = Split-Path (Split-Path $PSScriptRoot)
 $ue = Get-ChildItem "$env:USERPROFILE\Epic Games\UE_5.9","C:\Program Files\Epic Games\UE_5.9","D:\Epic Games\UE_5.9" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Split-Path $_.FullName }
@@ -10,7 +10,7 @@ for ($i = 0; $i -lt 60 -and -not (Test-Port); $i++) { Start-Sleep 5 }
 if (-not (Test-Port)) { 'STOP: editor is not listening'; exit 4 }
 foreach ($s in $Scripts -split ',') {
     $free = (Get-PSDrive C).Free / 1GB
-    if ($free -lt 12.2) { "STOP: C: has {0:N1} GB free" -f $free; exit 5 }
+    if ($free -lt 9.5) { "STOP: C: has {0:N1} GB free" -f $free; exit 5 }
     $t = Get-Date
     for ($i = 0; $i -lt 40; $i++) { $o = & $py -I "$r\Tools\mcp.py" run "$r\Content\Python\$s" | Out-String; if ($o -notmatch '^Not run|Closest registered toolsets') { break }; Start-Sleep 10 }
     "[$s] $($o.Trim())"

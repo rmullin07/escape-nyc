@@ -86,7 +86,7 @@ OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent
 
 
 def ref(q, want):
-    return want[4:] if want.startswith("get self.") else OWNER.get(want, "KismetMathLibrary") + "." + want
+    return want[4:] if want.startswith("get self.") else want if want.startswith("set self.") or "." in want else OWNER.get(want, "KismetMathLibrary") + "." + want
 
 def node(key, q, want, x, y):
     made[key] = BT.create_node(g, ref(q, want), unreal.IntPoint(x, y))
@@ -132,16 +132,12 @@ wire("route", "Route", "at", "self")
 wire("mod", "ReturnValue", "at", "Distance")
 BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
 wire("mover", "Mover", "set", "self")
-wire("at", "ReturnValue", "set", "NewTransform")
 # beyond 110 m (people are drawn to 90 m): no animation, and a new position only about once a second
-for i, (k, fn) in enumerate((("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "Vector_Distance"), ("isfar", "Greater_DoubleDouble"),
+for i, (k, fn) in enumerate((("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "FMax"), ("isfar", "Greater_DoubleDouble"),
                              ("some", "RandomFloatInRange"), ("rest", "SelectFloat"), ("near", "Not_PreBool"), ("dog", "IsValid"), ("both", "BooleanAND"))):
     node(k, fn, fn, 1200 + 200 * i, 300)
 node("slow", "SetActorTickInterval", "SetActorTickInterval", 1600, 0)
 wire("cam", "ReturnValue", "eye", "self")
-wire("at", "ReturnValue", "loc", "InTransform")
-wire("loc", "Location", "far", "V1")
-wire("eye", "ReturnValue", "far", "V2")
 wire("far", "ReturnValue", "isfar", "A")
 BT.set_pin_value(pin("isfar", "B", False), "11000.0")
 BT.set_pin_value(pin("some", "Min", False), "0.6")
@@ -158,7 +154,7 @@ wire("sleep", "ReturnValue", "rest", "A")
 # farther away a new position every few frames is enough: nobody can see a 5 cm step at 80 m
 node("ease", "MapRangeClamped", "MapRangeClamped", 1400, 700)
 wire("far", "ReturnValue", "ease", "Value")
-for q, v in (("InRangeA", "1500.0"), ("InRangeB", "9000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1")):
+for q, v in (("InRangeA", "1500.0"), ("InRangeB", "7500.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1")):
     BT.set_pin_value(pin("ease", q, False), v)
 wire("ease", "ReturnValue", "rest", "B")
 # there only while this one's rank is below the shared number: that is how the city fills up and empties
@@ -173,7 +169,7 @@ wire("shown", "ReturnValue", "gone", "A")
 wire("gone", "ReturnValue", "hide", "NewHidden")
 wire("tick", "then", "much", "execute")
 wire("much", "then", "hide", "execute")
-wire("hide", "then", "set", "execute")
+avoid.keep(lambda k, fn: node(k, k, fn, 0, 1100), wire, "hide")
 wire("isfar", "ReturnValue", "away", "A")
 wire("gone", "ReturnValue", "away", "B")
 wire("away", "ReturnValue", "rest", "bPickA")
@@ -190,7 +186,21 @@ node("both2", "BooleanAND", "BooleanAND", 3000, 700)
 wire("matebody", "MateBody", "mate", "Object")
 wire("near", "ReturnValue", "both2", "A")
 wire("mate", "ReturnValue", "both2", "B")
-for i, (n, src, prev) in enumerate((("Person", "near", "slow"), ("Dog", "both", "calm0"), ("Mate", "both2", "calm1"))):
+# these change slowly: three times a second is enough
+node("calmwhen", "CalmAt", "get self.CalmAt", 1800, 200)
+node("calmdue", "Greater_DoubleDouble", "Greater_DoubleDouble", 1900, 200)
+wire("time", "ReturnValue", "calmdue", "A")
+wire("calmwhen", "CalmAt", "calmdue", "B")
+made["ifcalm"] = BT.create_node(g, "|IfThenElse", unreal.IntPoint(1950, 0))
+wire("calmdue", "ReturnValue", "ifcalm", "Condition")
+wire("slow", "then", "ifcalm", "execute")
+node("calmnext", "Add_DoubleDouble", "Add_DoubleDouble", 1900, 300)
+wire("time", "ReturnValue", "calmnext", "A")
+BT.set_pin_value(pin("calmnext", "B", False), "0.3")
+node("calmset", "CalmAt", "set self.CalmAt", 2000, 0)
+wire("calmnext", "ReturnValue", "calmset", "CalmAt")
+wire("ifcalm", "then", "calmset", "execute")
+for i, (n, src, prev) in enumerate((("Person", "near", "calmset"), ("Dog", "both", "calm0"), ("Mate", "both2", "calm1"))):
     k = "calm%d" % i
     node(k, "SetComponentTickEnabled", "SetComponentTickEnabled", 2000 + 400 * i, 0)
     node(k + "c", n, "get self." + n, 2000 + 400 * i, 600)
@@ -206,7 +216,7 @@ for i, n in enumerate(("Person", "Mate")):
     wire("ease", "ReturnValue", k, "TickInterval")
     wire("pace0" if i else "calm2", "then", k, "execute")
 made["begin"] = BT.add_event(bp, "ReceiveBeginPlay", unreal.IntPoint(0, 800))
-last, x, loose = "begin", 300, []
+last, x, loose, go_in = "begin", 300, [], {}
 # the second of two, or the dog, is twice Mid to the right
 node("mid", "Mid", "get self.Mid", 0, 1500)
 node("mid2", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 200, 1500)
@@ -216,19 +226,20 @@ for k, z in (("matespot", "0.0"), ("blockspot", "88.0")):
     node(k, "MakeVector", "MakeVector", 400, 1500)
     wire("mid2", "ReturnValue", k, "Y")
     BT.set_pin_value(pin(k, "Z", False), z)
-# function, component, {input pin: variable or literal}
+# function, component, {input pin: variable or literal}. "Clip!Blend": the clip, but only without a blend. A body takes its animation once:
+# most of those who got the clip first and the blend after it kept the clip and walked on the spot when they stood
 for i, (fn, comp, pins) in enumerate((
         ("SetSplinePoints", "Route", {"Points": "Points", "CoordinateSpace": "=World"}),
         ("SetClosedLoop", "Route", {"InClosedLoop": "=true"}),
         ("SetSkinnedAssetAndUpdate", "Person", {"NewMesh": "Body"}),
-        ("OverrideAnimationData", "Person", {"InAnimToPlay": "Clip", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}),
+        ("OverrideAnimationData", "Person", {"InAnimToPlay": "Clip!Blend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}),
         ("OverrideAnimationData", "Person", {"InAnimToPlay": "?Blend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}),
         ("SetSkinnedAssetAndUpdate", "Mate", {"NewMesh": "MateBody"}),
         ("K2_SetRelativeLocation", "Mate", {"NewLocation": "@matespot"}),
         ("K2_SetRelativeLocation", "Block2", {"NewLocation": "@blockspot"}),
         ("OverrideAnimationData", "Mate", {"InAnimToPlay": "?MateBlend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "MateAt", "PlayRate": "MateRate"}),
         ("SetSkinnedAssetAndUpdate", "Dog", {"NewMesh": "DogBody"}),
-        ("OverrideAnimationData", "Dog", {"InAnimToPlay": "DogClip", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "DogRate"}),
+        ("OverrideAnimationData", "Dog", {"InAnimToPlay": "DogClip!DogBlend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "DogRate"}),
         ("OverrideAnimationData", "Dog", {"InAnimToPlay": "?DogBlend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "DogRate"}),
         ("SetStaticMesh", "Extra", {"NewMesh": "ExtraMesh"}),
         ("K2_SetRelativeTransform", "Extra", {"NewTransform": "ExtraPlace"}))):
@@ -243,21 +254,27 @@ for i, (fn, comp, pins) in enumerate((
             wire(val[1:], "ReturnValue", k, pn)
         else:
             ask = val.startswith("?")                # only if there is one
-            val = val.strip("?")
+            val, _, unless = val.strip("?").partition("!")
             node(k + pn, val, "get self." + val, x - 200, 1080 + 80 * j)
             wire(k + pn, val, k, pn)
-            if ask:
+            if ask or unless:
                 node(k + "ok", "IsValid", "IsValid", x - 200, 1400)
-                wire(k + pn, val, k + "ok", "Object")
+                if unless:
+                    node(k + "un", unless, "get self." + unless, x - 200, 1480)
+                    wire(k + "un", unless, k + "ok", "Object")
+                    go_in[k] = ("else", "then")
+                else:
+                    wire(k + pn, val, k + "ok", "Object")
                 made[k + "if"] = BT.create_node(g, "|IfThenElse", unreal.IntPoint(x - 100, 800))
                 wire(k + "ok", "ReturnValue", k + "if", "Condition")
     for p in loose + ([last] if last else []):
-        wire(p, "then" if p == last else "else", k + "if" if k + "if" in made else k, "execute")
+        wire(p, "then" if p == last else go_in.get(p[:-2], ("then", "else"))[1], k + "if" if k + "if" in made else k, "execute")
     loose = []
     if k + "if" in made:
-        wire(k + "if", "then", k, "execute")
+        wire(k + "if", go_in.get(k, ("then", "else"))[0], k, "execute")
         loose = [k + "if"]
     last, x = k, x + 420
+avoid.wake(lambda k, fn: node(k, k, fn, x, 800), wire, lambda k, q, v: BT.set_pin_value(pin(k, q, False), v), [(last, "then")] + [(q, go_in.get(q[:-2], ("then", "else"))[1]) for q in loose])
 msgs = [str(q) for q in BT.compile_blueprint(bp)]
 if msgs:
     raise RuntimeError("mover blueprint: %s" % msgs)

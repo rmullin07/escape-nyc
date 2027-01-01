@@ -4,6 +4,7 @@ param([string]$Map = 'EastVillage', [int]$Frames = 2400, [string]$Shots = '', [s
 $sx, $sy = $Size -split 'x'                             # the owner's screen; older results in PROGRESS.md were at 1920x1080
 $r = Split-Path (Split-Path $PSScriptRoot)
 if (Get-Process Wow, WowClassic, UnrealEditor -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is running'; exit 3 }
+if ((Get-PSDrive C).Free / 1GB -lt 11) { 'STOP: C: has less than 11 GB'; exit 5 }
 $exe = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe"
 $saved = "$env:LOCALAPPDATA\UnrealEngine\5.9\Saved"
 $a = @("$r\EscapeNewYork.uproject", "/Game/Maps/$Map", '-game', '-windowed', "-ResX=$sx", "-ResY=$sy", '-NoSplash', "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen",

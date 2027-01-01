@@ -12,7 +12,7 @@ NEAR, GAP, TIME = 9000.0, 330.0, .8                  # how near the camera; room
 
 
 def prepare(bp, has):
-    for v, k in (("Lag", "Float"), ("Held", "Float"), ("HornAt", "Float"), ("Standing", "Boolean")):
+    for v, k in (("Lag", "Float"), ("Held", "Float"), ("HornAt", "Float"), ("Standing", "Boolean"), ("FarNow", "Float"), ("Spot", "Transform"), ("Went", "Float")):
         if not has(v):
             BT.add_variable(bp, v, k)
 

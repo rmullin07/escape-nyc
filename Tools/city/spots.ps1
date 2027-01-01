@@ -9,13 +9,13 @@ if ($Quick) { $exe, $proj, $pics = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Bi
 $out = "$r\Saved\Compare"; New-Item -ItemType Directory $out -Force | Out-Null
 $spots = @(Get-Content "$r\Saved\$List.txt" | Where-Object { $_ -and ($_ -match $Only) }); $c = @(); $at = 60
 foreach ($s in $spots) { $p = $s -split '\|'; $v = $p[1] -split ' '; $v[2] = [int]$v[2] - $Eye; $c += "${at}:BugItGo $($v -join ' ')"; $at += $Wait; $c += "$($at - 20):HighResShot $Size" }
-$env:TEMP = $env:TMP = "$r\Saved\Temp"; if ((Get-PSDrive C).Free / 1GB -lt 12.2) { 'STOP: too little space on C:'; exit 4 }
+$env:TEMP = $env:TMP = "$r\Saved\Temp"; if ((Get-PSDrive C).Free / 1GB -lt 11) { 'STOP: too little space on C:'; exit 4 }
 $x = $Size -split 'x'; $start = Get-Date
 $cmds = (@('r.VSync 0', 't.MaxFPS 0', 'DisableAllScreenMessages', 'DestroyAll LevelSequenceActor', 'ViewSelf') + @($Extra -split ',' | Where-Object { $_ })) -join ','
 $p = Start-Process $exe -PassThru -ArgumentList $proj, '/Game/Maps/EastVillage', '-windowed', "-ResX=$($x[0])", "-ResY=$($x[1])", '-NoSplash', $(if ($Dusk) { '-dusk' } else { '-day' }), $(if ($Flags) { $Flags } else { '-plain' }), $(if ($Quick) { '-game' } else { '-unattended' }), "-ZenDataPath=$($r.Replace('\','/'))/DerivedDataCache/Zen", "-csvCaptureFrames=$($at + 40)", "-ExecCmds=`"$cmds`"", "-csvExecCmds=`"$($c -join ',')`""
 $shots = @()
 for ($i = 0; $i -lt 240 -and -not $p.HasExited; $i++) {
-    Start-Sleep 1; if ((Get-PSDrive C).Free / 1GB -lt 12.05) { Stop-Process -Id $p.Id -Force; 'GUARD: C: is getting full, stopped'; exit 5 }
+    Start-Sleep 1; if ((Get-PSDrive C).Free / 1GB -lt 8) { Stop-Process -Id $p.Id -Force; 'GUARD: C: is getting full, stopped'; exit 5 }
     $shots = @(Get-ChildItem $pics -Recurse -Filter 'HighresScreenshot*.png' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $start } | Sort-Object LastWriteTime)
     if ($shots.Count -ge $spots.Count) { Start-Sleep 4; break }
 }

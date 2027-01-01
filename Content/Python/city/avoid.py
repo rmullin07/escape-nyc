@@ -4,7 +4,7 @@ Used by mover_blueprint.py and traffic_blueprint.py; it replaced step_aside.py, 
 A person's place comes from the clock, so waiting means falling behind it (Lag), and stepping aside is a shift to the right or left of
 the planned line. They see each other 5 to 6 m ahead and ease over like something on a soft spring, never at a fixed speed; a shoulder turns
 as they pass, they slow a little, then drift back. If two do brush, each gives way at once, and close to the player some of them stop for a
-moment, turn to the other and lift a hand (people_bump.py). The player counts as one more person in all of this. Within 42 m of the player's eyes everybody has a body others can feel (a capsule of type Pawn) and looks ahead about five
+moment, turn to the other and lift a hand (people_bump.py). The player counts as one more person in all of this. Within 34 m of the player's eyes everybody has a body others can feel (a capsule of type Pawn) and looks ahead about five
 times a second with one sphere trace. Tools/city/watch_crowd.py plays the same rule on paper to count how often people still meet.
 
     Side    where on the lane this one walks            Wide   half the extra width of a couple or a dog
@@ -13,9 +13,9 @@ times a second with one sphere trace. Tools/city/watch_crowd.py plays the same r
 import unreal
 
 BT, KM, KS = unreal.BlueprintToolset, "KismetMathLibrary.", "KismetSystemLibrary."
-NEAR, ROOM, SPRING = 4200.0, 78.0, 3.4                            # how far from the eyes; centimetres kept between two people's middles
+NEAR, ROOM, SPRING = 3400.0, 78.0, 3.4                            # how far from the eyes; centimetres kept between two people's middles
 VARS = {"Side": "Float", "Wide": "Float", "Mid": "Float", "Restless": "Float"}
-OWN = {"Shift": "Float", "Goal": "Float", "Held": "Float", "Brake": "Float", "Lag": "Float", "LookAt": "Float", "Till": "Float", "Pause": "Float", "Legs": "Float", "Slide": "Float", "Twist": "Float", "TwistTo": "Float", "Sorry": "Float", "Calm": "Float", "Hand": "Float", "Firm": "Boolean",
+OWN = {"Shift": "Float", "Goal": "Float", "Held": "Float", "Brake": "Float", "Lag": "Float", "LookAt": "Float", "Till": "Float", "Pause": "Float", "Legs": "Float", "Slide": "Float", "Twist": "Float", "TwistTo": "Float", "Sorry": "Float", "Calm": "Float", "Hand": "Float", "Firm": "Boolean", "Posed": "Boolean", "CalmAt": "Float", "FarNow": "Float", "Went": "Float", "Spot": "Transform",
        "Here": "Vector Structure", "Ahead": "Vector Structure", "Right": "Vector Structure"}
 
 
@@ -42,11 +42,47 @@ def bodies(add, mover, names=("Block",)):
         c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
 
 
+def keep(node, wire, enter):
+    """A pure node is worked out again for everyone who asks. The place on the route costs most and was asked for a dozen times a tick, so it
+    is stored first: goes after the node enter, takes "at" and "eye", gives "loc" and "far". Goes on at "keepfar"."""
+    node("keepspot", "set self.Spot")
+    wire("at", "ReturnValue", "keepspot", "Spot")
+    wire(enter, "then", "keepspot", "execute")
+    node("spot", "get self.Spot")
+    wire("spot", "Spot", "loc", "InTransform")
+    node("far0", "KismetMathLibrary.Vector_Distance")
+    wire("loc", "Location", "far0", "V1")
+    wire("eye", "ReturnValue", "far0", "V2")
+    node("keepfar", "set self.FarNow")
+    wire("far0", "ReturnValue", "keepfar", "FarNow")
+    wire("keepspot", "then", "keepfar", "execute")
+    node("farnow", "get self.FarNow")
+    wire("farnow", "FarNow", "far", "A")
+
+
+def wake(node, wire, setpin, after):
+    """When a block streams in, dozens would think for the first time in the same frame. Each waits a moment of its own first. after: (node, exit)
+    of everything that ends the start-up."""
+    node("asleep", "Actor.SetActorTickEnabled")
+    setpin("asleep", "Enabled", "false")
+    for a, out in after:
+        wire(a, out, "asleep", "execute")
+    node("nap", "KismetMathLibrary.RandomFloatInRange")
+    setpin("nap", "Min", "0.0")
+    setpin("nap", "Max", "0.6")
+    node("napping", "KismetSystemLibrary.Delay")
+    wire("nap", "ReturnValue", "napping", "Duration")
+    wire("asleep", "then", "napping", "execute")
+    node("awake", "Actor.SetActorTickEnabled")
+    setpin("awake", "Enabled", "true")
+    wire("napping", "then", "awake", "execute")
+
+
 def join(g, made, pin, wire, mover, figures, blocks=("Block",), clock=False, legs=None):
-    """Goes between the nodes "set" and "slow". Needs "loc", "eye", "far", "shown", "time" and "tick". figures: the walking bodies, each with the names of
+    """Goes between the nodes "keepfar" and "slow", around "set": everything is worked out first and the body moved once. Needs "loc", "eye", "far", "shown", "time" and "tick". figures: the walking bodies, each with the names of
     its blend (standing to walking), and its pace. legs: a node that says whether the plan has this one walking now.
     clock: this one has to keep an appointment with a traffic light, so it makes up lost time."""
-    n, later, R, last = [0], [], "ReturnValue", ["set", "then"]
+    n, later, R, last = [0], [], "ReturnValue", ["keepfar", "then"]
 
     def node(key, fn, **v):
         made[key] = BT.create_node(g, "|IfThenElse" if fn == "Branch" else fn if "." in fn or fn[0] == "|" or " " in fn else KM + fn, unreal.IntPoint(1200 + 220 * (n[0] % 14), 3600 + 200 * (n[0] // 14)))
@@ -73,11 +109,7 @@ def join(g, made, pin, wire, mover, figures, blocks=("Block",), clock=False, leg
 
     def put(name, value):
         return do("av_set%s%d" % (name, n[0]), "set self." + name, **{name: value})
-    dt, body = ("tick", "DeltaSeconds"), (mover, "Mover")
-    # the plan's own place and directions, kept so they are worked out once
-    put("Here", ("loc", "Location"))
-    put("Ahead", node("av_f", "GetForwardVector", InRot=("loc", "Rotation")))
-    put("Right", node("av_r", "GetRightVector", InRot=("loc", "Rotation")))
+    dt = ("tick", "DeltaSeconds")
     node("av_close0", "Less_DoubleDouble", A="far", B=NEAR)
     node("av_close", "BooleanAND", A="av_close0", B="shown")
     node("av_new", "BooleanXOR", A="av_close", B=get("Firm"))
@@ -94,6 +126,9 @@ def join(g, made, pin, wire, mover, figures, blocks=("Block",), clock=False, leg
         wire(e[0], e[1], "av_near", "execute")
     # move towards the goal, brake or set off, fall behind the clock
     last[:] = ["av_near", "then"]
+    put("Here", ("loc", "Location"))
+    put("Ahead", node("av_f", "GetForwardVector", InRot=("loc", "Rotation")))
+    put("Right", node("av_r", "GetRightVector", InRot=("loc", "Rotation")))
     node("av_dt", "FMin", A=dt, B=.1)
     node("av_d", "Subtract_DoubleDouble", A=get("Goal"), B=get("Shift"))
     node("av_k0", "Multiply_DoubleDouble", A="av_d", B=SPRING ** 2)
@@ -119,21 +154,25 @@ def join(g, made, pin, wire, mover, figures, blocks=("Block",), clock=False, leg
     node("av_go4", "Subtract_DoubleDouble", A="av_go0", B=get("Hand"))
     node("av_go1", "FClamp", Value="av_go4", Min=-1.0, Max=1.0)
     # everybody: off the middle of the lane by their own bit
-    node("av_place", "Branch", Condition=get("Firm"))
-    wire(last[0], last[1], "av_place", "execute")
+    wire(last[0], last[1], "set", "execute")
+    wire("av_near", "else", "set", "execute")
     node("av_o0", "Add_DoubleDouble", A=get("Side"), B=get("Shift"))
     node("av_o1", "SelectFloat", A="av_o0", B=get("Side"), bPickA=get("Firm"))
-    node("av_o", "Multiply_VectorFloat", A=get("Right"), B="av_o1")
-    node("av_move", "SceneComponent.K2_AddWorldOffset", self=body, DeltaLocation="av_o")
-    wire("av_place", "then", "av_move", "execute")
-    wire("av_place", "else", "av_move", "execute")
-    wire("av_near", "else", "av_move", "execute")
-    last[:] = ["av_move", "then"]
+    node("av_rt", "GetRightVector", InRot=("loc", "Rotation"))
+    node("av_o", "Multiply_VectorFloat", A="av_rt", B="av_o1")
+    node("av_at", "Add_VectorVector", A=("loc", "Location"), B="av_o")
     node("av_y0", "Multiply_DoubleDouble", A=get("Slide"), B=.24)
     node("av_y2", "Add_DoubleDouble", A="av_y0", B=get("Twist"))
     node("av_y1", "SelectFloat", A="av_y2", B=0.0, bPickA=get("Firm"))
     node("av_y", "MakeRotator", Roll=0.0, Pitch=0.0, Yaw="av_y1")
-    do("av_turn", "SceneComponent.K2_AddWorldRotation", self=body, DeltaRotation="av_y")
+    node("av_rot", "ComposeRotators", A=("loc", "Rotation"), B="av_y")
+    node("av_whole", "MakeTransform", Location="av_at", Rotation="av_rot", Scale="1.0,1.0,1.0")
+    wire("av_whole", R, "set", "NewTransform")
+    last[:] = ["set", "then"]
+    if not legs:                                     # far away nobody changes their step
+        node("av_pose0", "BooleanOR", A=get("Firm"), B=get("Posed"))
+        do("av_ifpose", "Branch", Condition="av_pose0")
+        wire("av_ifpose", "else", "slow", "execute")
     go = node("av_go2", "SelectFloat", A="av_go1", B=1.0, bPickA=get("Firm"))
     if legs:
         node("av_leg0", "SelectFloat", A=1.0, B=0.0, bPickA=legs)
@@ -155,6 +194,10 @@ def join(g, made, pin, wire, mover, figures, blocks=("Block",), clock=False, leg
         node("av_r1_" + f, "SelectFloat", A=get(rate), B="av_r0_" + f, bPickA="av_new_" + f)
         do("av_rate_" + f, "AnimSingleNodeInstance.SetPlayRate", self=one, InPlayRate="av_r1_" + f)
         open_ends.append(("av_if_" + f, "CastFailed"))
+    p = put("Posed", get("Firm"))
+    for e in open_ends:
+        wire(e[0], e[1], p, "execute")
+    open_ends = []
     # look ahead, each at their own moments
     node("av_due0", "Greater_DoubleDouble", A="time", B=get("LookAt"))
     node("av_due", "BooleanAND", A="av_due0", B=get("Firm"))

@@ -117,6 +117,7 @@ finish(m)
 m = fresh("MC_pane")                                  # clean shop glass: a little of the sky at a slant, smears, otherwise nothing
 m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
 m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+m.set_editor_property("translucency_pass", unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF)      # part of the picture before it is smoothed over time: people outside left ragged ghosts
 m.set_editor_property("two_sided", True)
 g = G(m)
 g.out(g.n("Constant3Vector", constant=CR(.02, .025, .024, 1)), MP.MP_BASE_COLOR)

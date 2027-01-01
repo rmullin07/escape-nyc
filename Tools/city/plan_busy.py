@@ -156,7 +156,7 @@ def people(a, z, gap, blocks, cells, own, cross):
 
     def group(x, y, face, k, solo):
         """k people in a ring facing one another, or one alone. They keep off the lines people walk on."""
-        d = {1: 0, 2: .47, 3: .58, 4: .68}[k]
+        d = {1: 0, 2: .56, 3: .62, 4: .68}[k]
         spots = [(x, y, face)] if k == 1 else [(x + math.cos(t) * d, y + math.sin(t) * d, math.degrees(t) + 180) for t in (face / 57.3 + 2 * math.pi * i / k + rnd.uniform(-.14, .14) for i in range(k))]
         if queue(x, y) or any(math.hypot(x - u, y - v) < 2.6 for u, v in here) or any(gap(u, v) < .28 or not free(u, v, .72) for u, v, _ in spots):
             return False

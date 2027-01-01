@@ -7,6 +7,7 @@ public class K { [DllImport("user32.dll")] public static extern void keybd_event
 "@
 [K]::SetProcessDPIAware() | Out-Null
 if (Get-Process UnrealGame, Wow, WowClassic, UnrealEditor -ErrorAction SilentlyContinue) { 'STOP: a game or the editor is open'; exit 3 }
+if ((Get-PSDrive C).Free / 1GB -lt 11) { 'STOP: C: has less than 11 GB'; exit 5 }
 if ([K]::Idle() -lt 120) { 'STOP: someone is using the PC'; exit 6 }
 $env:TEMP = $env:TMP = "$r\Saved\Temp"
 $w="$r\Saved\StagedBuilds\Windows"; Start-Process "$w\Engine\Binaries\Win64\UnrealGame.exe" -ArgumentList "`"$w\EscapeNewYork\EscapeNewYork.uproject`"", "/Game/Maps/EastVillage", "-fullscreen", "-NoSplash", "-csvCaptureFrames=100000", "-ExecCmds=`"r.SetRes 2560x1080wf,t.MaxFPS 60,DisableAllScreenMessages,DestroyAll LevelSequenceActor,ViewSelf$(if ($Extra) { ",$Extra" })`"", $Flags, "-csvExecCmds=`"300:BugItGo $At,330:Walk`""

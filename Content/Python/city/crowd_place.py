@@ -13,6 +13,7 @@ job = json.load(open(ROOT + "Saved/city.json"))
 AREA = job["area"]
 cells = {tuple(c) for c in job["cells"]}
 VISITS = job.get("only") == "visits"                 # only the people who go in and out of shops (plan_visits.py)
+GROUPS = job.get("only") == "groups"                 # only those who stand and talk
 PART, PARTS = job.get("part", [0, 1])                # a big area is done in shares by plan number, each in a fresh editor
 
 
@@ -23,10 +24,12 @@ def mine(i):
 def ours(label):
     """Is this one of the actors that the current share replaces?"""
     k = re.search(r"\d+", label)
-    return label.startswith("Crowd ") and ("visitor" in label) == VISITS and (not k or mine(int(k.group())))
+    return label.startswith("Crowd ") and ("visitor" in label) == VISITS and (not GROUPS or " group " in label) and (not k or mine(int(k.group())))
 
 
 plan = json.load(open(ROOT + "SourceData/areas/%s/busy.json" % AREA)) if not VISITS else dict(walkers=[], routes=[], groups=[], crossers=json.load(open(ROOT + "SourceData/areas/%s/visits.json" % AREA))["visits"])
+if GROUPS:
+    plan.update(walkers=[], routes=[], crossers=[])
 clips = json.load(open(ROOT + "Saved/people_clips.json"))
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 wp = unreal.WorldPartitionBlueprintLibrary

@@ -24,7 +24,14 @@ PINS = lambda g: {"UV": g.n("TextureCoordinate"), "W": g.n("WorldPosition"), "N"
 FAR = "\n#define SHARP(S) saturate(1.6 - px * 3.2 / (S))\nfloat px = length(W - E) / 100 * .0009;\nfloat2 seed = fmod(abs(floor(float2(dot(W.xy, N.xy) / 370, N.x * 3.7 + N.y * 9.1))), 61);\n"      # the same all over one flat wall, different on the next
 
 
-def plain(name, colour, rough, metal=0.0, wear=.2):
+# the Empire State Building floods its upper floors with light at night: blue at the first setbacks, white above, the mast red. Only on its own plot
+CROWN = """float z = W.z / 100 - 4.52; float2 off = W.xy / 100 - float2(-959.0, -2002.7);
+float3 tone = z < 302 ? float3(.10, .22, 1.0) : z < 328 ? float3(.92, .95, 1.0) : float3(1.0, .09, .06);
+float from = z < 302 ? 268.5 : z < 320 ? 302.5 : z < 328 ? 320.5 : 328.5;"""
+FLOOD = CROWN + " return z > 268.5 && z < 374 && dot(off, off) < 6400 ? tone * C * (z < 328 ? .8 + 5 * exp((from - z) / 11) : 3.5) * saturate(Night * 1.25 - .15) * Power : float3(0, 0, 0);"
+
+
+def plain(name, colour, rough, metal=0.0, wear=.2, flood=False):
     m = fresh("MC_" + name)
     g = G(m)
     s, k = dirt(g, wear)
@@ -32,6 +39,8 @@ def plain(name, colour, rough, metal=0.0, wear=.2):
     g.out(custom(g, "return C * K;", F3, {"C": c, "K": k}), MP.MP_BASE_COLOR)
     g.out(custom(g, "return saturate(%.3f + (D - .5) * .2);" % rough, F1, {"D": (s, "G")}), MP.MP_ROUGHNESS)
     g.out(g.n("Constant", r=metal), MP.MP_METALLIC)
+    if flood:
+        g.out(custom(g, FLOOD, F3, {"C": c, "W": g.n("WorldPosition"), "Night": N_(g, "Night"), "Power": N_(g, "Power")}), MP.MP_EMISSIVE_COLOR)
     return finish(m)
 
 
@@ -52,7 +61,7 @@ def drawn(name, code, metal=0.0, spec=.5):
 
 
 STONE = "float b = F.f(W.xy / 130 + W.z / 170); float run = F.f(float2((W.x + W.y) / 60, W.z / 2200)); "       # weather: slow blotches and streaks running down
-plain("lm_limestone", STONE + "float2 q = UV / float2(1.5, .75); q.x += .5 * fmod(abs(floor(q.y)), 2); float2 e = abs(frac(q) - .5); float j = smoothstep(.485, .497, max(e.x, e.y)) * SHARP(.05); return float3(.44, .405, .335) * (.86 + .2 * b) * (.86 + .22 * run) * (.96 + .07 * F.h(floor(q))) * (1 - .4 * j);", .78)
+plain("lm_limestone", STONE + "float2 q = UV / float2(1.5, .75); q.x += .5 * fmod(abs(floor(q.y)), 2); float2 e = abs(frac(q) - .5); float j = smoothstep(.485, .497, max(e.x, e.y)) * SHARP(.05); return float3(.44, .405, .335) * (.86 + .2 * b) * (.86 + .22 * run) * (.96 + .07 * F.h(floor(q))) * (1 - .4 * j);", .78, flood=True)
 plain("lm_terracotta", STONE + "float2 q = UV / float2(1.0, .5); float2 e = abs(frac(q) - .5); float j = smoothstep(.48, .496, max(e.x, e.y)) * SHARP(.04); return float3(.46, .415, .325) * (.82 + .26 * b) * (.80 + .3 * run) * (.94 + .1 * F.h(floor(q))) * (1 - .4 * j);", .6)
 plain("lm_whitebrick", STONE + "float2 q = UV / float2(.2, .067); q.x += .5 * fmod(abs(floor(q.y)), 2); float2 e = abs(frac(q) - .5); float j = smoothstep(.44, .48, max(e.x, e.y)) * SHARP(.03); return float3(.50, .49, .455) * (.86 + .2 * b) * (.84 + .24 * run) * (1 - .35 * j);", .66)
 plain("lm_darkbrick", STONE + "return float3(.10, .10, .105) * (.85 + .3 * b);", .7)
@@ -61,9 +70,9 @@ plain("lm_granite", "return float3(.13, .125, .12) * (.75 + .5 * F.n(UV * 160)) 
 plain("lm_concrete", STONE + "return float3(.36, .335, .29) * (.82 + .25 * b) * (.82 + .26 * run);", .82)
 plain("lm_whiteconcrete", STONE + "return float3(.60, .59, .56) * (.90 + .13 * b) * (.92 + .1 * run);", .6)
 plain("lm_podium", STONE + "return float3(.22, .23, .235) * (.85 + .25 * b);", .6)
-plain("lm_spandrel", STONE + "return float3(.27, .28, .285) * (.8 + .3 * run);", .42, .7)
-plain("lm_chrome", STONE + "return float3(.60, .61, .62) * (.84 + .2 * run);", .24, 1.0, .06)      # stainless steel, dulled by ninety years of weather
-plain("lm_steel", STONE + "return float3(.42, .43, .44) * (.85 + .2 * b);", .38, .9, .1)
+plain("lm_spandrel", STONE + "return float3(.27, .28, .285) * (.8 + .3 * run);", .42, .7, flood=True)
+plain("lm_chrome", STONE + "return float3(.60, .61, .62) * (.84 + .2 * run);", .24, 1.0, .06, flood=True)      # stainless steel, dulled by ninety years of weather
+plain("lm_steel", STONE + "return float3(.42, .43, .44) * (.85 + .2 * b);", .38, .9, .1, flood=True)
 plain("lm_bronze", STONE + "return float3(.17, .115, .06) * (.8 + .4 * b);", .42, .8, .1)
 plain("lm_copper", STONE + "return lerp(float3(.20, .36, .29), float3(.13, .26, .21), run) * (.85 + .3 * b);", .74)
 plain("lm_bridgestone", STONE + "float2 q = UV / float2(1.6, .8); q.x += .5 * fmod(abs(floor(q.y)), 2); float2 e = abs(frac(q) - .5); float j = smoothstep(.47, .495, max(e.x, e.y)) * SHARP(.06); return float3(.29, .26, .215) * (.75 + .35 * b) * (.8 + .3 * run) * (.9 + .16 * F.h(floor(q))) * (1 - .4 * j);", .85)
@@ -97,7 +106,7 @@ lamp("lm_crownwindow", "float3(1.0, .90, .70)", 0, 9.0)
 lamp("lm_glow", "float3(1.0, .78, .48)", 0, 7.0)
 lamp("lm_flame", "float3(1.0, .74, .30)", 0, 20.0)
 lamp("lm_beacon", "float3(.95, .97, 1.0)", 0, 30.0)
-lamp("lm_crownlight", "float3(.95, .97, 1.0)", 0, 14.0)           # the lights of the Empire State Building: white on an ordinary night
+drawn("lm_crownlight", CROWN + " float3 c = tone * .3; float r = .35; lit = tone * 14;")      # the lamps themselves
 # the skyline: whole fronts in one drawing
 WALLS = """float2 g = UV / float2(%.2f, %.2f), id = floor(g) + seed, e = frac(g); float h = F.h(id), t = F.f(W.xy / 9000);
 float win = step(%.2f, e.x) * step(e.x, 1 - %.2f) * step(.26, e.y) * step(e.y, .80); float s = SHARP(%.2f); float a = lerp(%.3f, win, s);

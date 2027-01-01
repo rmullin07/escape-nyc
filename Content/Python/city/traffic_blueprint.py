@@ -40,7 +40,7 @@ OWNER = {"SetSplinePoints": "SplineComponent", "SetClosedLoop": "SplineComponent
 
 
 def ref(q, want):
-    if want.startswith(("Actor.", "KismetSystemLibrary.")):
+    if want.startswith(("Actor.", "KismetSystemLibrary.", "KismetMathLibrary.", "set self.")):
         return want
     return want[4:] if want.startswith("get self.") else OWNER.get(want, "KismetMathLibrary") + "." + want
 
@@ -144,7 +144,7 @@ def build(name, car, bike=False):
     made["tick"] = BT.add_event(bp, "ReceiveTick", unreal.IntPoint(0, 0))
     M = [("time", "GetGameTimeInSeconds"), ("add", "Add_DoubleDouble"), ("mod", "Percent_FloatFloat"), ("half", "Multiply_DoubleDouble"), ("floor", "FFloor"), ("frac", "Fraction"),
          ("next", "Add_IntInt"), ("g0", "Array_Get"), ("g1", "Array_Get"), ("lerp", "Lerp"), ("at", "GetTransformAtDistanceAlongSpline"), ("set", "K2_SetWorldTransform"),
-         ("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "Vector_Distance"), ("isfar", "Greater_DoubleDouble"), ("rest", "SelectFloat"), ("slow", "SetActorTickInterval")]
+         ("cam", "GetPlayerCameraManager"), ("eye", "GetCameraLocation"), ("loc", "BreakTransform"), ("far", "FMax"), ("isfar", "Greater_DoubleDouble"), ("rest", "SelectFloat"), ("slow", "SetActorTickInterval")]
     for i, (k, fn) in enumerate(M):
         node(k, fn, fn, 200 * i, 250 if k not in ("set", "slow") else 0)
     for i, v in enumerate(("Offset", "Period", "Dist", "Route", "Mover")):
@@ -171,14 +171,17 @@ def build(name, car, bike=False):
     wire("g1", "Item", "lerp", "B")
     wire("frac", "ReturnValue", "lerp", "Alpha")
     wire("vRoute", "Route", "at", "self")
-    wire("lerp", "ReturnValue", "at", "Distance")
+    node("keepwent", "set self.Went", "set self.Went", 2000, 900)      # stored: five wheels and the place on the road all ask for it
+    wire("lerp", "ReturnValue", "keepwent", "Went")
+    var("went", "Went", 2100, 900)
+    wire("went", "Went", "at", "Distance")
     BT.set_pin_value(pin("at", "CoordinateSpace", False), "World")
     wire("vMover", "Mover", "set", "self")
-    wire("at", "ReturnValue", "set", "NewTransform")
     wire("cam", "ReturnValue", "eye", "self")
-    wire("at", "ReturnValue", "loc", "InTransform")
-    wire("loc", "Location", "far", "V1")
-    wire("eye", "ReturnValue", "far", "V2")
+    avoid.keep(lambda k, fn: node(k, fn, fn, 2200, 1100), wire, "keepwent")
+    if car:
+        wire("spot", "Spot", "set", "NewTransform")
+        wire("keepfar", "then", "set", "execute")
     wire("far", "ReturnValue", "isfar", "A")
     BT.set_pin_value(pin("isfar", "B", False), "25000.0" if car and not bike else "11000.0")
     node("some", "RandomFloatInRange", "RandomFloatInRange", 3300, 450)        # so they never all wake in the same frame
@@ -196,7 +199,7 @@ def build(name, car, bike=False):
     # farther away a new position every few frames is enough: nobody can see a 5 cm step at 80 m
     node("ease", "MapRangeClamped", "MapRangeClamped", 1400, 700)
     wire("far", "ReturnValue", "ease", "Value")
-    for q, v in ((("InRangeA", "3000.0"), ("InRangeB", "22000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.09")) if car and not bike else (("InRangeA", "1500.0"), ("InRangeB", "9000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1"))):
+    for q, v in ((("InRangeA", "3000.0"), ("InRangeB", "22000.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.09")) if car and not bike else (("InRangeA", "1500.0"), ("InRangeB", "7500.0"), ("OutRangeA", "0.0"), ("OutRangeB", "0.1"))):
         BT.set_pin_value(pin("ease", q, False), v)
     wire("ease", "ReturnValue", "rest", "B")
     # there only while this one's rank is below the shared number: that is how the city fills up and empties
@@ -222,9 +225,9 @@ def build(name, car, bike=False):
         node("firm", "Actor.SetActorEnableCollision", "Actor.SetActorEnableCollision", 900, 0)
         wire("isthere", "ReturnValue", "firm", "NewActorEnableCollision")
         wire("hide", "then", "firm", "execute")
-        wire("firm", "then", "set", "execute")
+        wire("firm", "then", "keepwent", "execute")
     else:
-        wire("hide", "then", "set", "execute")
+        wire("hide", "then", "keepwent", "execute")
     wire("isfar", "ReturnValue", "away", "A")
     wire("gone", "ReturnValue", "away", "B")
     wire("away", "ReturnValue", "rest", "bPickA")
@@ -243,7 +246,7 @@ def build(name, car, bike=False):
     if car:
         node("roll", "Multiply_DoubleDouble", "Multiply_DoubleDouble", 3900, 420)
         var("vSpin", "Spin", 3700, 700)
-        wire("lerp", "ReturnValue", "roll", "A")
+        wire("went", "Went", "roll", "A")
         wire("vSpin", "Spin", "roll", "B")
         node("rot", "MakeRotator", "MakeRotator", 4100, 420)
         # SpinPitch 0: the car model looks along Y and its wheels roll; 1: it looks along X and they pitch
@@ -279,7 +282,7 @@ def build(name, car, bike=False):
             var("vTurns", "Turns", 3700, 1800)
             for i, (k, fn) in enumerate((("pushed", "Multiply_DoubleDouble"), ("part", "Fraction"), ("deg", "Multiply_DoubleDouble"), ("crot", "MakeRotator"))):
                 node(k, fn, fn, 3900 + 200 * i, 1800)
-            wire("lerp", "ReturnValue", "pushed", "A")
+            wire("went", "Went", "pushed", "A")
             wire("vTurns", "Turns", "pushed", "B")
             wire("pushed", "ReturnValue", "part", "A")
             wire("part", "ReturnValue", "deg", "A")
@@ -307,12 +310,15 @@ def build(name, car, bike=False):
         wire("walks", "ReturnValue", "stop", "A")
         node("near", "Not_PreBool", "Not_PreBool", 4100, 420)
         wire("away", "ReturnValue", "near", "A")
+        node("waits", "BooleanAND", "BooleanAND", 4200, 420)      # the unseen second body rests
+        wire("near", "ReturnValue", "waits", "A")
+        wire("stop", "ReturnValue", "waits", "B")
         for i, n in enumerate(("Walker", "Waiter")):
             k = "calm%d" % i
             node(k, "SetComponentTickEnabled", "SetComponentTickEnabled", 5000 + 300 * i, 0)
             var(k + "c", n, 5000 + 300 * i, 600)
             wire(k + "c", n, k, "self")
-            wire("near", "ReturnValue", k, "bEnabled")
+            wire("near" if n == "Walker" else "waits", "ReturnValue", k, "bEnabled")
             wire(last, "then", k, "execute")
             last = k
             k = "pace%d" % i                         # far away the pose needs no more turns than the steps
@@ -338,7 +344,7 @@ def build(name, car, bike=False):
         if bike:
             S += [("SetSkinnedAssetAndUpdate", "Rider", {"NewMesh": "Body"}), ("OverrideAnimationData", "Rider", {"InAnimToPlay": "Clip", "IsLooping": "=true", "IsPlaying": "=false", "Position": "=0.0", "PlayRate": "=1.0"})]
     else:
-        for n, clip, rate in (("Walker", "Clip", "ClipRate"), ("Waiter", "IdleClip", "=1.0")):
+        for n, clip, rate in (("Waiter", "IdleClip", "=1.0"), ("Walker", "Clip", "ClipRate")):
             S += [("SetSkinnedAssetAndUpdate", n, {"NewMesh": "Body"}), ("OverrideAnimationData", n, {"InAnimToPlay": clip, "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": rate})]
         S.append(("OverrideAnimationData", "Walker", {"InAnimToPlay": "Blend", "IsLooping": "=true", "IsPlaying": "=true", "Position": "ClipAt", "PlayRate": "ClipRate"}))
     last, x = "begin", 300
@@ -353,15 +359,19 @@ def build(name, car, bike=False):
             else:
                 var(k + pn, val, x - 200, 1380 + 80 * j)
                 wire(k + pn, val, k, pn)
-        if not car and i == len(S) - 1:              # only if there is one
+        if not car and i == len(S) - 2:              # the blend if there is one, otherwise the clip: never one after the other (see mover_blueprint.py)
             node("hasblend", "KismetSystemLibrary.IsValid", "KismetSystemLibrary.IsValid", x - 100, 1500)
-            wire(k + "InAnimToPlay", "Blend", "hasblend", "Object")
+            var("theblend", "Blend", x - 300, 1500)
+            wire("theblend", "Blend", "hasblend", "Object")
             made["ifblend"] = BT.create_node(g, "|IfThenElse", unreal.IntPoint(x - 100, 1100))
             wire("hasblend", "ReturnValue", "ifblend", "Condition")
             wire(last, "then", "ifblend", "execute")
-            last = "ifblend"
-        wire(last, "then", k, "execute")
+            wire("ifblend", "else", k, "execute")
+            clipped = k
+        else:
+            wire("ifblend" if not car and i == len(S) - 1 else last, "then", k, "execute")
         last, x = k, x + 420
+    avoid.wake(lambda k, fn: node(k, fn, fn, x, 1100), wire, lambda k, q, v: BT.set_pin_value(pin(k, q, False), v), [(last, "then")] + ([] if car else [(clipped, "then")]))
     if lost():
         raise RuntimeError("%s lost wires: %s" % (name, lost()))
     msgs = [str(q) for q in BT.compile_blueprint(bp)]
