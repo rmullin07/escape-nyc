@@ -28,7 +28,7 @@ FAR = "\n#define SHARP(S) saturate(1.6 - px * 3.2 / (S))\nfloat px = length(W - 
 CROWN = """float z = W.z / 100 - 4.52; float2 off = W.xy / 100 - float2(-959.0, -2002.7);
 float3 tone = z < 302 ? float3(.10, .22, 1.0) : z < 328 ? float3(.92, .95, 1.0) : float3(1.0, .09, .06);
 float from = z < 302 ? 268.5 : z < 320 ? 302.5 : z < 328 ? 320.5 : 328.5;"""
-FLOOD = CROWN + " return z > 268.5 && z < 374 && dot(off, off) < 6400 ? tone * C * (z < 328 ? .8 + 5 * exp((from - z) / 11) : 3.5) * saturate(Night * 1.25 - .15) * Power : float3(0, 0, 0);"
+FLOOD = CROWN + " return z > 268.5 && z < 374 && dot(off, off) < 6400 ? tone * C * (z < 328 ? .8 + 5 * exp((from - z) / 11) : 3.5) * 45 * saturate(Night * 1.25 - .15) * Power : float3(0, 0, 0);"
 
 
 def plain(name, colour, rough, metal=0.0, wear=.2, flood=False):
@@ -45,7 +45,7 @@ def plain(name, colour, rough, metal=0.0, wear=.2, flood=False):
 
 
 def drawn(name, code, metal=0.0, spec=.5):
-    """code returns the colour and, in w, roughness; it sets lit (light from inside at night, warm or cold) before it ends."""
+    """lit times 18 is as bright as the rooms behind the ordinary windows (M_Room). code returns the colour and, in w, roughness; it sets lit (light from inside at night, warm or cold) before it ends."""
     m = fresh("MC_" + name)
     g = G(m)
     a = custom(g, NOISE + FAR + "float3 lit = 0; float met = 0;\n" + code + "\nreturn float4(c, r);", F4, PINS(g))
@@ -56,7 +56,7 @@ def drawn(name, code, metal=0.0, spec=.5):
     g.out(al(a), MP.MP_ROUGHNESS)
     g.out(al(b), MP.MP_METALLIC)
     g.out(g.n("Constant", r=spec), MP.MP_SPECULAR)
-    g.out(custom(g, "return L * saturate(Night * 1.25 - .15) * Power;", F3, {"L": rgb(b), "Night": N_(g, "Night"), "Power": N_(g, "Power")}), MP.MP_EMISSIVE_COLOR)
+    g.out(custom(g, "return L * 18 * saturate(Night * 1.25 - .15) * Power;", F3, {"L": rgb(b), "Night": N_(g, "Night"), "Power": N_(g, "Power")}), MP.MP_EMISSIVE_COLOR)
     return finish(m)
 
 
@@ -135,6 +135,10 @@ drawn("sk_glass", glass(1.6, 3.9, "float3(.10, .15, .18)"), spec=.9)
 drawn("sk_blue", glass(1.8, 4.0, "float3(.075, .135, .21)"), spec=.9)
 drawn("sk_dark", glass(1.5, 3.8, "float3(.045, .048, .052)"), spec=.9)
 plain("sk_roof", "return lerp(float3(.09, .088, .085), float3(.23, .225, .215), F.h(floor(W.xy / 4500))) * (.8 + .4 * F.f(W.xy / 500));", .9)
+plain("sk_foot", "return lerp(float3(.045, .043, .04), float3(.17, .145, .12), saturate((length(W - E) - 15000) / 20000)) * (.8 + .4 * F.f(UV));", .6)        # dark behind shop glass, an ordinary wall from far away
+plain("sk_ground", "float n = F.f(W.xy / 900), k = F.f(W.xy / 140); return lerp(float3(.042, .042, .043), float3(.085, .083, .079), n) * (.8 + .4 * k);", .9)
+plain("sk_lawn", "float n = F.f(W.xy / 700), k = F.f(W.xy / 90); return lerp(float3(.035, .052, .018), float3(.075, .082, .034), n) * (.75 + .5 * k);", .95)
+plain("sk_trees", "float n = F.f(W.xy / 260), k = F.f(W.xy / 1900); return lerp(float3(.022, .042, .012), float3(.075, .105, .028), n) * (.7 + .6 * k);", .9)
 plain("sk_plant", "return float3(.17, .145, .12) * (.7 + .5 * F.f(UV));", .85)
 
 REC = ROOT + "Saved/landmarks_imported.json"
@@ -159,7 +163,7 @@ for f in sorted(os.listdir(SRC)):
         x = unreal.load_asset(D + "/MC_" + k) if EAL.does_asset_exist(D + "/MC_" + k) else None
         q.set_editor_property("material_interface", x) if x else unknown.add(k)
     s.set_editor_property("static_materials", slots)
-    if not f.startswith("sky_"):
+    if not f.startswith(("sky_", "far_")):       # those are never touched
         s.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     EAL.save_loaded_asset(s)
     z = s.get_bounds()
@@ -167,4 +171,18 @@ for f in sorted(os.listdir(SRC)):
     seen[f] = md5(SRC + f)
     new += 1
 json.dump(seen, open(REC, "w"))
-"landmark meshes %d | no material for %s | %s" % (new, unknown or "none", ", ".join(t for t in tris if not t.startswith("sky_")))
+given = 0
+for f in sorted(seen):                               # meshes that came in before one of their materials existed
+    s = unreal.load_asset(F + "/" + f[:-4]) if EAL.does_asset_exist(F + "/" + f[:-4]) else None
+    slots, k = (list(s.static_materials), 0) if s else ([], 0)
+    for q in slots:
+        n = str(q.material_slot_name)
+        x = "%s/MC_%s" % (D, n)
+        if (q.material_interface is None or not str(q.material_interface.get_name()).startswith("MC_")) and EAL.does_asset_exist(x):
+            q.set_editor_property("material_interface", unreal.load_asset(x))
+            k += 1
+    if k:
+        s.set_editor_property("static_materials", slots)
+        EAL.save_loaded_asset(s)
+        given += k
+"landmark meshes %d, given later %d | no material for %s | %s" % (new, given, unknown or "none", ", ".join(t for t in tris if not t.startswith(("sky_", "far_"))))

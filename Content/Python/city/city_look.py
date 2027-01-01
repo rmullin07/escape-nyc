@@ -16,6 +16,7 @@ sky = by["Sky Light"].get_component_by_class(unreal.SkyLightComponent)
 sky.set_editor_property("intensity", 1.5)                       # the old 2.2 lit the shade flat, without contact with the ground
 air = by["Sky Atmosphere"].get_component_by_class(unreal.SkyAtmosphereComponent)
 air.set_editor_property("other_absorption_scale", .0005)          # ozone takes out green: more of it turned dusk purple (round 5), so use less than the usual .0019
+air.set_editor_property("mie_scattering_scale", .008)             # summer haze: the horizon pales instead of staying dark blue (usual .004)
 fog = by["Haze"].get_component_by_class(unreal.ExponentialHeightFogComponent)
 for k, v in dict(fog_density=.0065, fog_height_falloff=.035, start_distance=1200.0, fog_max_opacity=.92, directional_inscattering_exponent=7.0, enable_volumetric_fog=False).items():
     fog.set_editor_property(k, v)

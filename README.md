@@ -4,7 +4,7 @@ An open-world survival game for PC. New York City has been sealed off as a priso
 
 ## What is here so far
 
-Lower Manhattan at true scale, from the Manhattan Bridge up to about 55th Street on the west side: the East Village, Lower East Side, Greenwich Village, SoHo, Chelsea, Gramercy, Kips Bay and western Midtown. That is 1,079 squares of 128 m in one joined map.
+Lower Manhattan at true scale, from the Manhattan Bridge up to about 55th Street on the west side: the East Village, Lower East Side, Greenwich Village, SoHo, Chelsea, Gramercy, Kips Bay and Midtown, with the Empire State Building and up to Grand Central. That is 1,156 squares of 128 m in one joined map.
 
 - Building footprints, heights, street trees, curbs and ground levels come from open city data. Fronts are built from shared parts by rules, so they are not copies of the real fronts.
 - People walk, stand, cross with the lights and walk dogs. Some live on the street.
@@ -132,9 +132,9 @@ So far a pizza place, a pharmacy, a grocery and an apartment lobby with stairs, 
 
 ### 9. Landmarks and the skyline
 
-Twelve towers, three bridges and the Statue of Liberty have their own models at their true places and sizes. About 1,880 other buildings over 60 m stand around them as light shapes that are always loaded. Not yet tested in the packaged game.
+Twelve towers, three bridges and the Statue of Liberty have their own models at their true places and sizes. About 1,880 other buildings over 60 m stand around them as light shapes that are always loaded. About 26,600 lower buildings and the ground fill the space between, also always loaded.
 
-1. Outside Unreal, in this order: `fetch_towers.py`, `fetch_bridges.py`, `make_landmarks.py`, `make_bridges.py`, `make_skyline.py`. `view_obj.ps1 -Name chrysler -Views '35,5,1'` draws a model without starting Unreal.
+1. Outside Unreal, in this order: `fetch_towers.py`, `fetch_bridges.py`, `make_landmarks.py`, `make_bridges.py`, `make_skyline.py`, then `fetch_lowrise.py` and `make_farcity.py` (all lower buildings of Manhattan and the ground under them, for views from roofs). `view_obj.ps1 -Name chrysler -Views '35,5,1'` draws a model without starting Unreal.
 2. `clear_lots.py --save` takes the generated building off each landmark's plot in areas that are already planned, and lists the squares to place again in `Saved/landmark_<name>.txt`. New plans leave those plots free.
 3. In Unreal: `landmarks_import.py`, then `landmarks_place.py` with the city map open.
 

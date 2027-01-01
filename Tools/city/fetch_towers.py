@@ -64,4 +64,5 @@ def main():
             print("%-20s at %s ground %.1f height %.1f, %d corners, built %s" % (e["name"], e["at"], e["ground"], e["roof"] - e["ground"], len(e["ring"]), e["year"]))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -166,6 +166,9 @@ Rule for new work: read the shared values, never bake in "normal".
 | 7 | 56.3 / 46.6 | 55.1 / 44.1 | 57.2 / 49.3 | not measured | softer evening in the blackout, darker smoke at night, dusk crowd 65% |
 | 8 | 56.6 / 47.0 | 55.6 / 46.3 | 57.2 / 49.1 | not measured | four rooms to walk into, traffic that stops for people, a torch, a wider mix of parked cars |
 | 9 | 56.5 / 43.9 | 55.0 / 44.7 | 57.1 / 49.9 | not measured | people who make way, talk, jog and walk as couples; cyclists; labelled goods in the shops |
+| 10 | 47.1 / 38.5 | 47.1 / 38.3 | 48.5 / 39.4 | not measured | landmarks, bridges, the skyline and the far city; Midtown up to Grand Central |
+
+Version 10 was measured while a browser was using the graphics card. Under the same conditions version 9 gave 47.5 / 38.2 by day and version 10 gave 47.5 / 38.4. An almost identical build three hours earlier gave 55.4 / 43.4, 54.5 / 44.0 and 56.4 / 47.2. Always compare two builds back to back.
 
 Version 9 by day a second time: 56.0 / 45.6. Without the recording of tick counts, which only tests do (`-dpcvars=csv.RecordTickCounts=0`): 55.3 / 46.9. Two runs of one build differ by up to 2 fps in the slowest 1%.
 
@@ -205,8 +208,11 @@ Driving a car in front of traffic is not tested, and the horn was never listened
 - `BugItGo` leaves the player a ghost: send `Walk` afterwards or every wall test is void.
 - Packaging: many new materials start many shader compilers, and Windows then grows its page file by over 1 GB. `package.ps1` allows two at a time.
 
-### Landmarks (31 December, modelled and checked in drawings only, not yet in the map)
+### Landmarks (31 December, in the map)
 
 - Empire State, One World Trade Center, Chrysler, Flatiron, Woolworth, 30 Rockefeller Plaza, MetLife, One Vanderbilt, 432 Park Avenue, Central Park Tower, 10 and 30 Hudson Yards; Brooklyn, Manhattan and Williamsburg Bridges; Statue of Liberty. All own models, about 0.6 million triangles together. Skyline 85,000 triangles.
 - The city's data lists MetLife and 10 Hudson Yards only by their bases (48 and 45 m). Check a landmark's plot against OpenStreetMap before clearing it: 15 Hudson Yards was taken for its neighbour once.
-- The Empire State stood in a hole of the walkable map. New area `midtown_east` (77 new squares) closes it, up to Grand Central and the Chrysler Building. Planned, not built.
+- The Empire State stood in a hole of the walkable map. New area `midtown_east` (77 new squares) closes it, up to Grand Central and the Chrysler Building, with 1,108 people and its share of the traffic.
+- Between the loaded streets and the towers there was nothing, which showed from every roof. `make_farcity.py` fills it: 26,586 low buildings and the ground, 930,000 triangles, always there, a little smaller than the real thing so the detailed city hides them.
+- Light from inside needs real strength: a lit room at dusk is 20 to 60 in Unreal's units. The first landmarks had 1 to 3 and stayed dark.
+- The city's building record lists some grounds wrong, one tower 76 m too high: it hung in the air. `level()` in `make_skyline.py` puts such buildings on the ground of their neighbours.

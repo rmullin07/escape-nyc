@@ -11,6 +11,7 @@ $a = @("$r\EscapeNewYork.uproject", "/Game/Maps/$Map", '-game', '-windowed', "-R
     '-log=CityPerf.log', "-csvCaptureFrames=$Frames", '-ExecCmds="t.MaxFPS 0,r.VSync 0,DisableAllScreenMessages,Ghost"')
 if ($Packaged) {                                    # the build made by RunUAT BuildCookRun, in Saved\StagedBuilds
     $w = "$r\Saved\StagedBuilds\Windows"
+    if ($env:ENY_BUILD) { $w = $env:ENY_BUILD }      # another build, to compare under the same conditions
     $exe = "$w\Engine\Binaries\Win64\UnrealGame.exe"
     if (-not (Test-Path $exe)) { 'no packaged build found'; exit 4 }
     $saved = "$w\Engine\Saved"

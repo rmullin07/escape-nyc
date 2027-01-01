@@ -53,6 +53,40 @@ def block(m, mat, r, z0, z1):
     cap(m, "sk_roof", r, z1)
 
 
+def rooms():
+    """Where people can walk into a building: nothing may stand inside."""
+    out = []
+    for f in glob.glob(os.path.join(ROOT, "SourceData", "areas", "*", "rooms.json")):
+        out += [((a + c) / 2, (b + d) / 2) for a, b, c, d in json.load(open(f))["rect"]]
+    return out
+
+
+def foot(m, r, z0, z1):
+    """What stands on the ground below a shape that leaves room for shops and lobbies: set back from the street, so the shape does not float."""
+    for d in (4.0, 2.6, 1.7):
+        q = shrink(r, d)
+        if area(q) > .3 * area(r) and area(q) < area(r) and all(math.dist(p, s) < d * 2.2 for p, s in zip(q, r)):
+            for a, b in zip(q, q[1:] + q[:1]):
+                w = Run([a, b])
+                w.quad(m, "sk_foot", 0, w.w, z0, z1)
+            return True
+    return False
+
+
+def level(rows, lim=6.0):
+    """The city lists a few buildings tens of metres too high or too low: put those on the ground of their neighbours. rows: (x, y, ground)"""
+    g = {}
+    for x, y, z in rows:
+        g.setdefault((math.floor(x / 100), math.floor(y / 100)), []).append(z)
+    out = []
+    for x, y, z in rows:
+        i, j = math.floor(x / 100), math.floor(y / 100)
+        v = sorted(q for a in (-1, 0, 1) for b in (-1, 0, 1) for q in g.get((i + a, j + b), ()))
+        m = v[len(v) // 2]
+        out.append(m if len(v) > 4 and abs(z - m) > lim else z)
+    return out
+
+
 def main():
     T = json.load(open(os.path.join(ROOT, "SourceData", "towers.json")))
     out = os.path.join(ROOT, "SourceAssets", "Landmarks")
@@ -62,6 +96,12 @@ def main():
     walked = set()
     for f in glob.glob(os.path.join(ROOT, "Saved", "placed_*.txt")):
         walked |= set(open(f).read().split())
+    open_rooms = rooms()
+    f = os.path.join(ROOT, "SourceData", "lowrise.json")
+    low = json.load(open(f)) if os.path.exists(f) else []
+    for e, z in zip(T, level([(*e["at"], e["ground"]) for e in T] + [(*e[4][0], e[2]) for e in low])):
+        if "name" not in e:
+            e["roof"], e["ground"] = e["roof"] + z - e["ground"], z
     for e in T:
         if "name" in e:
             continue
@@ -81,6 +121,8 @@ def main():
         z0, top = e["ground"] - 3.0, e["roof"] - .6
         if "%d_%d" % (math.floor(e["at"][0] / 128), math.floor(e["at"][1] / 128)) in walked:
             z0 = e["ground"] + 8.0                   # leaves room for shops and lobbies
+            if not any(math.dist(e["at"], q) < 30 for q in open_rooms):
+                foot(m, ring, e["ground"] - 1.5, z0)
         big = min(max(p[i] for p in r) - min(p[i] for p in r) for i in (0, 1)) > 20
         if year < 1961 and h > 75 and big:           # steps: the footprint low down, then narrower and narrower
             steps = [(.42, 1.0), (.62, .82), (.80, .66), (1.0, .50)] if h > 130 else [(.6, 1.0), (.8, .84), (1.0, .66)]
@@ -110,4 +152,5 @@ def main():
     print("%d buildings in %d meshes, %d triangles, %s" % (n, len(cells), sum(m.count for m in cells.values()), dict(kinds)))
 
 
-main()
+if __name__ == "__main__":
+    main()
